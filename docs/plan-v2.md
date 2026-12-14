@@ -99,7 +99,7 @@ Mes siguiente: duplicar el brochure anterior, quitar y agregar modelos, volver a
 1. **Plantilla:** replicar el diseño con 5 modelos reales. PDF y link. Comparar lado a lado con el brochure de noviembre.
 2. **Fichas:** crear, editar, control de ficha completa. *Hecha en staging el 14 dic 2026:* editor con la página en vivo, encuadre, Ver en grande, aviso de texto repetido, borrar (solo si no está en un brochure) y Marcas con logos.
 3. **Armar brochure:** selección, orden, portada, vista previa, duplicar. *Hecha en staging el 14 dic 2026:* crear (mensual o para cliente), elegir fichas completas, ordenar, Llega pronto, Destacar, fotos de portada/introducción/índice (automática, de un modelo o propia) con encuadre, fecha de corte, antetítulo, crédito, cita, vista previa en vivo, duplicar para el mes siguiente y borrar borradores. Completada el mismo día con plantillas Revista/Nocturna/Color, color del mes, tipografías por brochure (4 combinaciones y Personalizada), simulación en la ficha y Ajustes (datos fijos y logo de La Nuit).
-4. **Aprobación y publicación:** flujo con César, link estable.
+4. **Acceso y publicación:** *cambio del 14 dic 2026: se elimina la aprobación de César; Sofía arma, revisa y publica.* Etapas: (1) entrar con Google solo para administradores (Sofía y Carlos) — hecha en staging, falta configurar Google; (2) publicar con versión congelada, Hacer cambios e historial, link estable que solo muestra lo publicado; (3) paso a producción (link en el dominio de Vercel por ahora).
 5. **Carga inicial:** los ~80 modelos de los 4 brochures actuales.
 
 ## 8. Lo que necesitamos de La Nuit
