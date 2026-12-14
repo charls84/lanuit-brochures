@@ -23,6 +23,7 @@ export function TopBar() {
             <Link href="/brochures">Brochures</Link>
             <Link href="/fichas">Fichas</Link>
             <Link href="/marcas">Marcas</Link>
+            <Link href="/ajustes">Ajustes</Link>
           </nav>
         </div>
         <span className="chip env">{environmentLabel()}</span>

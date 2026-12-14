@@ -3,6 +3,8 @@ import type { BrochureData, BrochureModel, BrochureSettings, PageImage, PhotoCho
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import { framingSchema, missingForBrochure } from "@/lib/db/validation";
 import type { Framing } from "@/lib/db/schema";
+import { TEXT_FONTS, TITLE_FONTS, type TextFont, type TitleFont } from "@/features/brochure/fonts";
+import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
 
 /** Páginas a las que se les elige foto. La contraportada repite la de la portada. */
 export const SLOTS = ["cover", "intro", "index"] as const;
@@ -19,6 +21,10 @@ export type BuilderState = {
   intro: SlotChoice;
   index: SlotChoice;
   stockCutoff: string;
+  template: string;
+  accent: string;
+  titleFont: string;
+  textFont: string;
   showKicker: boolean;
   showDesigner: boolean;
   quoteEnabled: boolean;
@@ -47,6 +53,10 @@ export const builderSchema = z.object({
   intro: slotSchema,
   index: slotSchema,
   stockCutoff: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Revisa la fecha de corte.")]),
+  template: z.enum(Object.keys(TEMPLATES) as [TemplateKey, ...TemplateKey[]]),
+  accent: z.enum(Object.keys(ACCENTS) as [AccentKey, ...AccentKey[]]),
+  titleFont: z.enum(Object.keys(TITLE_FONTS) as [TitleFont, ...TitleFont[]]),
+  textFont: z.enum(Object.keys(TEXT_FONTS) as [TextFont, ...TextFont[]]),
   showKicker: z.boolean(),
   showDesigner: z.boolean(),
   quoteEnabled: z.boolean(),
@@ -102,6 +112,10 @@ export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas:
     clientName: meta.clientName,
     period: meta.period,
     stockCutoff: s.stockCutoff || null,
+    template: s.template,
+    accent: s.accent,
+    titleFont: s.titleFont,
+    textFont: s.textFont,
     showKicker: s.showKicker,
     showDesigner: s.showDesigner,
     quote: s.quoteEnabled && s.quoteText.trim() ? { text: s.quoteText.trim(), author: s.quoteAuthor.trim() || null } : null,

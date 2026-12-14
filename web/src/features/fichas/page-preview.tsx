@@ -1,5 +1,6 @@
-import { PageView } from "@/features/brochure/brochure-pages";
-import { brochureFontClasses } from "@/features/brochure/fonts";
+import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
+import { COMBOS, type ComboKey } from "@/features/brochure/fonts";
+import type { TemplateKey } from "@/features/brochure/look";
 import type { BrochureData, BrochureModel, PageImage } from "@/features/brochure/types";
 import type { AssetView } from "./data";
 
@@ -11,7 +12,20 @@ export function toPageImage(a: AssetView | null): PageImage | null {
  * La página del modelo tal como sale en el brochure (plantilla Galería), con los datos que se están editando.
  * El número de página es de muestra: en cada brochure cambia.
  */
-export function PagePreview({ model, category, showExtras }: { model: BrochureModel; category: string; showExtras: boolean }) {
+export function PagePreview({
+  model,
+  category,
+  showExtras,
+  template = "galeria",
+  combo = "clasica",
+}: {
+  model: BrochureModel;
+  category: string;
+  showExtras: boolean;
+  /** Simulación: la plantilla y la tipografía reales se eligen en cada brochure. */
+  template?: TemplateKey;
+  combo?: ComboKey;
+}) {
   const b: BrochureData = {
     id: "vista-previa",
     slug: "vista-previa",
@@ -20,6 +34,10 @@ export function PagePreview({ model, category, showExtras }: { model: BrochureMo
     clientName: null,
     period: "2026-01-01",
     stockCutoff: null,
+    template,
+    accent: "dorado",
+    titleFont: COMBOS[combo].title,
+    textFont: COMBOS[combo].text,
     showKicker: showExtras,
     showDesigner: showExtras,
     quote: null,
@@ -30,8 +48,8 @@ export function PagePreview({ model, category, showExtras }: { model: BrochureMo
     index: null,
   };
   return (
-    <div className={`brochure ${brochureFontClasses}`}>
+    <BrochureFrame b={b}>
       <PageView page={{ type: "model", number: 4, model }} b={b} mode="screen" />
-    </div>
+    </BrochureFrame>
   );
 }

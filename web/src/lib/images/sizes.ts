@@ -22,6 +22,9 @@ export const PHOTO_REQUIRED: Record<PhotoKind, boolean> = { ambiente: true, dibu
 export const MIN_SIZE = {
   ambienteVertical: { width: 430, height: 700 },
   ambienteHorizontal: { width: 1000, height: 500 },
+  /** Plantilla Revista: la foto va hasta el borde, así que necesita más píxeles. */
+  revistaVertical: { width: 600, height: 1750 },
+  revistaHorizontal: { width: 1240, height: 820 },
   /** Modelo destacado, foto a página completa. */
   paginaCompleta: { width: 1250, height: 1760 },
   dibujo: { width: 500, height: 300 },
@@ -52,6 +55,12 @@ export function minimumFor(kind: PhotoKind, size?: Size): Size {
 export function isLargeEnough(size: Size, box: Size, zoom = 1): boolean {
   const scale = Math.max(box.width / size.width, box.height / size.height) * zoom;
   return scale <= 1.02;
+}
+
+/** Mínimo de la foto de ambiente según la plantilla del brochure. */
+export function ambientMinimum(template: string, size: Size): Size {
+  if (template === "revista") return orientationOf(size) === "horizontal" ? MIN_SIZE.revistaHorizontal : MIN_SIZE.revistaVertical;
+  return minimumFor("ambiente", size);
 }
 
 export function formatSize(size: Size): string {

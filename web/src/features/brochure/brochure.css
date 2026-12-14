@@ -24,9 +24,9 @@
   text-align: left;
   width: 100%;
 }
-.pg h3, .pg h4 { font-family: var(--display); font-weight: 500; margin: 0; letter-spacing: 0.02em; line-height: 1.15; }
-.pg h3 { font-size: 5.4cqw; margin-bottom: 2.8cqw; }
-.pg h4 { font-size: 4.5cqw; margin-bottom: 3cqw; }
+.pg h3, .pg h4 { font-family: var(--display); font-weight: var(--w-title, 500); margin: 0; letter-spacing: 0.02em; line-height: 1.15; }
+.pg h3 { font-size: calc(5.4cqw * var(--s-title, 1)); margin-bottom: 2.8cqw; }
+.pg h4 { font-size: calc(4.5cqw * var(--s-title, 1)); margin-bottom: 3cqw; }
 .pg p { font-size: 2.25cqw; line-height: 1.5; margin: 0; }
 .pg em { font-style: italic; color: #8a837a; }
 .pg .kick { font: 500 1.55cqw var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: #8a837a; margin-bottom: 1.6cqw; }
@@ -34,7 +34,7 @@
 .pg h3 .var { font: 400 2.2cqw var(--ui); color: #8a837a; letter-spacing: 0; margin-left: 1.6cqw; }
 .pg .soon { display: inline-block; font: 500 1.5cqw var(--ui); letter-spacing: 0.06em; border: 1px solid currentColor; border-radius: 99px; padding: 0.3cqw 1.4cqw; vertical-align: middle; margin-left: 1.5cqw; color: #6b645c; }
 .pg .band { position: absolute; left: 0; right: 0; top: 86%; height: 4.2%; background: var(--band); }
-.pg .foot { position: absolute; left: 0; right: 0; top: 93.3%; text-align: center; font: 500 1.7cqw var(--ui); letter-spacing: 0.28em; color: var(--gold); }
+.pg .foot { position: absolute; left: 0; right: 0; top: 93.3%; text-align: center; font: 500 1.7cqw var(--ui); letter-spacing: 0.28em; color: var(--acc, var(--gold)); }
 .pg .num { position: absolute; right: 9%; top: 93.3%; font: 1.7cqw var(--ui); color: #8a837a; }
 .pg .brand { font: 600 1.9cqw var(--ui); margin-top: 1.4cqw; }
 .pg .brand img { height: 3.2cqw; width: auto; display: block; mix-blend-mode: multiply; }
@@ -93,11 +93,76 @@
 .feat .ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 50%, rgba(20, 16, 12, 0.62)); }
 .feat .ft { position: absolute; left: 9%; right: 9%; bottom: 9%; color: #fff; }
 .feat .ft .kick { color: rgba(255, 255, 255, 0.82); }
-.feat .ft h3 { font-size: 8cqw; margin: 0; }
+.feat .ft h3 { font-size: calc(8cqw * var(--s-title, 1)); margin: 0; }
 .feat .num { color: rgba(255, 255, 255, 0.82); }
 .quote .q { position: absolute; inset: 18% 14% 22%; display: flex; flex-direction: column; justify-content: center; gap: 4cqw; text-align: center; }
-.quote blockquote { margin: 0; font-family: var(--display); font-weight: 500; font-size: 4.6cqw; line-height: 1.3; }
+.quote blockquote { margin: 0; font-family: var(--display); font-weight: var(--w-title, 500); font-size: calc(4.6cqw * var(--s-title, 1)); line-height: 1.3; }
 .quote cite { font: 1.9cqw var(--ui); font-style: normal; letter-spacing: 0.08em; color: #6b645c; }
+
+/* ---------- Plantillas. La plantilla y el color del mes llegan como atributos del contenedor (.brochure).
+   Galería es la base; aquí van las diferencias de Revista, Nocturna y Color (portadas del prototipo). ---------- */
+
+/* Revista: fotos hasta el borde y número de página grande. */
+[data-template="revista"] .pg { background: #fff; }
+[data-template="revista"] .pg .band { display: none; }
+[data-template="revista"] .pg .foot { left: 9%; right: auto; text-align: left; }
+[data-template="revista"] .pg .num { left: 9%; right: auto; top: 7%; font-size: 7cqw; font-weight: 300; color: #cfc9bf; }
+[data-template="revista"] .pg .m-txt h3 { font-size: calc(6.2cqw * var(--s-title, 1)); padding-bottom: 2cqw; border-bottom: 1px solid currentColor; margin-bottom: 2.6cqw; }
+[data-template="revista"] .pg .cred { margin-top: 0; }
+[data-template="revista"] .la .m-txt { left: 9%; top: 26%; width: 36%; }
+[data-template="revista"] .la .m-ph { left: 52%; top: 0; width: 48%; height: 100%; }
+[data-template="revista"] .la .m-ph .ph { aspect-ratio: auto; height: 100%; }
+[data-template="revista"] .la .brand { position: absolute; left: 5%; bottom: 3%; margin: 0; color: #fff; }
+[data-template="revista"] .lb .m-ph { left: 0; top: 0; width: 100%; }
+[data-template="revista"] .lb .m-ph .ph { aspect-ratio: 100 / 66; }
+[data-template="revista"] .lb .brand { position: absolute; right: 4%; bottom: 5%; margin: 0; color: #fff; }
+[data-template="revista"] .lb .m-txt { left: 9%; width: 82%; top: 54%; }
+[data-template="revista"] .lb .num, [data-template="revista"] .feat .num { color: rgba(255, 255, 255, 0.9); }
+[data-template="revista"] .la .brand img, [data-template="revista"] .lb .brand img { filter: brightness(0) invert(1); mix-blend-mode: normal; }
+[data-template="revista"] .cover .ph { inset: 0 0 auto 0; height: 63%; }
+[data-template="revista"] .cover .ph::after { display: none; }
+[data-template="revista"] .cover .cv { top: 68%; left: 9%; right: 9%; text-align: left; color: #1f1d1a; }
+[data-template="revista"] .cover .logo { color: #1f1d1a; font-size: 6.4cqw; text-indent: 0; }
+[data-template="revista"] .cover .tag { color: var(--acc, var(--gold)); }
+[data-template="revista"] .cover .sub { font-family: var(--display); font-size: calc(4.4cqw * var(--s-title, 1)); line-height: 1.2; margin-top: 2.6cqw; }
+[data-template="revista"] .intro .brands { background: none; border-top: 1px solid #1f1d1a; border-bottom: 1px solid #1f1d1a; }
+[data-template="revista"] .index .x-txt { top: 20%; }
+
+/* Nocturna: fondo oscuro; el color del mes va en las líneas. */
+[data-template="nocturna"] .pg { background: #1d1a17; color: #efe9de; }
+[data-template="nocturna"] .pg p { font-size: 2.4cqw; }
+[data-template="nocturna"] .pg em { color: #b7afa3; }
+[data-template="nocturna"] .pg .band { background: none; height: 0; border-top: 1px solid var(--acc, var(--gold)); }
+[data-template="nocturna"] .pg .kick, [data-template="nocturna"] .pg .cred, [data-template="nocturna"] .pg .dw, [data-template="nocturna"] .pg .note, [data-template="nocturna"] .pg cite { color: #b7afa3; }
+[data-template="nocturna"] .pg .num, [data-template="nocturna"] .pg h3 .var { color: #8f877b; }
+[data-template="nocturna"] .pg .soon { color: #cfc7ba; }
+[data-template="nocturna"] .pg .dw img { filter: invert(1); mix-blend-mode: screen; }
+[data-template="nocturna"] .pg .brand img, [data-template="nocturna"] .intro .brands img { filter: invert(1); mix-blend-mode: screen; }
+[data-template="nocturna"] .intro .brands { background: #2a2622; }
+[data-template="nocturna"] .pg .ph.none { background: repeating-linear-gradient(45deg, #2a2622 0 8px, #24201c 8px 16px); outline-color: #5a5249; }
+[data-template="nocturna"] .pg .ph.none span { color: #b7afa3; }
+
+/* Color: un bloque del color del mes en cada página. */
+[data-template="color"] .pg .band { display: none; }
+[data-template="color"] .la::before { content: ""; position: absolute; left: 0; top: 0; width: 50%; height: 100%; background: var(--acc); }
+[data-template="color"] .la .m-txt { left: 8%; width: 35%; color: var(--on-acc); }
+[data-template="color"] .la .foot { left: 50%; }
+[data-template="color"] .lb::before { content: ""; position: absolute; left: 0; right: 0; top: 43%; height: 44%; background: var(--acc); }
+[data-template="color"] .lb .m-txt { color: var(--on-acc); }
+[data-template="color"] .pg .m-txt .kick, [data-template="color"] .pg .m-txt .cred, [data-template="color"] .pg .m-txt .dw, [data-template="color"] .pg .m-txt .var, [data-template="color"] .pg .m-txt .soon, [data-template="color"] .pg .m-txt em { color: var(--on-acc); opacity: 0.82; }
+[data-template="color"] .pg .m-txt .dw img { mix-blend-mode: multiply; }
+[data-template="color"][data-dark] .pg .m-txt .dw img { filter: invert(1); mix-blend-mode: screen; }
+[data-template="color"] .cover { background: var(--acc); }
+[data-template="color"] .cover .ph { inset: 46% 0 0 0; height: auto; }
+[data-template="color"] .cover .ph::after { display: none; }
+[data-template="color"] .cover .cv { top: 11%; left: 9%; right: 9%; text-align: left; color: var(--on-acc); }
+[data-template="color"] .cover .logo, [data-template="color"] .cover .tag { color: var(--on-acc); text-indent: 0; }
+[data-template="color"] .cover .logo { font-size: 6.4cqw; }
+[data-template="color"] .intro .brands { background: var(--acc); color: var(--on-acc); }
+[data-template="color"][data-dark] .intro .brands img { filter: invert(1); mix-blend-mode: screen; }
+[data-template="color"] .index .band { display: block; background: var(--acc); }
+[data-template="color"] .quote { background: var(--acc); color: var(--on-acc); }
+[data-template="color"] .quote cite, [data-template="color"] .quote .foot, [data-template="color"] .quote .num { color: var(--on-acc); }
 
 /* Vista de impresión: una página A4 por hoja. */
 .print-sheet { display: grid; gap: 24px; justify-content: center; padding: 24px 16px 64px; background: #e9e6e0; }

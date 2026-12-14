@@ -3,8 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TopBar } from "@/components/top-bar";
-import { PageView } from "@/features/brochure/brochure-pages";
-import { brochureFontClasses } from "@/features/brochure/fonts";
+import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { buildPages, coverLine, monthName, nextPeriod, periodLabel } from "@/features/brochure/pages";
 import { listBrochuresAdmin } from "@/features/brochures/data";
 import { DuplicateButton } from "@/features/brochures/duplicate-button";
@@ -49,8 +48,10 @@ async function BrochureList() {
             const status = STATUS[meta.status] ?? STATUS.borrador;
             return (
               <li key={meta.id} className="card b-item">
-                <Link href={`/brochures/${meta.id}`} className={`b-cover brochure ${brochureFontClasses}`} aria-hidden tabIndex={-1}>
-                  <PageView page={pages[0]} b={data} mode="screen" />
+                <Link href={`/brochures/${meta.id}`} className="b-cover" aria-hidden tabIndex={-1}>
+                  <BrochureFrame b={data}>
+                    <PageView page={pages[0]} b={data} mode="screen" />
+                  </BrochureFrame>
                 </Link>
                 <div className="list-main">
                   <Link href={`/brochures/${meta.id}`} className="list-title">

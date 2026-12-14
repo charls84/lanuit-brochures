@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { COMBOS, type ComboKey } from "@/features/brochure/fonts";
+import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import type { BrochureModel } from "@/features/brochure/types";
 import { createBrand } from "@/features/marcas/actions";
 import type { Framing } from "@/lib/db/schema";
@@ -54,6 +56,8 @@ export function FichaEditor({
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [saving, startSave] = useTransition();
   const [showExtras, setShowExtras] = useState(false);
+  const [simTemplate, setSimTemplate] = useState<TemplateKey>("galeria");
+  const [simCombo, setSimCombo] = useState<ComboKey>("clasica");
   const [addingBrand, setAddingBrand] = useState(brands.length === 0);
   const [brandName, setBrandName] = useState("");
   const [brandMsg, setBrandMsg] = useState<string | null>(null);
@@ -323,7 +327,7 @@ export function FichaEditor({
         </div>
         {/* Atajo con el mouse; el botón "Ver en grande" es el acceso con teclado. */}
         <div className="page-button" onClick={() => dialog.current?.showModal()}>
-          <PagePreview model={model} category={draft.category} showExtras={showExtras} />
+          <PagePreview model={model} category={draft.category} showExtras={showExtras} template={simTemplate} combo={simCombo} />
         </div>
         <div className="row">
           <button type="button" className="btn ghost" onClick={() => dialog.current?.showModal()}>
@@ -332,6 +336,32 @@ export function FichaEditor({
           <label className="chk small">
             <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} /> Mostrar antetítulo y crédito del diseñador
           </label>
+        </div>
+
+        <div className="card form sim">
+          <div className="field">
+            <label htmlFor={fid("sim-tpl")}>Probar una plantilla</label>
+            <select id={fid("sim-tpl")} value={simTemplate} onChange={(e) => setSimTemplate(e.target.value as TemplateKey)}>
+              {(Object.keys(TEMPLATES) as TemplateKey[]).map((t) => (
+                <option key={t} value={t}>
+                  {TEMPLATES[t].name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor={fid("sim-combo")}>Probar una tipografía</label>
+            <select id={fid("sim-combo")} value={simCombo} onChange={(e) => setSimCombo(e.target.value as ComboKey)} aria-describedby={fid("sim-help")}>
+              {(Object.keys(COMBOS) as ComboKey[]).map((k) => (
+                <option key={k} value={k}>
+                  {COMBOS[k].name}: {COMBOS[k].title} + {COMBOS[k].text}
+                </option>
+              ))}
+            </select>
+            <span className="help" id={fid("sim-help")}>
+              Es solo para ver esta ficha. La plantilla y la tipografía reales se eligen en cada brochure.
+            </span>
+          </div>
         </div>
 
         {ficha?.photos.ambiente && (
@@ -352,12 +382,12 @@ export function FichaEditor({
           </fieldset>
         )}
 
-        <p className="help">La página se arma sola con el diseño Galería de La Nuit. El número cambia según el brochure.</p>
+        <p className="help">La página se arma sola con el diseño de La Nuit. El número cambia según el brochure.</p>
       </aside>
 
       <dialog ref={dialog} className="page-dialog" aria-label={`Página de ${model.name} en grande`} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
         <div className="page-dialog-in">
-          <PagePreview model={model} category={draft.category} showExtras={showExtras} />
+          <PagePreview model={model} category={draft.category} showExtras={showExtras} template={simTemplate} combo={simCombo} />
         </div>
         <button type="button" className="btn" onClick={() => dialog.current?.close()} autoFocus>
           Cerrar

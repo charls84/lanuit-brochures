@@ -221,3 +221,21 @@ input[type="date"] { font: inherit; border: 1px solid #cfcac1; border-radius: 7p
 .mini-pages .pg { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16); }
 .page-dialog.pages .page-dialog-scroll { width: min(720px, 90vw); max-height: calc(100svh - 110px); overflow-y: auto; margin-bottom: 12px; }
 .page-dialog.pages .brochure { display: grid; gap: 16px; }
+
+/* Diseño del brochure: plantillas, color del mes y tipografía */
+.templates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.template-btn { display: grid; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; text-align: center; }
+.template-btn[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.template-mini { display: block; pointer-events: none; }
+.template-mini .pg { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #cfcac1; cursor: pointer; padding: 0; }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.two-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) {
+  .templates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two-fields { grid-template-columns: 1fr; }
+}
+.sim { gap: 10px; padding: 12px 14px; }
+.brand-logo.dark { background: #2b2724; color: rgba(255, 255, 255, 0.75); min-width: 160px; }
+.settings-pages .brochure { grid-template-columns: 1fr 1fr; }

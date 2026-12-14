@@ -4,14 +4,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { BrochurePages } from "@/features/brochure/brochure-pages";
+import { BrochureFrame, BrochurePages, PageView } from "@/features/brochure/brochure-pages";
+import { COMBOS, TEXT_FONTS, TITLE_FONTS, comboOf, type ComboKey } from "@/features/brochure/fonts";
+import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
 import { buildPages, cutoffLabel } from "@/features/brochure/pages";
 import type { BrochureSettings } from "@/features/brochure/types";
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import type { Framing } from "@/lib/db/schema";
 import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS, missingForBrochure } from "@/lib/db/validation";
-import { MIN_SIZE, formatSize, isLargeEnough, type Size } from "@/lib/images/sizes";
+import { MIN_SIZE, ambientMinimum, formatSize, isLargeEnough, type Size } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 import { deleteBrochure, registerSlotPhoto, saveBrochure } from "./actions";
 import { SLOTS, SLOT_LABELS, assemble, isComplete, type BrochureMeta, type BuilderState, type Slot } from "./model";
@@ -162,6 +164,18 @@ export function BrochureBuilder({
   }
 
   const featuredCount = s.items.filter((i) => i.featured).length;
+  const combo = comboOf(s.titleFont, s.textFont);
+  const [customFonts, setCustomFonts] = useState(combo === null);
+  const smallForTemplate = s.items.flatMap((i) => {
+    const f = fichaMap.get(i.fichaId);
+    const size = sizeOf(f?.photos.ambiente);
+    return f && size && !isLargeEnough(size, ambientMinimum(s.template, size), f.framing.zoom) ? [f.name] : [];
+  });
+  function chooseTemplate(t: TemplateKey) {
+    const suggested = COMBOS[TEMPLATES[t].combo];
+    update({ template: t, titleFont: suggested.title, textFont: suggested.text });
+    setCustomFonts(false);
+  }
   const slotChoices = [
     ...s.items.flatMap((i) => {
       const f = fichaMap.get(i.fichaId);
@@ -295,6 +309,90 @@ export function BrochureBuilder({
 
         <section className="card form" aria-labelledby="b-diseno">
           <h2 id="b-diseno">Diseño</h2>
+
+          <fieldset className="field" disabled={locked}>
+            <legend>Plantilla</legend>
+            <div className="templates">
+              {(Object.keys(TEMPLATES) as TemplateKey[]).map((t) => {
+                const preview = { ...brochure, template: t };
+                return (
+                  <button key={t} type="button" className="template-btn" aria-pressed={s.template === t} onClick={() => chooseTemplate(t)}>
+                    <span className="template-mini" aria-hidden>
+                      <BrochureFrame b={preview}>
+                        <PageView page={pages[0]} b={preview} mode="screen" />
+                      </BrochureFrame>
+                    </span>
+                    <span>{TEMPLATES[t].name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="help">{TEMPLATES[s.template as TemplateKey]?.help} Cada plantilla trae una tipografía sugerida, que puedes cambiar abajo.</span>
+            {smallForTemplate.length > 0 && (
+              <div className="notice-box small" role="status">
+                <strong>
+                  {smallForTemplate.length === 1 ? "Una foto es pequeña" : `${smallForTemplate.length} fotos son pequeñas`} para la plantilla {TEMPLATES[s.template as TemplateKey]?.name}.
+                </strong>{" "}
+                {smallForTemplate.join(", ")}. Se {smallForTemplate.length === 1 ? "verá borrosa" : "verán borrosas"}: cambia la foto en la ficha o elige otra plantilla.
+              </div>
+            )}
+          </fieldset>
+
+          <fieldset className="field" disabled={locked}>
+            <legend>Color del mes</legend>
+            <div className="swatches">
+              {(Object.keys(ACCENTS) as AccentKey[]).map((a) => (
+                <button key={a} type="button" className="swatch" aria-pressed={s.accent === a} aria-label={ACCENTS[a].name} title={ACCENTS[a].name} style={{ background: ACCENTS[a].color }} onClick={() => update({ accent: a })} />
+              ))}
+            </div>
+            <span className="help">
+              {ACCENTS[s.accent as AccentKey]?.name}.{" "}
+              {s.template === "color" ? "Es el color de los bloques de cada página." : s.template === "nocturna" ? "Se usa en las líneas y en el pie de página." : "Se usa en el pie de página y en los detalles."}
+            </span>
+          </fieldset>
+
+          <div className="field">
+            <label htmlFor="b-combo">Tipografía</label>
+            <select
+              id="b-combo"
+              value={customFonts ? "custom" : (combo ?? "custom")}
+              disabled={locked}
+              onChange={(e) => {
+                if (e.target.value === "custom") return setCustomFonts(true);
+                const c = COMBOS[e.target.value as ComboKey];
+                setCustomFonts(false);
+                update({ titleFont: c.title, textFont: c.text });
+              }}
+            >
+              {(Object.keys(COMBOS) as ComboKey[]).map((k) => (
+                <option key={k} value={k}>
+                  {COMBOS[k].name}: {COMBOS[k].title} + {COMBOS[k].text}
+                </option>
+              ))}
+              <option value="custom">Personalizada</option>
+            </select>
+            <span className="help">Se aplica a todas las páginas de este brochure.</span>
+          </div>
+          {customFonts && (
+            <div className="two-fields">
+              <div className="field">
+                <label htmlFor="b-ft">Tipografía de títulos</label>
+                <select id="b-ft" value={s.titleFont} disabled={locked} onChange={(e) => update({ titleFont: e.target.value })}>
+                  {Object.keys(TITLE_FONTS).map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="b-fx">Tipografía de textos</label>
+                <select id="b-fx" value={s.textFont} disabled={locked} onChange={(e) => update({ textFont: e.target.value })}>
+                  {Object.keys(TEXT_FONTS).map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
 
           <fieldset className="field" disabled={locked}>
             <legend>Fotos de las páginas</legend>

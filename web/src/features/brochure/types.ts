@@ -48,6 +48,11 @@ export type BrochureData = {
   /** Primer día del mes, AAAA-MM-DD. */
   period: string;
   stockCutoff: string | null;
+  /** Plantilla (galeria, revista, nocturna, color), color del mes y tipografías. */
+  template: string;
+  accent: string;
+  titleFont: string;
+  textFont: string;
   showKicker: boolean;
   showDesigner: boolean;
   quote: { text: string; author: string | null } | null;

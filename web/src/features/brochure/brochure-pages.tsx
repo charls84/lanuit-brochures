@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- las páginas se imprimen a PDF: las imágenes ya vienen redimensionadas desde el almacenamiento */
 import "./brochure.css";
-import { brochureFontClasses } from "./fonts";
+import type { ReactNode } from "react";
+import { brochureFontClasses, typographyStyle } from "./fonts";
+import { lookAttributes } from "./look";
 import { buildPages, coverLine, cutoffLabel, indexTitle, orientation, periodLabel, type Page } from "./pages";
 import type { BrochureData, BrochureModel, PageImage, PhotoChoice } from "./types";
 import type { Framing } from "@/lib/db/schema";
@@ -215,14 +217,28 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
 }
 
 /** Todas las páginas del brochure, con las tipografías de la plantilla. */
+/**
+ * Contenedor de las páginas: aplica la plantilla, el color del mes y la tipografía del brochure.
+ * Toda página del brochure (link, PDF, vistas previas) va dentro de uno.
+ */
+export function BrochureFrame({ b, className = "", children }: { b: Pick<BrochureData, "template" | "accent" | "titleFont" | "textFont">; className?: string; children: ReactNode }) {
+  const look = lookAttributes(b.template, b.accent);
+  return (
+    <div className={`brochure ${brochureFontClasses} ${className}`} {...look} style={{ ...look.style, ...typographyStyle(b.titleFont, b.textFont) }}>
+      {children}
+    </div>
+  );
+}
+
+/** Todas las páginas del brochure, con su plantilla, color y tipografía. */
 export function BrochurePages({ b, mode, className = "" }: { b: BrochureData; mode: ImageMode; className?: string }) {
   const pages = buildPages(b);
   return (
-    <div className={`brochure ${brochureFontClasses} ${className}`}>
+    <BrochureFrame b={b} className={className}>
       {pages.map((page, i) => (
         <PageView key={i} page={page} b={b} mode={mode} />
       ))}
-    </div>
+    </BrochureFrame>
   );
 }
 

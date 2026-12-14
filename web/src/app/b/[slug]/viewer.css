@@ -47,60 +47,70 @@
 /* Lectura en celular: las mismas páginas, reacomodadas para leer sin ampliar.
    Foto a todo el ancho y texto a tamaño normal. El PDF y la vista en computador no cambian. */
 @media (max-width: 700px) {
-  .is-reading .viewer-scroll { scroll-snap-type: y proximity; }
-  .is-reading .viewer-pages { gap: 0; padding: 0; }
-  .is-reading .viewer-pages .pg {
+  .viewer.is-reading .viewer-scroll { scroll-snap-type: y proximity; }
+  .viewer.is-reading .viewer-pages { gap: 0; padding: 0; }
+  .viewer.is-reading .viewer-pages .pg {
     width: 100%; margin: 0; box-shadow: none; aspect-ratio: auto;
     min-height: calc(100svh - var(--bar)); scroll-snap-align: start; scroll-snap-stop: normal;
     border-bottom: 1px solid #e3ddd6;
   }
 
   /* Portada, contraportada y destacado: foto a pantalla completa. */
-  .is-reading .viewer-pages .pg.cover,
-  .is-reading .viewer-pages .pg.backc,
-  .is-reading .viewer-pages .pg.feat { height: calc(100svh - var(--bar)); border-bottom: 0; }
-  .is-reading .cv .logo { font-size: 34px; }
-  .is-reading .cv .tag { font-size: 10px; }
-  .is-reading .cv .sub { font-size: 15px; margin-top: 18px; }
-  .is-reading .feat .ft .kick { font-size: 11px; }
-  .is-reading .feat .ft h3 { font-size: 38px; }
+  .viewer.is-reading .viewer-pages .pg.cover,
+  .viewer.is-reading .viewer-pages .pg.backc,
+  .viewer.is-reading .viewer-pages .pg.feat { height: calc(100svh - var(--bar)); border-bottom: 0; }
+  .viewer.is-reading .brochure .cv .logo { font-size: 34px; }
+  .viewer.is-reading .brochure .cv .tag { font-size: 10px; }
+  .viewer.is-reading .brochure .cv .sub { font-size: 15px; margin-top: 18px; }
+  .viewer.is-reading .brochure .feat .ft .kick { font-size: 11px; }
+  .viewer.is-reading .brochure .feat .ft h3 { font-size: 38px; }
 
   /* Páginas con texto: una columna, foto arriba. */
-  .is-reading .pg.la, .is-reading .pg.lb, .is-reading .pg.intro, .is-reading .pg.index, .is-reading .pg.quote {
+  .viewer.is-reading .brochure .pg.la, .viewer.is-reading .brochure .pg.lb, .viewer.is-reading .brochure .pg.intro, .viewer.is-reading .brochure .pg.index, .viewer.is-reading .brochure .pg.quote {
     display: flex; flex-direction: column; gap: 22px; padding: 0 20px 56px;
   }
-  .is-reading .pg .m-txt, .is-reading .pg .m-ph, .is-reading .pg .i-txt, .is-reading .pg .i-ph,
-  .is-reading .pg .note, .is-reading .pg .brands, .is-reading .pg .x-txt, .is-reading .pg .q {
+  .viewer.is-reading .brochure .pg .m-txt, .viewer.is-reading .brochure .pg .m-ph, .viewer.is-reading .brochure .pg .i-txt, .viewer.is-reading .brochure .pg .i-ph,
+  .viewer.is-reading .brochure .pg .note, .viewer.is-reading .brochure .pg .brands, .viewer.is-reading .brochure .pg .x-txt, .viewer.is-reading .brochure .pg .q {
     position: static; inset: auto; width: auto;
   }
-  .is-reading .pg .m-ph, .is-reading .pg .i-ph { order: -1; margin: 0 -20px; }
-  .is-reading .pg .m-ph .ph, .is-reading .pg .i-ph .ph { aspect-ratio: 4 / 5; }
-  .is-reading .pg.lb .m-ph .ph { aspect-ratio: 3 / 2; }
-  .is-reading .pg .m-ph .brand { padding: 0 20px; text-align: left; font-size: 13px; margin-top: 10px; }
-  .is-reading .pg .m-ph .brand img { height: 20px; margin-left: 0; }
-  .is-reading .pg.lb .m-txt { display: block; }
-  .is-reading .pg.index .x-txt, .is-reading .pg.quote .q { padding-top: 28px; }
+  .viewer.is-reading .brochure .pg .m-ph, .viewer.is-reading .brochure .pg .i-ph { order: -1; margin: 0 -20px; }
+  .viewer.is-reading .brochure .pg .m-ph .ph, .viewer.is-reading .brochure .pg .i-ph .ph { aspect-ratio: 4 / 5; }
+  .viewer.is-reading .brochure .pg.lb .m-ph .ph { aspect-ratio: 3 / 2; }
+  .viewer.is-reading .brochure .pg .m-ph .brand { padding: 0 20px; text-align: left; font-size: 13px; margin-top: 10px; }
+  .viewer.is-reading .brochure .pg .m-ph .brand img { height: 20px; margin-left: 0; }
+  .viewer.is-reading .brochure .pg.lb .m-txt { display: block; }
+  .viewer.is-reading .brochure .pg.index .x-txt, .viewer.is-reading .brochure .pg.quote .q { padding-top: 28px; }
 
-  .is-reading .pg h3 { font-size: 30px; margin-bottom: 12px; }
-  .is-reading .pg h4 { font-size: 26px; margin-bottom: 14px; }
-  .is-reading .pg p { font-size: 17px; line-height: 1.55; }
-  .is-reading .pg .kick { font-size: 11px; margin-bottom: 8px; }
-  .is-reading .pg .cred { font-size: 13px; margin: -4px 0 14px; }
-  .is-reading .pg h3 .var { font-size: 14px; margin-left: 8px; }
-  .is-reading .pg .soon { font-size: 11px; padding: 2px 10px; margin-left: 8px; }
-  .is-reading .pg .extra { margin-top: 22px; gap: 16px; }
-  .is-reading .pg .dw { max-width: none; }
-  .is-reading .pg .ph.none span { font-size: 13px; }
+  .viewer.is-reading .brochure .pg h3 { font-size: 30px; margin-bottom: 12px; }
+  .viewer.is-reading .brochure .pg h4 { font-size: 26px; margin-bottom: 14px; }
+  .viewer.is-reading .brochure .pg p { font-size: 17px; line-height: 1.55; }
+  .viewer.is-reading .brochure .pg .kick { font-size: 11px; margin-bottom: 8px; }
+  .viewer.is-reading .brochure .pg .cred { font-size: 13px; margin: -4px 0 14px; }
+  .viewer.is-reading .brochure .pg h3 .var { font-size: 14px; margin-left: 8px; }
+  .viewer.is-reading .brochure .pg .soon { font-size: 11px; padding: 2px 10px; margin-left: 8px; }
+  .viewer.is-reading .brochure .pg .extra { margin-top: 22px; gap: 16px; }
+  .viewer.is-reading .brochure .pg .dw { max-width: none; }
+  .viewer.is-reading .brochure .pg .ph.none span { font-size: 13px; }
 
-  .is-reading .pg .band, .is-reading .pg .foot { display: none; }
-  .is-reading .pg .num { top: auto; bottom: 18px; right: 20px; font-size: 12px; }
+  .viewer.is-reading .brochure .pg .band, .viewer.is-reading .brochure .pg .foot { display: none; }
+  .viewer.is-reading .brochure .pg .num { top: auto; bottom: 18px; right: 20px; font-size: 12px; }
 
-  .is-reading .intro .note { font-size: 13px; }
-  .is-reading .intro .brands { margin: 0 -20px; padding: 16px 20px; gap: 10px 22px; font-size: 13px; }
-  .is-reading .intro .brands img { height: 20px; }
-  .is-reading .index .x-ph { display: none; }
-  .is-reading .index .x-row { font-size: 17px; padding: 14px 0; border-bottom: 1px solid #e3ddd6; }
-  .is-reading .quote .q { flex: 1; gap: 20px; }
-  .is-reading .quote blockquote { font-size: 26px; }
-  .is-reading .quote cite { font-size: 13px; }
+  .viewer.is-reading .brochure .intro .note { font-size: 13px; }
+  .viewer.is-reading .brochure .intro .brands { margin: 0 -20px; padding: 16px 20px; gap: 10px 22px; font-size: 13px; }
+  .viewer.is-reading .brochure .intro .brands img { height: 20px; }
+  .viewer.is-reading .brochure .index .x-ph { display: none; }
+  .viewer.is-reading .brochure .index .x-row { font-size: 17px; padding: 14px 0; border-bottom: 1px solid #e3ddd6; }
+  .viewer.is-reading .brochure .quote .q { flex: 1; gap: 20px; }
+  .viewer.is-reading .brochure .quote blockquote { font-size: 26px; }
+  .viewer.is-reading .brochure .quote cite { font-size: 13px; }
+
+  /* Plantillas: en lectura la foto vuelve arriba, a todo el ancho, y el texto va sobre el fondo de la página. */
+  .viewer.is-reading .brochure .pg .m-ph, .viewer.is-reading .brochure .pg .m-ph .ph { height: auto; }
+  .viewer.is-reading .brochure .pg .m-ph .brand { position: static; color: inherit; }
+  .viewer.is-reading .brochure .pg.la::before, .viewer.is-reading .brochure .pg.lb::before { content: none; }
+  .viewer.is-reading .brochure .pg .m-txt, .viewer.is-reading .brochure .pg .m-txt * { color: inherit; opacity: 1; }
+  .viewer.is-reading .brochure .pg .m-txt h3 { font-size: 30px; padding-bottom: 0; border-bottom: 0; }
+  .viewer.is-reading .brochure .pg .num { left: auto; font-weight: 400; color: #8a837a; }
+  .viewer.is-reading [data-template="revista"] .pg .brand img { filter: none; mix-blend-mode: multiply; }
+  .viewer.is-reading [data-template="nocturna"] .pg { border-bottom-color: #2e2a26; }
 }
