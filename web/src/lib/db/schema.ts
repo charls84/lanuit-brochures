@@ -1,0 +1,154 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/** Encuadre de una foto: punto que queda a la vista (x, y en %) y acercamiento. */
+export type Framing = { x: number; y: number; zoom: number };
+
+/** Versiones derivadas de una imagen: una para el PDF y otra para el link. */
+export type AssetVariants = { print?: string; screen?: string };
+
+export const ASSET_KINDS = ["ambiente", "dibujo", "producto", "logo", "portada", "pdf", "preview"] as const;
+export const CATEGORIES = ["apliques", "piso", "mesa", "descolgadas"] as const;
+export const BROCHURE_KINDS = ["mensual", "demanda"] as const;
+export const BROCHURE_STATUSES = ["borrador", "en_revision", "aprobado", "publicado"] as const;
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+
+export const assets = pgTable(
+  "assets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind", { enum: ASSET_KINDS }).notNull(),
+    url: text("url").notNull(),
+    variants: jsonb("variants").$type<AssetVariants>().notNull().default({}),
+    width: integer("width"),
+    height: integer("height"),
+    bytes: integer("bytes"),
+    mime: text("mime"),
+    createdAt: createdAt(),
+  },
+  (t) => [check("assets_kind_check", sql`${t.kind} in ('ambiente','dibujo','producto','logo','portada','pdf','preview')`)],
+);
+
+export const brands = pgTable("brands", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull().unique(),
+  logoAssetId: uuid("logo_asset_id").references(() => assets.id),
+});
+
+export const fichas = pgTable(
+  "fichas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    variant: text("variant"),
+    brandId: uuid("brand_id")
+      .notNull()
+      .references(() => brands.id),
+    designer: text("designer"),
+    category: text("category", { enum: CATEGORIES }).notNull(),
+    body: text("body").notNull().default(""),
+    ambientAssetId: uuid("ambient_asset_id").references(() => assets.id),
+    ambientFraming: jsonb("ambient_framing").$type<Framing>().notNull().default({ x: 50, y: 50, zoom: 1 }),
+    dimensionAssetId: uuid("dimension_asset_id").references(() => assets.id),
+    productAssetId: uuid("product_asset_id").references(() => assets.id),
+    inventoryCodes: text("inventory_codes")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  // La orientación (vertical u horizontal) se calcula de las medidas de la foto de ambiente; no se guarda.
+  (t) => [check("fichas_category_check", sql`${t.category} in ('apliques','piso','mesa','descolgadas')`)],
+);
+
+/** Fila única con los datos fijos de La Nuit. */
+export const settings = pgTable(
+  "settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    introTitle: text("intro_title"),
+    introText: text("intro_text"),
+    tagline: text("tagline"),
+    web: text("web"),
+    whatsapp: text("whatsapp"),
+    instagram: text("instagram"),
+    availabilityNote: text("availability_note"),
+    logoAssetId: uuid("logo_asset_id").references(() => assets.id),
+    updatedAt: updatedAt(),
+  },
+  (t) => [check("settings_single_row", sql`${t.id} = 1`)],
+);
+
+export const brochures = pgTable(
+  "brochures",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    kind: text("kind", { enum: BROCHURE_KINDS }).notNull(),
+    category: text("category").notNull(),
+    clientName: text("client_name"),
+    /** Primer día del mes del brochure. */
+    period: date("period").notNull(),
+    status: text("status", { enum: BROCHURE_STATUSES }).notNull().default("borrador"),
+    template: text("template").notNull().default("galeria"),
+    accent: text("accent").notNull().default("dorado"),
+    titleFont: text("title_font").notNull().default("Playfair Display"),
+    textFont: text("text_font").notNull().default("Source Serif 4"),
+    showKicker: boolean("show_kicker").notNull().default(false),
+    showDesigner: boolean("show_designer").notNull().default(false),
+    quoteEnabled: boolean("quote_enabled").notNull().default(false),
+    quoteText: text("quote_text"),
+    quoteAuthor: text("quote_author"),
+    stockCutoff: date("stock_cutoff"),
+    coverAssetId: uuid("cover_asset_id").references(() => assets.id),
+    coverFraming: jsonb("cover_framing").$type<Framing>(),
+    introAssetId: uuid("intro_asset_id").references(() => assets.id),
+    introFraming: jsonb("intro_framing").$type<Framing>(),
+    indexAssetId: uuid("index_asset_id").references(() => assets.id),
+    indexFraming: jsonb("index_framing").$type<Framing>(),
+    /** Copia de los datos fijos al publicar: un brochure publicado no cambia. */
+    settingsSnapshot: jsonb("settings_snapshot"),
+    pdfAssetId: uuid("pdf_asset_id").references(() => assets.id),
+    previewAssetId: uuid("preview_asset_id").references(() => assets.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("brochures_kind_check", sql`${t.kind} in ('mensual','demanda')`),
+    check("brochures_status_check", sql`${t.status} in ('borrador','en_revision','aprobado','publicado')`),
+  ],
+);
+
+export const brochureItems = pgTable(
+  "brochure_items",
+  {
+    brochureId: uuid("brochure_id")
+      .notNull()
+      .references(() => brochures.id, { onDelete: "cascade" }),
+    fichaId: uuid("ficha_id")
+      .notNull()
+      .references(() => fichas.id),
+    position: integer("position").notNull(),
+    /** Página completa con la foto antes de la ficha. */
+    featured: boolean("featured").notNull().default(false),
+    /** "Llega pronto": se marca por brochure, no en la ficha. */
+    comingSoon: boolean("coming_soon").notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.brochureId, t.fichaId] }), unique("brochure_items_position").on(t.brochureId, t.position)],
+);

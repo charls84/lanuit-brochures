@@ -162,7 +162,8 @@ En el prototipo:
   - Managed Better Auth y Realtime: apagados. La autenticación de Sofía y César está por decidir.
   - Todas las variables quedaron como Sensitive. Verificado por el origen de cada variable, sin leer valores.
   - La integración también entrega variables `AWS_*` (almacenamiento de objetos de Neon) y `NEON_AI_GATEWAY_*`. No se usan todavía.
-- Pendiente: almacenamiento de archivos (fotos, logos, PDF) por ambiente; tablas de la base de datos.
+- Aplicación real iniciada el 14 dic 2026 en la rama `staging`, carpeta `web/` (Next.js 16, Drizzle, Neon). Vercel publica `web/` como Next.js en Node 24. Las 6 tablas del MVP se crean en `lanuit-staging` en cada despliegue de staging; `lanuit-prod` sigue sin tablas. Plan de la fase: `.claude/PRPs/prp-fase-1-app-staging.md`.
+- Pendiente: almacenamiento de archivos (Vercel Blob por ambiente) y las fotos originales de los 5 modelos.
 
 ## 9. Pendiente por definir
 
