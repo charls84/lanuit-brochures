@@ -163,7 +163,8 @@ En el prototipo:
   - Todas las variables quedaron como Sensitive. Verificado por el origen de cada variable, sin leer valores.
   - La integración también entrega variables `AWS_*` (almacenamiento de objetos de Neon) y `NEON_AI_GATEWAY_*`. No se usan todavía.
 - Aplicación real iniciada el 14 dic 2026 en la rama `staging`, carpeta `web/` (Next.js 16, Drizzle, Neon). Vercel publica `web/` como Next.js en Node 24. Las 6 tablas del MVP se crean en `lanuit-staging` en cada despliegue de staging; `lanuit-prod` sigue sin tablas. Plan de la fase: `.claude/PRPs/prp-fase-1-app-staging.md`.
-- Pendiente: almacenamiento de archivos (Vercel Blob por ambiente) y las fotos originales de los 5 modelos.
+- Almacenamiento de archivos de staging creado el 14 dic 2026: Vercel Blob `lanuit-staging-archivos`, región `iad1`, acceso público (las imágenes terminan en un brochure público y WhatsApp necesita leer la vista previa; las direcciones llevan un sufijo aleatorio). Conectado solo a Preview, con `BLOB_STORE_ID` y `BLOB_WEBHOOK_PUBLIC_KEY` sensibles. Sin token de escritura de larga duración: la aplicación se autentica con Vercel. Consecuencia: las fotos se suben desde la aplicación desplegada, no desde el computador.
+- Pendiente: las fotos originales de los 5 modelos; el almacén de producción se crea al pasar a producción.
 
 ## 9. Pendiente por definir
 
