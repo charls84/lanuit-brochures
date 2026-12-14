@@ -1,6 +1,8 @@
 # PRP-001: Fase 1 de la aplicación real — plantilla con 5 modelos reales en staging
 
-> **Estado**: EN CURSO (aprobado el 14 dic 2026 con las recomendaciones; etapas 1 y 2 hechas)
+> **Estado**: EN CURSO (aprobado el 14 dic 2026 con las recomendaciones; etapas 1 y 2 hechas; etapa 3 lista salvo las fotos de Sofía)
+>
+> **Etapa 3 (cambio frente al plan):** como el almacenamiento no tiene token de escritura, la carga no es un script local sino una pantalla en staging: `/fichas` (botón "Cargar los 5 modelos", idempotente) y `/fichas/[id]` (subida directa al almacenamiento con permiso firmado, hasta 30 MB; el servidor lee medidas y crea la versión para el PDF y la del link). Probado de punta a punta con la foto de Invisible, que mide 356 × 597 px y queda marcada como pequeña.
 > **Fecha**: 2026-12-14
 
 > **Decisiones tomadas al aprobar:** fotos originales pedidas a Sofía; los 5 modelos propuestos; Vercel Blob por ambiente; solo Galería + Clásica La Nuit; la app vive en `web/` (Root Directory `web`, no la raíz), así un push a `main` falla en el build en vez de publicar `docs/`. Las migraciones se aplican en el build de Vercel solo en Preview (`web/scripts/migrate.mjs`), así no hace falta copiar claves de Neon al computador.
@@ -249,6 +251,8 @@ Tres marcas en la introducción. La orientación y la foto de producto se confir
 - **Next.js 16.5 con Cache Components activado** (lo trae `create-next-app`): ya no existe `export const dynamic`; toda lectura de la base de datos va dentro de `<Suspense>` y llama a `connection()` antes de consultar. Leer `web/node_modules/next/dist/docs/` antes de escribir código (lo pide `web/AGENTS.md`).
 - **npm 11 bloquea scripts de instalación** (aviso `allow-scripts` de esbuild). `drizzle-kit generate` funciona igual porque el binario de esbuild llega por `@esbuild/win32-x64`.
 - **ESLint de Next prohíbe `require()`** también en scripts sueltos: usar `.mjs` con `import`.
+- **Una página que revisa `process.env` antes de leer datos puede quedar estática** en el build local (sin claves). Llamar `connection()` primero.
+- **Vercel Blob con autenticación del despliegue (sin token):** la subida desde el navegador usa `uploadPresigned` + `handleUploadPresigned` con `issueSignedToken`, no `upload` + `handleUpload` (que piden token). No se usa `onUploadCompleted` porque el aviso de Vercel no puede entrar a staging protegido: el navegador avisa al servidor con una acción después de subir.
 
 ---
 
