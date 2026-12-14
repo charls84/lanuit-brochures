@@ -219,7 +219,7 @@ export function Importer() {
           </p>
           {imagesFound < imagesWanted && (
             <p className="notice-box small">
-              Faltan {imagesWanted - imagesFound} de {imagesWanted} imágenes. Puedes agregarlas con Elegir carpeta, o cargar igual: esas fichas quedan sin esas fotos.
+              Faltan {imagesWanted - imagesFound} de {imagesWanted} imágenes. Agrégalas con Agregar archivos, o carga igual: esas fichas quedan sin esas fotos.
             </p>
           )}
           {noBrand.length > 0 && (

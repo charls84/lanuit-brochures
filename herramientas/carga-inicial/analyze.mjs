@@ -25,7 +25,9 @@ async function stats(file) {
   return { opaque: opaque / (W * H), fill: opaque ? interior / opaque : 0, sat: opaque ? sat / opaque : 0 };
 }
 async function hash(file) {
-  const { data } = await sharp(path.join(imgDir, file)).flatten({ background: "#ffffff" }).grayscale().resize(24, 8, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
+  // Se recorta el margen vacío antes de comparar: dos logos con mucho blanco alrededor no deben parecer iguales.
+  const trimmed = await sharp(path.join(imgDir, file)).flatten({ background: "#ffffff" }).trim().toBuffer().catch(() => null);
+  const { data } = await sharp(trimmed ?? path.join(imgDir, file)).flatten({ background: "#ffffff" }).grayscale().resize(24, 8, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
   const avg = data.reduce((a, b) => a + b, 0) / data.length;
   return Array.from(data, (v) => (v < avg ? "1" : "0")).join("");
 }

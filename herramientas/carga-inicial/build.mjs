@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 const [base] = process.argv.slice(2);
 const RANGES = { apliques: [4, 24], piso: [4, 12], mesa: [4, 25], descolgadas: [5, 32] };
-const BRANDS = { L2: "Modular", L3: "LedsC4", L4: "Artemide", L5: "Lodes", L6: "Vibia", L7: "Studio M" };
+const BRANDS = { L2: "Modular", L3: "LedsC4", L4: "Artemide", L5: "Lodes", L6: "Zafferano", L7: "Vibia", L8: "Studio M" };
 const logos = JSON.parse(await readFile(path.join(base, "logos.json"), "utf8"));
 const brandOf = new Map();
 for (const l of logos) if (BRANDS[l.id]) for (const p of l.pages) brandOf.set(p, BRANDS[l.id]);

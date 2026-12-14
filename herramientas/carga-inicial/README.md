@@ -9,5 +9,6 @@ Requisitos: Node 24, `pdfjs-dist@4` instalado en una carpeta aparte y `sharp` (e
 3. `logos.mjs <sharp> <carpeta>`: agrupa las imágenes que se repiten en varias páginas; los grupos se nombran a mano en `build.mjs` (BRANDS).
 4. `build.mjs <carpeta>`: arma la ficha propuesta de cada página y los avisos (texto cortado, texto repetido, marca sin identificar, foto pequeña).
 5. `package.mjs <sharp> <carpeta> docs/carga-inicial`: copia las imágenes, escribe `manifiesto.json` y la hoja `revision.html`.
+6. `logos-paquete.mjs <carpeta> docs/carga-inicial`: agrega el logo de cada marca al paquete (mismo mapa BRANDS que build.mjs).
 
 Las páginas de modelo de cada brochure están en `RANGES` (build.mjs). Las fotos que salen del PDF están comprimidas por Canva: sirven de provisionales hasta tener las originales.
