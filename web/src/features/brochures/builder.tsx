@@ -165,9 +165,9 @@ export function BrochureBuilder({
   const slotChoices = [
     ...s.items.flatMap((i) => {
       const f = fichaMap.get(i.fichaId);
-      return f?.photos.ambiente ? [{ id: f.photos.ambiente.id, label: `Foto de ${f.name}`, src: f.photos.ambiente.screenUrl }] : [];
+      return f?.photos.ambiente ? [{ id: f.photos.ambiente.id, label: `foto de ${f.name}`, src: f.photos.ambiente.screenUrl }] : [];
     }),
-    ...ownPhotos.map((p, n) => ({ id: p.id, label: `Foto propia ${n + 1}`, src: p.screenUrl })),
+    ...ownPhotos.map((p, n) => ({ id: p.id, label: `foto propia ${n + 1}`, src: p.screenUrl })),
   ];
 
   return (
@@ -257,6 +257,14 @@ export function BrochureBuilder({
                           <input type="checkbox" checked={item.featured} disabled={locked} onChange={(e) => setItem(item.fichaId, { featured: e.target.checked })} /> Destacar
                         </label>
                       </span>
+                      {!isComplete(f) && (
+                        <span className="row">
+                          <span className="chip warn">Falta {missingForBrochure({ body: f.body, ambientAssetId: f.photos.ambiente?.id ?? null }).join(" y ")}</span>
+                          <Link href={`/fichas/${f.id}`} className="small">
+                            Completar ficha
+                          </Link>
+                        </span>
+                      )}
                       {tooSmallForFull && (
                         <span className="help warn">
                           Su foto mide {formatSize(sizeOf(f.photos.ambiente)!)}. A página completa se verá borrosa (mínimo {formatSize(MIN_SIZE.paginaCompleta)}).
@@ -302,7 +310,7 @@ export function BrochureBuilder({
                 Automática
               </button>
               {slotChoices.map((c) => (
-                <button key={c.id} type="button" className="choice" aria-pressed={current?.assetId === c.id} onClick={() => chooseSlot(c.id)} aria-label={`Usar ${c.label.toLowerCase()}`} title={c.label}>
+                <button key={c.id} type="button" className="choice" aria-pressed={current?.assetId === c.id} onClick={() => chooseSlot(c.id)} aria-label={`Usar la ${c.label}`} title={`Usar la ${c.label}`}>
                   <img src={c.src} alt="" />
                 </button>
               ))}

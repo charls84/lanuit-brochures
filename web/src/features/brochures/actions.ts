@@ -73,7 +73,10 @@ export async function saveBrochure(id: string, input: BuilderState): Promise<Bro
     const rows = ids.length ? await database.select({ id: fichas.id, name: fichas.name, body: fichas.body, ambientAssetId: fichas.ambientAssetId }).from(fichas).where(inArray(fichas.id, ids)) : [];
     if (rows.length !== ids.length) return { ok: false, message: "Uno de los modelos ya no existe. Recarga la página." };
     const incomplete = rows.filter((r) => missingForBrochure(r).length > 0).map((r) => r.name);
-    if (incomplete.length) return { ok: false, message: `Completa la ficha de ${incomplete.join(", ")} antes de incluirla.` };
+    if (incomplete.length) {
+      const many = incomplete.length > 1;
+      return { ok: false, message: `Completa ${many ? "las fichas" : "la ficha"} de ${incomplete.join(", ")} o quíta${many ? "las" : "la"} del brochure para guardar.` };
+    }
 
     await database.batch([
       database.delete(brochureItems).where(eq(brochureItems.brochureId, id)),

@@ -21,9 +21,11 @@ export function NewBrochureForm({ months }: { months: { value: string; label: st
 
   if (!open) {
     return (
-      <button type="button" className="btn" onClick={() => setOpen(true)}>
-        Crear brochure
-      </button>
+      <div className="row">
+        <button type="button" className="btn" onClick={() => setOpen(true)}>
+          Crear brochure
+        </button>
+      </div>
     );
   }
 
