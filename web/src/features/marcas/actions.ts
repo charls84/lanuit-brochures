@@ -24,7 +24,7 @@ export async function createBrand(rawName: string): Promise<BrandResult> {
     if (existing) return { ok: true, message: `${existing.name} ya estaba en la lista.`, id: existing.id };
     const [row] = await database.insert(brands).values({ name }).returning({ id: brands.id });
     refresh();
-    return { ok: true, message: `Marca ${name} agregada.`, id: row.id };
+    return { ok: true, message: `${name} quedó en la lista de marcas.`, id: row.id };
   } catch (error) {
     console.error("[crear marca]", error);
     return { ok: false, message: "No pudimos agregar la marca. Vuelve a intentarlo." };

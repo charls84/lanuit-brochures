@@ -97,7 +97,7 @@ Mes siguiente: duplicar el brochure anterior, quitar y agregar modelos, volver a
 ## 7. Fases
 
 1. **Plantilla:** replicar el diseño con 5 modelos reales. PDF y link. Comparar lado a lado con el brochure de noviembre.
-2. **Fichas:** crear, editar, control de ficha completa.
+2. **Fichas:** crear, editar, control de ficha completa. *Hecha en staging el 14 dic 2026:* editor con la página en vivo, encuadre, Ver en grande, aviso de texto repetido, borrar (solo si no está en un brochure) y Marcas con logos.
 3. **Armar brochure:** selección, orden, portada, vista previa, duplicar.
 4. **Aprobación y publicación:** flujo con César, link estable.
 5. **Carga inicial:** los ~80 modelos de los 4 brochures actuales.
