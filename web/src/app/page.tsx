@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { TopBar } from "@/components/top-bar";
 import { checkDatabase } from "@/lib/db/health";
 
 const TABLE_LABELS: Record<string, string> = {
@@ -9,17 +11,6 @@ const TABLE_LABELS: Record<string, string> = {
   brochures: "Brochures",
   brochure_items: "Modelos en brochures",
 };
-
-function environmentLabel(): string {
-  switch (process.env.VERCEL_ENV) {
-    case "production":
-      return "Producción";
-    case "preview":
-      return "Staging";
-    default:
-      return "Computador local";
-  }
-}
 
 async function DatabaseStatus() {
   const health = await checkDatabase();
@@ -48,7 +39,7 @@ async function DatabaseStatus() {
         <span className={`chip ${ready ? "ok" : "warn"}`}>{ready ? "Conectada y al día" : "Faltan tablas"}</span>
       </div>
       {ready ? (
-        <p className="muted">Las tablas de la aplicación existen. Todavía están vacías: los datos llegan con la carga de los 5 modelos.</p>
+        <p className="muted">Las tablas de la aplicación existen.</p>
       ) : (
         <p className="muted">Faltan {health.missing.join(", ")}. Se crean en el próximo despliegue de staging.</p>
       )}
@@ -84,21 +75,25 @@ function DatabaseSkeleton() {
 export default function Home() {
   return (
     <>
-      <header className="top">
-        <div className="top-in">
-          <span className="wordmark">LA NUIT</span>
-          <span className="chip env">{environmentLabel()}</span>
-        </div>
-      </header>
+      <TopBar />
       <main className="wrap">
         <div className="lead">
           <h1>Brochures La Nuit</h1>
           <p className="muted">
-            Primera versión de la aplicación real. Por ahora comprueba que la aplicación y su base de datos funcionan. El
-            brochure de muestra con 5 modelos reales llega cuando estén las fotos.
+            Primera versión de la aplicación real. Ya puedes cargar los 5 modelos de la fase 1 y subir sus fotos. El brochure de
+            muestra llega en la siguiente etapa.
           </p>
         </div>
         <div className="grid">
+          <div className="card">
+            <h2>Fichas</h2>
+            <p className="muted">Carga los 5 modelos y sube la foto de ambiente, el dibujo de dimensiones y la foto de producto de cada uno.</p>
+            <div className="row">
+              <Link className="btn" href="/fichas">
+                Ir a fichas
+              </Link>
+            </div>
+          </div>
           <Suspense fallback={<DatabaseSkeleton />}>
             <DatabaseStatus />
           </Suspense>
