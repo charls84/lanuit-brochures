@@ -190,3 +190,21 @@ En el prototipo:
 - Stack técnico. Propuesta: Next.js en Vercel, Supabase para fichas, imágenes y usuarios.
 - Quién separa texto e imágenes de los ~80 modelos actuales. El texto se puede extraer de los PDF de forma automática; las imágenes necesitan los archivos originales.
 - KPI a medir con el primer brochure real: tiempo de actualización mensual (meta de Sofía: 1 hora).
+
+## 10. Revisión general (14 dic 2026)
+
+Revisión de configuración, visualización y código (con una auditoría independiente). Corregido en staging:
+
+- Índice paginado (16 filas por página): antes se recortaba con más de 19 modelos.
+- Plantillas oscuras: dibujo y foto de producto sobre tarjeta clara. Cierra el pendiente "dibujos sobre fondo oscuro o de color".
+- Cambios sin guardar: se compara como guarda el servidor; aviso al navegar dentro de la aplicación.
+- Seguridad: redirección al entrar, cierre de sesión solo desde la propia app, cabeceras básicas, acciones con sesión vencida, links de clientes con final al azar.
+- Migraciones: solo la rama `staging` y producción (antes: cualquier rama de prueba, y nunca producción).
+- PDF público: el cliente nunca lanza la generación; mensajes en página.
+- Uso: inicio con el estado real, buscador y filtros de fichas, aviso de foto pequeña, menú con sección activa, contador de página en el link, armado que muestra la versión publicada.
+
+Pendiente:
+
+- Retirar el prototipo público de producción (`lanuit-brochures.vercel.app`): requiere confirmación, toca producción.
+- Configurar el inicio de sesión con Google antes de producción.
+- Menores: el PDF del borrador puede quedar viejo si se guarda una ficha durante los segundos en que se genera; Ajustes y la lista de brochures hacen varias consultas por brochure (se nota con decenas de brochures).
