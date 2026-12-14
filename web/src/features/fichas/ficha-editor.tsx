@@ -1,0 +1,366 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import type { BrochureModel } from "@/features/brochure/types";
+import { createBrand } from "@/features/marcas/actions";
+import type { Framing } from "@/lib/db/schema";
+import { CATEGORIES } from "@/lib/db/schema";
+import { CATEGORY_LABELS, MAX_BODY_WORDS, countWords, normalizeText } from "@/lib/db/validation";
+import { deleteFicha, saveFicha } from "./actions";
+import type { BrandView, FichaView } from "./data";
+import { PagePreview, toPageImage } from "./page-preview";
+
+type Category = (typeof CATEGORIES)[number];
+type Draft = { name: string; variant: string; brandId: string; designer: string; category: Category; body: string; codes: string; framing: Framing };
+
+const CENTER: Framing = { x: 50, y: 50, zoom: 1 };
+const NEW_BRAND = "__nueva__";
+
+function draftOf(ficha: FichaView | null, brands: BrandView[]): Draft {
+  return {
+    name: ficha?.name ?? "",
+    variant: ficha?.variant ?? "",
+    brandId: ficha?.brandId ?? brands[0]?.id ?? "",
+    designer: ficha?.designer ?? "",
+    category: ficha?.category ?? "apliques",
+    body: ficha?.body ?? "",
+    codes: ficha?.inventoryCodes.join(", ") ?? "",
+    framing: ficha?.framing ?? CENTER,
+  };
+}
+
+/**
+ * Formulario de la ficha con la página en vivo al lado. El texto, los datos y el encuadre se guardan con
+ * "Guardar ficha"; las imágenes se guardan apenas se suben (vienen en `photos`, armadas en el servidor).
+ */
+export function FichaEditor({
+  ficha,
+  brands,
+  others,
+  photos,
+}: {
+  ficha: FichaView | null;
+  brands: BrandView[];
+  /** Textos de las demás fichas, para avisar si se repite uno. */
+  others: { id: string; name: string; body: string }[];
+  photos?: ReactNode;
+}) {
+  const router = useRouter();
+  const ids = useId();
+  const initial = draftOf(ficha, brands);
+  const [draft, setDraft] = useState<Draft>(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [saving, startSave] = useTransition();
+  const [showExtras, setShowExtras] = useState(false);
+  const [addingBrand, setAddingBrand] = useState(brands.length === 0);
+  const [brandName, setBrandName] = useState("");
+  const [brandMsg, setBrandMsg] = useState<string | null>(null);
+  const [brandBusy, startBrand] = useTransition();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, startDelete] = useTransition();
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  // Foto de ambiente nueva: el servidor devuelve el encuadre al centro; el formulario lo sigue.
+  const ambientId = ficha?.photos.ambiente?.id ?? null;
+  const [framingFor, setFramingFor] = useState(ambientId);
+  if (framingFor !== ambientId) {
+    setFramingFor(ambientId);
+    setDraft((d) => ({ ...d, framing: ficha?.framing ?? CENTER }));
+  }
+
+  // `initial` sale de lo guardado: después de guardar, el servidor lo actualiza y los cambios quedan en cero.
+  const unsaved = JSON.stringify(draft) !== JSON.stringify(initial);
+
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setStatus(null);
+  };
+
+  const words = countWords(draft.body);
+  const twin = draft.body.trim() ? others.find((o) => o.id !== ficha?.id && normalizeText(o.body) === normalizeText(draft.body)) : undefined;
+  const brand = brands.find((b) => b.id === draft.brandId);
+  const missing = [!draft.body.trim() && "el texto", !ficha?.photos.ambiente && "la foto de ambiente"].filter(Boolean) as string[];
+
+  const model: BrochureModel = {
+    fichaId: ficha?.id ?? "nueva",
+    name: draft.name.trim() || "Nombre del modelo",
+    variant: draft.variant.trim() || null,
+    brand: brand?.name ?? "Marca",
+    brandLogo: toPageImage(brand?.logo ?? null),
+    designer: draft.designer.trim() || null,
+    body: draft.body,
+    ambient: toPageImage(ficha?.photos.ambiente ?? null),
+    framing: draft.framing,
+    dimension: toPageImage(ficha?.photos.dibujo ?? null),
+    product: toPageImage(ficha?.photos.producto ?? null),
+    featured: false,
+    comingSoon: false,
+  };
+
+  function onSave() {
+    startSave(async () => {
+      const result = await saveFicha({
+        id: ficha?.id,
+        name: draft.name,
+        variant: draft.variant,
+        brandId: draft.brandId,
+        designer: draft.designer,
+        category: draft.category,
+        body: draft.body,
+        inventoryCodes: draft.codes,
+        framing: draft.framing,
+      });
+      setErrors(result.ok ? {} : (result.fieldErrors ?? {}));
+      setStatus({ ok: result.ok, message: result.message });
+      if (result.ok && !ficha) router.push(`/fichas/${result.id}`);
+    });
+  }
+
+  function onAddBrand() {
+    startBrand(async () => {
+      const result = await createBrand(brandName);
+      setBrandMsg(result.message);
+      if (result.ok) {
+        set("brandId", result.id);
+        setBrandName("");
+        setAddingBrand(false);
+      }
+    });
+  }
+
+  function onDelete() {
+    if (!ficha) return;
+    startDelete(async () => {
+      const result = await deleteFicha(ficha.id);
+      if (result.ok) {
+        router.push("/fichas");
+      } else {
+        setConfirmDelete(false);
+        setStatus(result);
+      }
+    });
+  }
+
+  const fid = (name: string) => `${ids}-${name}`;
+  const err = (name: string) =>
+    errors[name] ? (
+      <span className="err" id={`${fid(name)}-err`}>
+        {errors[name]}
+      </span>
+    ) : null;
+  const described = (name: string, help = false) =>
+    [help && `${fid(name)}-help`, errors[name] && `${fid(name)}-err`].filter(Boolean).join(" ") || undefined;
+
+  return (
+    <div className="editor">
+      <div className="editor-main">
+        <section className="card form" aria-labelledby={fid("datos")}>
+          <h2 id={fid("datos")}>Datos del modelo</h2>
+
+          <div className="field">
+            <label htmlFor={fid("name")}>Nombre del modelo</label>
+            <input id={fid("name")} value={draft.name} onChange={(e) => set("name", e.target.value)} aria-invalid={!!errors.name} aria-describedby={described("name")} />
+            {err("name")}
+          </div>
+
+          <div className="field">
+            <label htmlFor={fid("variant")}>Variante (opcional)</label>
+            <input id={fid("variant")} value={draft.variant} onChange={(e) => set("variant", e.target.value)} aria-describedby={described("variant", true)} />
+            <span className="help" id={`${fid("variant")}-help`}>
+              Aparece junto al nombre. Por ejemplo: Modular, Glass o Mini.
+            </span>
+          </div>
+
+          <div className="field">
+            <label htmlFor={fid("brandId")}>Marca</label>
+            <select
+              id={fid("brandId")}
+              value={addingBrand ? NEW_BRAND : draft.brandId}
+              onChange={(e) => {
+                if (e.target.value === NEW_BRAND) {
+                  setAddingBrand(true);
+                  setBrandMsg(null);
+                } else {
+                  setAddingBrand(false);
+                  set("brandId", e.target.value);
+                }
+              }}
+              aria-invalid={!!errors.brandId}
+              aria-describedby={described("brandId")}
+            >
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+              <option value={NEW_BRAND}>Agregar otra marca…</option>
+            </select>
+            {addingBrand && (
+              <div className="row">
+                <input
+                  aria-label="Nombre de la marca nueva"
+                  placeholder="Nombre de la marca"
+                  value={brandName}
+                  onChange={(e) => setBrandName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      onAddBrand();
+                    }
+                  }}
+                />
+                <button type="button" className="btn" disabled={brandBusy || !brandName.trim()} onClick={onAddBrand}>
+                  {brandBusy ? "Agregando…" : "Agregar marca"}
+                </button>
+              </div>
+            )}
+            {brandMsg && (
+              <span className="help" role="status">
+                {brandMsg}
+              </span>
+            )}
+            {err("brandId")}
+          </div>
+
+          <div className="field">
+            <label htmlFor={fid("designer")}>Diseñador (opcional)</label>
+            <input id={fid("designer")} value={draft.designer} onChange={(e) => set("designer", e.target.value)} />
+          </div>
+
+          <div className="field">
+            <label htmlFor={fid("category")}>Tipo de luminaria</label>
+            <select id={fid("category")} value={draft.category} onChange={(e) => set("category", e.target.value as Category)}>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor={fid("body")}>Texto de la página</label>
+            <textarea id={fid("body")} rows={6} value={draft.body} onChange={(e) => set("body", e.target.value)} aria-invalid={!!errors.body} aria-describedby={described("body", true)} />
+            <span className={`help${words > MAX_BODY_WORDS ? " warn" : ""}`} id={`${fid("body")}-help`} aria-live="polite">
+              {words > MAX_BODY_WORDS
+                ? `${words} palabras. Con más de ${MAX_BODY_WORDS}, el texto puede no caber en la página.`
+                : `${words} de ${MAX_BODY_WORDS} palabras.`}
+              {twin && ` Este texto es igual al de ${twin.name}.`}
+            </span>
+            {err("body")}
+          </div>
+
+          <div className="field">
+            <label htmlFor={fid("codes")}>Códigos de referencia (opcional)</label>
+            <input id={fid("codes")} value={draft.codes} onChange={(e) => set("codes", e.target.value)} aria-describedby={described("codes", true)} />
+            <span className="help" id={`${fid("codes")}-help`}>
+              Los códigos del inventario de este modelo, separados por comas. Servirán para conectar el inventario más adelante.
+            </span>
+          </div>
+
+          <div className="row save-row">
+            <button type="button" className="btn" disabled={saving || (!!ficha && !unsaved)} onClick={onSave}>
+              {saving ? "Guardando…" : ficha ? "Guardar ficha" : "Crear ficha"}
+            </button>
+            {ficha && unsaved && !saving && <span className="chip warn">Cambios sin guardar</span>}
+            <span role="status" aria-live="polite" className={`small ${status ? (status.ok ? "ok-text" : "error-text") : ""}`}>
+              {status?.message}
+            </span>
+          </div>
+        </section>
+
+        {ficha ? (
+          <>
+            <div className="row between">
+              <h2>Imágenes</h2>
+              <span className="help">Las imágenes se guardan apenas las subes.</span>
+            </div>
+            {photos}
+          </>
+        ) : (
+          <p className="card muted small">Crea la ficha para subir la foto de ambiente, el dibujo de dimensiones y la foto de producto.</p>
+        )}
+
+        {ficha && (
+          <section className="card danger-zone" aria-labelledby={fid("borrar")}>
+            <h2 id={fid("borrar")}>Borrar ficha</h2>
+            {confirmDelete ? (
+              <div className="row">
+                <span className="small">¿Borrar {ficha.name}? No se puede deshacer.</span>
+                <button type="button" className="btn danger" disabled={deleting} onClick={onDelete}>
+                  {deleting ? "Borrando…" : "Sí, borrar"}
+                </button>
+                <button type="button" className="btn ghost" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <div className="row">
+                <span className="small muted">Solo se puede borrar si no está en ningún brochure.</span>
+                <button type="button" className="btn ghost" onClick={() => setConfirmDelete(true)}>
+                  Borrar ficha
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      <aside className="editor-side" aria-labelledby={fid("vista")}>
+        <div className="row between">
+          <h2 id={fid("vista")}>Así se ve la página</h2>
+          {missing.length === 0 ? <span className="chip ok">Completa</span> : <span className="chip warn">Falta {missing.join(" y ")}</span>}
+        </div>
+        <button type="button" className="page-button" onClick={() => dialog.current?.showModal()} aria-label="Ver la página en grande">
+          <PagePreview model={model} category={draft.category} showExtras={showExtras} />
+        </button>
+        <div className="row">
+          <button type="button" className="btn ghost" onClick={() => dialog.current?.showModal()}>
+            Ver en grande
+          </button>
+          <label className="chk small">
+            <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} /> Mostrar antetítulo y crédito del diseñador
+          </label>
+        </div>
+
+        {ficha?.photos.ambiente && (
+          <fieldset className="card framing">
+            <legend>Encuadre de la foto de ambiente</legend>
+            <label htmlFor={fid("fx")}>Mover a los lados</label>
+            <input id={fid("fx")} type="range" min={0} max={100} step={1} value={draft.framing.x} onChange={(e) => set("framing", { ...draft.framing, x: Number(e.target.value) })} />
+            <label htmlFor={fid("fy")}>Mover arriba o abajo</label>
+            <input id={fid("fy")} type="range" min={0} max={100} step={1} value={draft.framing.y} onChange={(e) => set("framing", { ...draft.framing, y: Number(e.target.value) })} />
+            <label htmlFor={fid("fz")}>Acercar</label>
+            <input id={fid("fz")} type="range" min={1} max={2.5} step={0.05} value={draft.framing.zoom} onChange={(e) => set("framing", { ...draft.framing, zoom: Number(e.target.value) })} />
+            <div className="row">
+              <button type="button" className="btn ghost" onClick={() => set("framing", CENTER)}>
+                Centrar foto
+              </button>
+            </div>
+            <span className="help">El encuadre se usa en todas las páginas donde aparece esta foto. Se guarda con Guardar ficha.</span>
+          </fieldset>
+        )}
+
+        <p className="help">La página se arma sola con el diseño Galería de La Nuit. El número cambia según el brochure.</p>
+      </aside>
+
+      <dialog ref={dialog} className="page-dialog" aria-label={`Página de ${model.name} en grande`} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
+        <div className="page-dialog-in">
+          <PagePreview model={model} category={draft.category} showExtras={showExtras} />
+        </div>
+        <button type="button" className="btn" onClick={() => dialog.current?.close()} autoFocus>
+          Cerrar
+        </button>
+      </dialog>
+    </div>
+  );
+}

@@ -1,14 +1,11 @@
 "use client";
 
-import { uploadPresigned } from "@vercel/blob/client";
 import { useRef, useState, useTransition } from "react";
 import { removePhoto, registerPhoto } from "./actions";
 import type { AssetView } from "./data";
 import { PHOTO_LABELS, PHOTO_REQUIRED, type PhotoKind } from "@/lib/images/sizes";
+import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 
-const MAX_BYTES = 30 * 1024 * 1024;
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 type Status = { kind: "idle" } | { kind: "uploading"; percent: number } | { kind: "processing" } | { kind: "error" | "done"; message: string };
 
@@ -32,26 +29,21 @@ export function PhotoSlot({
 
   async function onFile(file: File | undefined) {
     if (!file) return;
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setStatus({ kind: "error", message: "Ese archivo no es una imagen JPG, PNG o WebP." });
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setStatus({ kind: "error", message: "La imagen pesa más de 30 MB. Expórtala más liviana y vuelve a subirla." });
+    const problem = checkImageFile(file);
+    if (problem) {
+      setStatus({ kind: "error", message: problem });
       return;
     }
     try {
       setStatus({ kind: "uploading", percent: 0 });
-      const pathname = `fichas/${fichaId}/${kind}-${Date.now()}-original.${EXT[file.type]}`;
-      const blob = await uploadPresigned(pathname, file, {
-        access: "public",
-        contentType: file.type,
-        handleUploadUrl: "/api/subidas",
-        clientPayload: JSON.stringify({ fichaId, kind }),
-        onUploadProgress: ({ percentage }) => setStatus({ kind: "uploading", percent: Math.round(percentage) }),
+      const url = await uploadImage({
+        file,
+        folder: `fichas/${fichaId}/${kind}`,
+        payload: { fichaId, kind },
+        onProgress: (percent) => setStatus({ kind: "uploading", percent }),
       });
       setStatus({ kind: "processing" });
-      const result = await registerPhoto({ fichaId, kind, url: blob.url });
+      const result = await registerPhoto({ fichaId, kind, url });
       setStatus(result.ok ? { kind: "done", message: result.message } : { kind: "error", message: result.message });
     } catch (error) {
       console.error(error);
@@ -90,7 +82,7 @@ export function PhotoSlot({
       {children}
 
       <div className="row">
-        <input ref={input} id={inputId} type="file" accept={ALLOWED_TYPES.join(",")} hidden onChange={(e) => onFile(e.target.files?.[0])} />
+        <input ref={input} id={inputId} type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} hidden onChange={(e) => onFile(e.target.files?.[0])} />
         <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>
           {asset ? "Cambiar imagen" : "Subir imagen"}
         </button>

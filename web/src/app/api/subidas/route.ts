@@ -5,21 +5,32 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/lib/db/client";
 import { PHOTO_KINDS, type PhotoKind } from "@/lib/images/sizes";
+import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from "@/lib/storage/upload-client";
 
-const MAX_BYTES = 30 * 1024 * 1024;
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const payloadSchema = z.union([
+  z.object({ fichaId: z.string().uuid(), kind: z.enum(PHOTO_KINDS as [PhotoKind, ...PhotoKind[]]) }),
+  z.object({ brandId: z.string().uuid(), kind: z.literal("logo") }),
+]);
 
-const payloadSchema = z.object({
-  fichaId: z.string().uuid(),
-  kind: z.enum(PHOTO_KINDS as [PhotoKind, ...PhotoKind[]]),
-});
+/** Carpeta permitida y verificación de que el dueño (ficha o marca) existe. */
+async function folderFor(payload: z.infer<typeof payloadSchema>): Promise<string> {
+  const database = db();
+  if ("fichaId" in payload) {
+    const [row] = await database.select({ id: schema.fichas.id }).from(schema.fichas).where(eq(schema.fichas.id, payload.fichaId)).limit(1);
+    if (!row) throw new Error("La ficha no existe.");
+    return `fichas/${payload.fichaId}/${payload.kind}-`;
+  }
+  const [row] = await database.select({ id: schema.brands.id }).from(schema.brands).where(eq(schema.brands.id, payload.brandId)).limit(1);
+  if (!row) throw new Error("La marca no existe.");
+  return `marcas/${payload.brandId}/logo-`;
+}
 
 /**
- * Entrega al navegador un permiso firmado para subir una foto directamente al almacenamiento,
+ * Entrega al navegador un permiso firmado para subir una imagen directamente al almacenamiento,
  * sin pasar por el servidor (que acepta como máximo 4,5 MB por solicitud).
- * El permiso solo vale para la carpeta de esa ficha, para imágenes, y por 10 minutos.
+ * El permiso solo vale para la carpeta de esa ficha o marca, para imágenes, y por 10 minutos.
  *
- * Fase 1: cualquiera que pueda abrir staging puede subir fotos (staging pide sesión de Vercel).
+ * Staging: cualquiera que pueda abrir staging puede subir imágenes (staging pide sesión de Vercel).
  * Antes de producción hay que exigir inicio de sesión aquí.
  */
 export async function POST(request: Request) {
@@ -31,15 +42,12 @@ export async function POST(request: Request) {
       request,
       getSignedToken: async (pathname, clientPayload) => {
         const payload = payloadSchema.parse(JSON.parse(clientPayload ?? "{}"));
-        if (!pathname.startsWith(`fichas/${payload.fichaId}/${payload.kind}-`)) {
-          throw new Error("Ruta de archivo no permitida.");
-        }
-        const [ficha] = await db().select({ id: schema.fichas.id }).from(schema.fichas).where(eq(schema.fichas.id, payload.fichaId)).limit(1);
-        if (!ficha) throw new Error("La ficha no existe.");
+        if (!pathname.startsWith(await folderFor(payload))) throw new Error("Ruta de archivo no permitida.");
 
         const validUntil = Date.now() + 10 * 60 * 1000;
-        const token = await issueSignedToken({ pathname, operations: ["put"], allowedContentTypes: ALLOWED_TYPES, maximumSizeInBytes: MAX_BYTES, validUntil });
-        return { token, urlOptions: { allowedContentTypes: ALLOWED_TYPES, maximumSizeInBytes: MAX_BYTES, validUntil, addRandomSuffix: false } };
+        const limits = { allowedContentTypes: ALLOWED_IMAGE_TYPES, maximumSizeInBytes: MAX_UPLOAD_BYTES, validUntil };
+        const token = await issueSignedToken({ pathname, operations: ["put"], ...limits });
+        return { token, urlOptions: { ...limits, addRandomSuffix: false } };
       },
     });
     return NextResponse.json(result);

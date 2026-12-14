@@ -26,6 +26,50 @@ export const fichaSchema = z.object({
 
 export type FichaInput = z.infer<typeof fichaSchema>;
 
+/** Nombres de los tipos de luminaria, como los escribe La Nuit. */
+export const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], string> = {
+  apliques: "Apliques",
+  piso: "Piso",
+  mesa: "Mesa",
+  descolgadas: "Descolgadas",
+};
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === "" ? null : v));
+
+/** Lo que Sofía escribe en el formulario de la ficha. Las imágenes se guardan aparte, al subirlas. */
+export const fichaFormSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, "Escribe el nombre del modelo.").max(80, "El nombre es demasiado largo."),
+  variant: optionalText(60),
+  brandId: z.string().uuid("Elige la marca."),
+  designer: optionalText(120),
+  category: z.enum(CATEGORIES, { message: "Elige el tipo de luminaria." }),
+  // El límite de palabras es una recomendación (se avisa); este tope solo evita textos fuera de lugar.
+  body: z.string().trim().max(1500, "El texto es demasiado largo para una página."),
+  inventoryCodes: z
+    .string()
+    .max(2000)
+    .transform((v) =>
+      v
+        .split(/[\n,;]+/)
+        .map((c) => c.trim())
+        .filter(Boolean),
+    ),
+  framing: framingSchema,
+});
+
+export type FichaFormInput = z.input<typeof fichaFormSchema>;
+
+/** Texto normalizado para comparar si dos fichas tienen el mismo texto. */
+export function normalizeText(text: string): string {
+  return text.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 export function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }

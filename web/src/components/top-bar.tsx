@@ -21,6 +21,7 @@ export function TopBar() {
           </Link>
           <nav className="nav" aria-label="Secciones">
             <Link href="/fichas">Fichas</Link>
+            <Link href="/marcas">Marcas</Link>
           </nav>
         </div>
         <span className="chip env">{environmentLabel()}</span>

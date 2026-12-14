@@ -1,6 +1,6 @@
 import "server-only";
 import sharp from "sharp";
-import type { PhotoKind } from "./sizes";
+import type { ImageKind } from "./sizes";
 
 export type ProcessedImage = {
   width: number;
@@ -14,14 +14,14 @@ export type ProcessedImage = {
 };
 
 /** Lado más largo de cada versión. 1800 px cubre una página A4 completa a 150 ppp. */
-const PRINT_LONG_SIDE: Record<PhotoKind, number> = { ambiente: 1800, dibujo: 1200, producto: 1000 };
+const PRINT_LONG_SIDE: Record<ImageKind, number> = { ambiente: 1800, dibujo: 1200, producto: 1000, logo: 800 };
 const SCREEN_LONG_SIDE = 1400;
 
 /**
  * Lee las medidas reales de la foto (ya girada según su orientación EXIF) y crea las dos versiones.
- * Los dibujos y las fotos de producto conservan la transparencia (PNG); las fotos de ambiente van en JPEG.
+ * Los dibujos, las fotos de producto y los logos conservan la transparencia (PNG); las fotos de ambiente van en JPEG.
  */
-export async function processImage(original: Buffer, kind: PhotoKind): Promise<ProcessedImage> {
+export async function processImage(original: Buffer, kind: ImageKind): Promise<ProcessedImage> {
   const base = sharp(original, { failOn: "error" }).rotate();
   const meta = await base.metadata();
   const swap = (meta.orientation ?? 1) >= 5;

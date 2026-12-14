@@ -1,12 +1,16 @@
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, count, eq, inArray } from "drizzle-orm";
 import { connection } from "next/server";
 import { db, schema } from "@/lib/db/client";
+import type { Framing } from "@/lib/db/schema";
+import { normalizeText } from "@/lib/db/validation";
 import type { PhotoKind } from "@/lib/images/sizes";
 
 export type AssetView = {
   id: string;
   url: string;
+  /** Versión para el PDF (o el original si no existe). */
+  printUrl: string;
   screenUrl: string;
   width: number | null;
   height: number | null;
@@ -15,57 +19,104 @@ export type AssetView = {
 export type FichaView = {
   id: string;
   name: string;
+  variant: string | null;
+  brandId: string;
   brand: string;
+  brandLogo: AssetView | null;
   designer: string | null;
+  category: (typeof schema.fichas.$inferSelect)["category"];
   body: string;
-  zoom: number;
+  framing: Framing;
+  inventoryCodes: string[];
   photos: Record<PhotoKind, AssetView | null>;
 };
+
+export type BrandView = { id: string; name: string; logo: AssetView | null; fichas: number };
 
 const { fichas, brands, assets } = schema;
 
 async function loadAssets(ids: (string | null)[]): Promise<Map<string, AssetView>> {
-  const wanted = ids.filter((id): id is string => Boolean(id));
+  const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
   if (wanted.length === 0) return new Map();
   const rows = await db().select().from(assets).where(inArray(assets.id, wanted));
   return new Map(
-    rows.map((a) => [a.id, { id: a.id, url: a.url, screenUrl: a.variants.screen ?? a.url, width: a.width, height: a.height }]),
+    rows.map((a) => [
+      a.id,
+      { id: a.id, url: a.url, printUrl: a.variants.print ?? a.url, screenUrl: a.variants.screen ?? a.url, width: a.width, height: a.height },
+    ]),
   );
 }
 
-async function toViews(rows: { ficha: typeof fichas.$inferSelect; brand: string }[]): Promise<FichaView[]> {
-  const map = await loadAssets(rows.flatMap((r) => [r.ficha.ambientAssetId, r.ficha.dimensionAssetId, r.ficha.productAssetId]));
+type Row = { ficha: typeof fichas.$inferSelect; brand: string; brandLogoId: string | null };
+
+async function toViews(rows: Row[]): Promise<FichaView[]> {
+  const map = await loadAssets(rows.flatMap((r) => [r.ficha.ambientAssetId, r.ficha.dimensionAssetId, r.ficha.productAssetId, r.brandLogoId]));
   const get = (id: string | null) => (id ? (map.get(id) ?? null) : null);
-  return rows.map(({ ficha, brand }) => ({
+  return rows.map(({ ficha, brand, brandLogoId }) => ({
     id: ficha.id,
     name: ficha.name,
+    variant: ficha.variant,
+    brandId: ficha.brandId,
     brand,
+    brandLogo: get(brandLogoId),
     designer: ficha.designer,
+    category: ficha.category,
     body: ficha.body,
-    zoom: ficha.ambientFraming.zoom,
+    framing: ficha.ambientFraming,
+    inventoryCodes: ficha.inventoryCodes,
     photos: { ambiente: get(ficha.ambientAssetId), dibujo: get(ficha.dimensionAssetId), producto: get(ficha.productAssetId) },
   }));
 }
 
+function selectFichas() {
+  return db()
+    .select({ ficha: fichas, brand: brands.name, brandLogoId: brands.logoAssetId })
+    .from(fichas)
+    .innerJoin(brands, eq(fichas.brandId, brands.id));
+}
+
 export async function listFichas(): Promise<FichaView[]> {
   await connection();
-  const rows = await db()
-    .select({ ficha: fichas, brand: brands.name })
-    .from(fichas)
-    .innerJoin(brands, eq(fichas.brandId, brands.id))
-    .orderBy(asc(fichas.createdAt), asc(fichas.name));
-  return toViews(rows);
+  return toViews(await selectFichas().orderBy(asc(fichas.name)));
 }
 
 export async function getFicha(id: string): Promise<FichaView | null> {
   await connection();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const rows = await db()
-    .select({ ficha: fichas, brand: brands.name })
-    .from(fichas)
-    .innerJoin(brands, eq(fichas.brandId, brands.id))
-    .where(eq(fichas.id, id))
-    .limit(1);
-  const [view] = await toViews(rows);
+  const [view] = await toViews(await selectFichas().where(eq(fichas.id, id)).limit(1));
   return view ?? null;
+}
+
+/** Textos de las demás fichas, para avisar si se repite uno. */
+export async function listFichaTexts(): Promise<{ id: string; name: string; body: string }[]> {
+  await connection();
+  return db().select({ id: fichas.id, name: fichas.name, body: fichas.body }).from(fichas);
+}
+
+/** Para cada ficha, la primera otra ficha con el mismo texto (si hay). */
+export function findTwins(list: { id: string; name: string; body: string }[]): Map<string, string> {
+  const byText = new Map<string, { id: string; name: string }[]>();
+  for (const f of list) {
+    const key = normalizeText(f.body);
+    if (!key) continue;
+    byText.set(key, [...(byText.get(key) ?? []), f]);
+  }
+  const twins = new Map<string, string>();
+  for (const group of byText.values()) {
+    if (group.length < 2) continue;
+    for (const f of group) twins.set(f.id, group.find((o) => o.id !== f.id)!.name);
+  }
+  return twins;
+}
+
+export async function listBrands(): Promise<BrandView[]> {
+  await connection();
+  const rows = await db()
+    .select({ id: brands.id, name: brands.name, logoAssetId: brands.logoAssetId, fichas: count(fichas.id) })
+    .from(brands)
+    .leftJoin(fichas, eq(fichas.brandId, brands.id))
+    .groupBy(brands.id)
+    .orderBy(asc(brands.name));
+  const map = await loadAssets(rows.map((r) => r.logoAssetId));
+  return rows.map((r) => ({ id: r.id, name: r.name, logo: r.logoAssetId ? (map.get(r.logoAssetId) ?? null) : null, fichas: r.fichas }));
 }

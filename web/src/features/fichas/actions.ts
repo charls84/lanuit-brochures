@@ -7,6 +7,7 @@ import { db, schema } from "@/lib/db/client";
 import { processImage } from "@/lib/images/process";
 import { PHOTO_KINDS, type PhotoKind } from "@/lib/images/sizes";
 import { isOwnBlobUrl, putPublic, storageConfigured } from "@/lib/storage/blob";
+import { fichaFormSchema, type FichaFormInput } from "@/lib/db/validation";
 import { SEED_BROCHURE, SEED_FICHAS, SEED_SETTINGS } from "./seed-data";
 
 const { brands, fichas, settings, brochures, brochureItems, assets } = schema;
@@ -151,5 +152,68 @@ export async function removePhoto(input: z.input<typeof removeSchema>): Promise<
   } catch (error) {
     console.error("[quitar foto]", error);
     return { ok: false, message: "No pudimos quitar la foto. Vuelve a intentarlo." };
+  }
+}
+
+export type SaveResult = { ok: true; message: string; id: string } | { ok: false; message: string; fieldErrors?: Record<string, string> };
+
+/** Crea o actualiza el texto, los datos y el encuadre de una ficha. Las imágenes se guardan al subirlas. */
+export async function saveFicha(input: FichaFormInput): Promise<SaveResult> {
+  const parsed = fichaFormSchema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0] ?? "form");
+      fieldErrors[key] ??= issue.message;
+    }
+    return { ok: false, message: "Revisa los campos marcados.", fieldErrors };
+  }
+  const { id, framing, ...fields } = parsed.data;
+
+  try {
+    const database = db();
+    const [brand] = await database.select({ id: brands.id }).from(brands).where(eq(brands.id, fields.brandId)).limit(1);
+    if (!brand) return { ok: false, message: "Esa marca ya no existe. Elige otra.", fieldErrors: { brandId: "Elige la marca." } };
+
+    if (id) {
+      const [row] = await database
+        .update(fichas)
+        .set({ ...fields, ambientFraming: framing, updatedAt: new Date() })
+        .where(eq(fichas.id, id))
+        .returning({ id: fichas.id });
+      if (!row) return { ok: false, message: "Esa ficha ya no existe." };
+      refresh();
+      return { ok: true, message: "Ficha guardada.", id: row.id };
+    }
+
+    const [row] = await database.insert(fichas).values({ ...fields, ambientFraming: framing }).returning({ id: fichas.id });
+    refresh();
+    return { ok: true, message: "Ficha creada. Ahora sube sus imágenes.", id: row.id };
+  } catch (error) {
+    console.error("[guardar ficha]", error);
+    return { ok: false, message: "No pudimos guardar la ficha. Vuelve a intentarlo." };
+  }
+}
+
+/** Borra una ficha que no esté en ningún brochure. Sus imágenes se conservan en el almacenamiento. */
+export async function deleteFicha(id: string): Promise<ActionResult> {
+  if (!z.string().uuid().safeParse(id).success) return { ok: false, message: "No pudimos identificar la ficha." };
+  try {
+    const database = db();
+    const used = await database
+      .select({ slug: brochures.slug, period: brochures.period })
+      .from(brochureItems)
+      .innerJoin(brochures, eq(brochureItems.brochureId, brochures.id))
+      .where(eq(brochureItems.fichaId, id));
+    if (used.length > 0) {
+      const n = used.length;
+      return { ok: false, message: `Esta ficha está en ${n} ${n === 1 ? "brochure" : "brochures"}. Quítala de ${n === 1 ? "ese brochure" : "esos brochures"} antes de borrarla.` };
+    }
+    await database.delete(fichas).where(eq(fichas.id, id));
+    refresh();
+    return { ok: true, message: "Ficha borrada." };
+  } catch (error) {
+    console.error("[borrar ficha]", error);
+    return { ok: false, message: "No pudimos borrar la ficha. Vuelve a intentarlo." };
   }
 }
