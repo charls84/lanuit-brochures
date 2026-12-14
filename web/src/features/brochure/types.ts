@@ -14,6 +14,8 @@ export type BrochureModel = {
   variant: string | null;
   brand: string;
   brandLogo: PageImage | null;
+  /** Tipo de luminaria de la ficha (apliques, piso, mesa, descolgadas): va en el antetítulo. */
+  category: string;
   designer: string | null;
   body: string;
   ambient: PageImage | null;

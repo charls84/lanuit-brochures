@@ -96,6 +96,7 @@ export function FichaEditor({
     variant: draft.variant.trim() || null,
     brand: brand?.name ?? "Marca",
     brandLogo: toPageImage(brand?.logo ?? null),
+    category: draft.category,
     designer: draft.designer.trim() || null,
     body: draft.body,
     ambient: toPageImage(ficha?.photos.ambiente ?? null),

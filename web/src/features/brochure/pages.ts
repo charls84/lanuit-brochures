@@ -13,7 +13,7 @@ export type Page =
   | { type: "quote"; number: number }
   | { type: "back"; photo: PhotoChoice };
 
-const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+export const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 function parseDate(value: string): { y: number; m: number; d: number } {
   const [y, m, d] = value.split("-").map(Number);
@@ -33,9 +33,27 @@ export function cutoffLabel(date: string): string {
   return `${d} de ${MONTHS[m - 1]} de ${y}`;
 }
 
+/** Primer día del mes siguiente: "2026-12-01" → "2027-01-01". */
+export function nextPeriod(period: string): string {
+  const { y, m } = parseDate(period);
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+}
+
+/** Nombre del mes con mayúscula: "2027-01-01" → "Enero". */
+export function monthName(period: string): string {
+  const month = MONTHS[parseDate(period).m - 1];
+  return `${month.charAt(0).toUpperCase()}${month.slice(1)}`;
+}
+
 export function coverLine(b: Pick<BrochureData, "kind" | "category" | "clientName">): string {
   if (b.kind === "demanda") return `Selección para ${b.clientName ?? "el cliente"}`;
-  return b.category === "apliques" ? "Stock apliques decorativos" : `Stock ${b.category}`;
+  const line: Record<string, string> = {
+    apliques: "Stock apliques decorativos",
+    piso: "Stock lámparas de piso",
+    mesa: "Stock lámparas de mesa",
+    descolgadas: "Stock lámparas descolgadas",
+  };
+  return line[b.category] ?? `Stock ${b.category}`;
 }
 
 export function indexTitle(b: Pick<BrochureData, "kind" | "category">): string {

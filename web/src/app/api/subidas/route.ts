@@ -10,6 +10,7 @@ import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from "@/lib/storage/upload-clie
 const payloadSchema = z.union([
   z.object({ fichaId: z.string().uuid(), kind: z.enum(PHOTO_KINDS as [PhotoKind, ...PhotoKind[]]) }),
   z.object({ brandId: z.string().uuid(), kind: z.literal("logo") }),
+  z.object({ brochureId: z.string().uuid(), kind: z.literal("portada") }),
 ]);
 
 /** Carpeta permitida y verificación de que el dueño (ficha o marca) existe. */
@@ -19,6 +20,11 @@ async function folderFor(payload: z.infer<typeof payloadSchema>): Promise<string
     const [row] = await database.select({ id: schema.fichas.id }).from(schema.fichas).where(eq(schema.fichas.id, payload.fichaId)).limit(1);
     if (!row) throw new Error("La ficha no existe.");
     return `fichas/${payload.fichaId}/${payload.kind}-`;
+  }
+  if ("brochureId" in payload) {
+    const [row] = await database.select({ id: schema.brochures.id }).from(schema.brochures).where(eq(schema.brochures.id, payload.brochureId)).limit(1);
+    if (!row) throw new Error("El brochure no existe.");
+    return `brochures/${payload.brochureId}/portada-`;
   }
   const [row] = await database.select({ id: schema.brands.id }).from(schema.brands).where(eq(schema.brands.id, payload.brandId)).limit(1);
   if (!row) throw new Error("La marca no existe.");

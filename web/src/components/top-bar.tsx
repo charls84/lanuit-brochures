@@ -20,6 +20,7 @@ export function TopBar() {
             LA NUIT
           </Link>
           <nav className="nav" aria-label="Secciones">
+            <Link href="/brochures">Brochures</Link>
             <Link href="/fichas">Fichas</Link>
             <Link href="/marcas">Marcas</Link>
           </nav>

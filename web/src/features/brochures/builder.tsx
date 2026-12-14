@@ -1,0 +1,454 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- miniaturas de fotos ya optimizadas en el almacenamiento */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { BrochurePages } from "@/features/brochure/brochure-pages";
+import { buildPages, cutoffLabel } from "@/features/brochure/pages";
+import type { BrochureSettings } from "@/features/brochure/types";
+import type { AssetView, FichaView } from "@/features/fichas/data";
+import type { Framing } from "@/lib/db/schema";
+import { CATEGORIES } from "@/lib/db/schema";
+import { CATEGORY_LABELS, missingForBrochure } from "@/lib/db/validation";
+import { MIN_SIZE, formatSize, isLargeEnough, type Size } from "@/lib/images/sizes";
+import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
+import { deleteBrochure, registerSlotPhoto, saveBrochure } from "./actions";
+import { SLOTS, SLOT_LABELS, assemble, isComplete, type BrochureMeta, type BuilderState, type Slot } from "./model";
+
+type Category = (typeof CATEGORIES)[number];
+const CENTER: Framing = { x: 50, y: 50, zoom: 1 };
+const SLOT_MIN: Record<Slot, Size> = { cover: MIN_SIZE.portada, intro: MIN_SIZE.introduccion, index: MIN_SIZE.indice };
+const SLOT_HELP: Record<Slot, string> = {
+  cover: "La contraportada usa la misma foto.",
+  intro: "Va junto al texto de introducción.",
+  index: "Va junto a la lista de modelos.",
+};
+
+function sizeOf(a: AssetView | null | undefined): Size | null {
+  return a?.width && a.height ? { width: a.width, height: a.height } : null;
+}
+
+export function BrochureBuilder({
+  meta,
+  title,
+  initial,
+  settings,
+  fichas,
+  ownPhotos: initialOwn,
+}: {
+  meta: BrochureMeta;
+  title: string;
+  initial: BuilderState;
+  settings: BrochureSettings;
+  fichas: FichaView[];
+  ownPhotos: AssetView[];
+}) {
+  const router = useRouter();
+  const [s, setS] = useState<BuilderState>(initial);
+  const [ownPhotos, setOwnPhotos] = useState<AssetView[]>(initialOwn);
+  const [slot, setSlot] = useState<Slot>("cover");
+  const [filter, setFilter] = useState<Category | null>(null);
+  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [saving, startSave] = useTransition();
+  const [upload, setUpload] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, startDelete] = useTransition();
+  const [bigOpen, setBigOpen] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const locked = meta.status === "publicado";
+
+  const fichaMap = useMemo(() => new Map(fichas.map((f) => [f.id, f])), [fichas]);
+  const slotImages = useMemo(() => {
+    const map = new Map<string, AssetView>();
+    for (const f of fichas) if (f.photos.ambiente) map.set(f.photos.ambiente.id, f.photos.ambiente);
+    for (const p of ownPhotos) map.set(p.id, p);
+    return map;
+  }, [fichas, ownPhotos]);
+
+  const brochure = assemble(meta, settings, fichaMap, slotImages, s);
+  const pages = buildPages(brochure);
+  const indexPage = pages.find((p) => p.type === "index");
+  const pageOf = new Map(brochure.models.map((m, i) => [m.fichaId, indexPage?.type === "index" ? indexPage.entries[i]?.page : undefined]));
+
+  const unsaved = JSON.stringify(s) !== JSON.stringify(initial);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+
+  const update = (patch: Partial<BuilderState>) => {
+    setS((prev) => ({ ...prev, ...patch }));
+    setStatus(null);
+  };
+  const selected = new Set(s.items.map((i) => i.fichaId));
+  const pool = fichas.filter((f) => (meta.kind === "mensual" ? f.category === meta.category : !filter || f.category === filter));
+
+  function toggle(fichaId: string) {
+    update({ items: selected.has(fichaId) ? s.items.filter((i) => i.fichaId !== fichaId) : [...s.items, { fichaId, featured: false, comingSoon: false }] });
+  }
+  function setItem(fichaId: string, patch: { featured?: boolean; comingSoon?: boolean }) {
+    update({ items: s.items.map((i) => (i.fichaId === fichaId ? { ...i, ...patch } : i)) });
+  }
+  function move(index: number, delta: number) {
+    const items = [...s.items];
+    const [item] = items.splice(index, 1);
+    items.splice(index + delta, 0, item);
+    update({ items });
+  }
+
+  // Foto de la página elegida: la propia, la de un modelo elegido, o la automática.
+  const current = s[slot];
+  const autoPage = pages.find((p) => p.type === (slot === "cover" ? "cover" : slot));
+  const autoImage = autoPage && "photo" in autoPage ? autoPage.photo : null;
+  const currentAsset = current ? slotImages.get(current.assetId) : null;
+  const currentFicha = current ? fichas.find((f) => f.photos.ambiente?.id === current.assetId) : null;
+  const shownSize = currentAsset ? sizeOf(currentAsset) : autoImage?.image.width && autoImage.image.height ? { width: autoImage.image.width, height: autoImage.image.height } : null;
+
+  function chooseSlot(assetId: string | null) {
+    if (!assetId) return update({ [slot]: null } as Partial<BuilderState>);
+    const ficha = fichas.find((f) => f.photos.ambiente?.id === assetId);
+    update({ [slot]: { assetId, framing: ficha?.framing ?? CENTER } } as Partial<BuilderState>);
+  }
+  function setFraming(framing: Framing) {
+    if (current) update({ [slot]: { ...current, framing } } as Partial<BuilderState>);
+  }
+
+  async function onSlotFile(file: File | undefined) {
+    if (!file) return;
+    const problem = checkImageFile(file);
+    if (problem) return setUpload(problem);
+    try {
+      setUpload("Subiendo foto… 0 %");
+      const url = await uploadImage({ file, folder: `brochures/${meta.id}/portada`, payload: { brochureId: meta.id, kind: "portada" }, onProgress: (p) => setUpload(`Subiendo foto… ${p} %`) });
+      setUpload("Preparando la foto…");
+      const result = await registerSlotPhoto({ brochureId: meta.id, url });
+      if (!result.ok) return setUpload(result.message);
+      setOwnPhotos((prev) => [...prev, result.asset]);
+      update({ [slot]: { assetId: result.asset.id, framing: CENTER } } as Partial<BuilderState>);
+      setUpload(result.message);
+    } catch (error) {
+      console.error(error);
+      setUpload("No pudimos subir la foto. Revisa tu conexión y vuelve a intentarlo.");
+    } finally {
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
+  function onSave() {
+    startSave(async () => {
+      const result = await saveBrochure(meta.id, s);
+      setStatus({ ok: result.ok, message: result.message });
+    });
+  }
+
+  function onDelete() {
+    startDelete(async () => {
+      const result = await deleteBrochure(meta.id);
+      if (result.ok) router.push("/brochures");
+      else {
+        setConfirmDelete(false);
+        setStatus(result);
+      }
+    });
+  }
+
+  function openBig() {
+    setBigOpen(true);
+    requestAnimationFrame(() => dialog.current?.showModal());
+  }
+
+  const featuredCount = s.items.filter((i) => i.featured).length;
+  const slotChoices = [
+    ...s.items.flatMap((i) => {
+      const f = fichaMap.get(i.fichaId);
+      return f?.photos.ambiente ? [{ id: f.photos.ambiente.id, label: `Foto de ${f.name}`, src: f.photos.ambiente.screenUrl }] : [];
+    }),
+    ...ownPhotos.map((p, n) => ({ id: p.id, label: `Foto propia ${n + 1}`, src: p.screenUrl })),
+  ];
+
+  return (
+    <div className="editor builder">
+      <div className="editor-main">
+        {locked && <p className="notice-box">Este brochure ya está publicado y no se puede cambiar. Duplícalo para armar el del mes siguiente.</p>}
+
+        <section className="card" aria-labelledby="b-modelos">
+          <h2 id="b-modelos">Elige los modelos</h2>
+          <p className="help">
+            Solo puedes incluir fichas completas.
+            {meta.kind === "mensual" ? ` Se muestran las fichas de ${CATEGORY_LABELS[meta.category as Category]?.toLowerCase() ?? meta.category}.` : " Puedes elegir modelos de cualquier tipo."}
+          </p>
+          {meta.kind === "demanda" && (
+            <div className="filter" role="group" aria-label="Filtrar por tipo de luminaria">
+              {[null, ...CATEGORIES].map((c) => (
+                <button key={c ?? "todas"} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>
+                  {c ? CATEGORY_LABELS[c] : "Todas"}
+                </button>
+              ))}
+            </div>
+          )}
+          {pool.length === 0 ? (
+            <p className="muted small">
+              Todavía no hay fichas de este tipo. <Link href="/fichas/nueva">Crear ficha</Link>
+            </p>
+          ) : (
+            <ul className="pool">
+              {pool.map((f) => {
+                const ok = isComplete(f);
+                const missing = missingForBrochure({ body: f.body, ambientAssetId: f.photos.ambiente?.id ?? null });
+                return (
+                  <li key={f.id} className={`pool-row${ok ? "" : " off"}`}>
+                    <input type="checkbox" id={`pick-${f.id}`} checked={selected.has(f.id)} disabled={!ok || locked} onChange={() => toggle(f.id)} />
+                    <div className="list-thumb small">{f.photos.ambiente && <img src={f.photos.ambiente.screenUrl} alt="" />}</div>
+                    <label htmlFor={`pick-${f.id}`} className="list-main">
+                      <strong>
+                        {f.name}
+                        {f.variant && <span className="muted"> {f.variant}</span>}
+                      </strong>
+                      <span className="small muted">
+                        {f.brand} · {CATEGORY_LABELS[f.category]}
+                      </span>
+                    </label>
+                    {!ok && (
+                      <span className="row">
+                        <span className="chip warn">Falta {missing.join(" y ")}</span>
+                        <Link href={`/fichas/${f.id}`} className="small">
+                          Completar ficha
+                        </Link>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="card" aria-labelledby="b-orden">
+          <div className="row between">
+            <h2 id="b-orden">Orden y páginas</h2>
+            <span className="small muted">
+              {s.items.length} {s.items.length === 1 ? "modelo" : "modelos"} · {pages.length} páginas
+            </span>
+          </div>
+          {s.items.length === 0 ? (
+            <p className="muted small">Todavía no eliges ningún modelo.</p>
+          ) : (
+            <ol className="order">
+              {s.items.map((item, i) => {
+                const f = fichaMap.get(item.fichaId);
+                if (!f) return null;
+                const tooSmallForFull = item.featured && sizeOf(f.photos.ambiente) && !isLargeEnough(sizeOf(f.photos.ambiente)!, MIN_SIZE.paginaCompleta, f.framing.zoom);
+                return (
+                  <li key={item.fichaId} className="order-row">
+                    <span className="order-num" aria-label={`Página ${pageOf.get(item.fichaId)}`}>
+                      {pageOf.get(item.fichaId)}
+                    </span>
+                    <div className="list-main">
+                      <strong>{f.name}</strong>
+                      <span className="row">
+                        <label className="chk small">
+                          <input type="checkbox" checked={item.comingSoon} disabled={locked} onChange={(e) => setItem(item.fichaId, { comingSoon: e.target.checked })} /> Llega pronto
+                        </label>
+                        <label className="chk small">
+                          <input type="checkbox" checked={item.featured} disabled={locked} onChange={(e) => setItem(item.fichaId, { featured: e.target.checked })} /> Destacar
+                        </label>
+                      </span>
+                      {tooSmallForFull && (
+                        <span className="help warn">
+                          Su foto mide {formatSize(sizeOf(f.photos.ambiente)!)}. A página completa se verá borrosa (mínimo {formatSize(MIN_SIZE.paginaCompleta)}).
+                        </span>
+                      )}
+                    </div>
+                    <span className="row order-actions">
+                      <button type="button" className="icon-btn" disabled={i === 0 || locked} onClick={() => move(i, -1)} aria-label={`Subir ${f.name}`}>
+                        ↑
+                      </button>
+                      <button type="button" className="icon-btn" disabled={i === s.items.length - 1 || locked} onClick={() => move(i, 1)} aria-label={`Bajar ${f.name}`}>
+                        ↓
+                      </button>
+                      <button type="button" className="btn ghost small-btn" disabled={locked} onClick={() => toggle(item.fichaId)}>
+                        Quitar
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <p className="help">
+            El índice y la numeración se arman solos. Un modelo destacado abre con su foto a página completa y corre la numeración.
+            {featuredCount > 0 && ` ${featuredCount} ${featuredCount === 1 ? "destacado" : "destacados"}.`}
+          </p>
+        </section>
+
+        <section className="card form" aria-labelledby="b-diseno">
+          <h2 id="b-diseno">Diseño</h2>
+
+          <fieldset className="field" disabled={locked}>
+            <legend>Fotos de las páginas</legend>
+            <div className="filter" role="group" aria-label="Página a la que le eliges foto">
+              {SLOTS.map((k) => (
+                <button key={k} type="button" aria-pressed={slot === k} onClick={() => setSlot(k)}>
+                  {SLOT_LABELS[k]}
+                </button>
+              ))}
+            </div>
+            <div className="choices" role="group" aria-label={`Foto de ${SLOT_LABELS[slot].toLowerCase()}`}>
+              <button type="button" className="choice auto" aria-pressed={!current} onClick={() => chooseSlot(null)}>
+                Automática
+              </button>
+              {slotChoices.map((c) => (
+                <button key={c.id} type="button" className="choice" aria-pressed={current?.assetId === c.id} onClick={() => chooseSlot(c.id)} aria-label={`Usar ${c.label.toLowerCase()}`} title={c.label}>
+                  <img src={c.src} alt="" />
+                </button>
+              ))}
+            </div>
+            <div className="row">
+              <input ref={fileInput} type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} hidden onChange={(e) => onSlotFile(e.target.files?.[0])} aria-label="Subir otra foto" />
+              <button type="button" className="btn ghost" onClick={() => fileInput.current?.click()}>
+                Subir otra foto
+              </button>
+              {upload && (
+                <span className="small" role="status" aria-live="polite">
+                  {upload}
+                </span>
+              )}
+            </div>
+            <span className="help">
+              {!current
+                ? `Automática: la foto del ${slot === "cover" ? "primer" : slot === "intro" ? "segundo" : "tercer"} modelo con foto. Elige una foto para ajustar su encuadre solo en esta página.`
+                : currentFicha
+                  ? `Usas la foto de ${currentFicha.name}.`
+                  : "Usas una foto propia."}{" "}
+              {SLOT_HELP[slot]}
+            </span>
+            {shownSize && !isLargeEnough(shownSize, SLOT_MIN[slot], current?.framing.zoom ?? 1) && (
+              <div className="notice-box small" role="status">
+                <strong>La foto es pequeña para esta página.</strong> Mide {formatSize(shownSize)}; se recomienda al menos {formatSize(SLOT_MIN[slot])}.
+              </div>
+            )}
+            {current && (
+              <div className="framing-inline">
+                <label htmlFor="sx">Mover a los lados</label>
+                <input id="sx" type="range" min={0} max={100} step={1} value={current.framing.x} onChange={(e) => setFraming({ ...current.framing, x: Number(e.target.value) })} />
+                <label htmlFor="sy">Mover arriba o abajo</label>
+                <input id="sy" type="range" min={0} max={100} step={1} value={current.framing.y} onChange={(e) => setFraming({ ...current.framing, y: Number(e.target.value) })} />
+                <label htmlFor="sz">Acercar</label>
+                <input id="sz" type="range" min={1} max={2.5} step={0.05} value={current.framing.zoom} onChange={(e) => setFraming({ ...current.framing, zoom: Number(e.target.value) })} />
+                <div className="row">
+                  <button type="button" className="btn ghost" onClick={() => setFraming(CENTER)}>
+                    Centrar foto
+                  </button>
+                </div>
+                <span className="help">Este encuadre es solo para esta página.</span>
+              </div>
+            )}
+          </fieldset>
+
+          <div className="field">
+            <label htmlFor="b-corte">Fecha de corte del stock</label>
+            <input id="b-corte" type="date" value={s.stockCutoff} disabled={locked} onChange={(e) => update({ stockCutoff: e.target.value })} aria-describedby="b-corte-help" />
+            <span className="help" id="b-corte-help">
+              {s.stockCutoff ? `En la introducción dice: "Stock al ${cutoffLabel(s.stockCutoff)}."` : "Sin fecha, la introducción no muestra la fecha de corte."}
+            </span>
+          </div>
+
+          <fieldset className="field" disabled={locked}>
+            <legend>Elementos de revista</legend>
+            <label className="chk">
+              <input type="checkbox" checked={s.showKicker} onChange={(e) => update({ showKicker: e.target.checked })} /> Antetítulo con la marca y el tipo
+            </label>
+            <label className="chk">
+              <input type="checkbox" checked={s.showDesigner} onChange={(e) => update({ showDesigner: e.target.checked })} /> Crédito del diseñador
+            </label>
+            <label className="chk">
+              <input type="checkbox" checked={s.quoteEnabled} onChange={(e) => update({ quoteEnabled: e.target.checked })} /> Página de cita antes de la contraportada
+            </label>
+          </fieldset>
+          {s.quoteEnabled && (
+            <>
+              <div className="field">
+                <label htmlFor="b-cita">Cita</label>
+                <textarea id="b-cita" rows={3} value={s.quoteText} disabled={locked} onChange={(e) => update({ quoteText: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="b-autor">Autor de la cita (opcional)</label>
+                <input id="b-autor" value={s.quoteAuthor} disabled={locked} onChange={(e) => update({ quoteAuthor: e.target.value })} />
+              </div>
+            </>
+          )}
+        </section>
+
+        {!locked && (
+          <section className="card danger-zone" aria-labelledby="b-borrar">
+            <h2 id="b-borrar">Borrar borrador</h2>
+            {confirmDelete ? (
+              <div className="row">
+                <span className="small">¿Borrar {title}? No se puede deshacer. Las fichas no se borran.</span>
+                <button type="button" className="btn danger" disabled={deleting} onClick={onDelete}>
+                  {deleting ? "Borrando…" : "Sí, borrar"}
+                </button>
+                <button type="button" className="btn ghost" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <div className="row">
+                <span className="small muted">Borra el borrador y su link. Las fichas no se borran.</span>
+                <button type="button" className="btn ghost" onClick={() => setConfirmDelete(true)}>
+                  Borrar borrador
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      <aside className="editor-side" aria-labelledby="b-vista">
+        <div className="card save-card">
+          <div className="row">
+            <button type="button" className="btn" disabled={saving || !unsaved || locked} onClick={onSave}>
+              {saving ? "Guardando…" : "Guardar borrador"}
+            </button>
+            {unsaved && !saving && <span className="chip warn">Cambios sin guardar</span>}
+          </div>
+          <span role="status" aria-live="polite" className={`small ${status ? (status.ok ? "ok-text" : "error-text") : ""}`}>
+            {status?.message}
+          </span>
+        </div>
+
+        <div className="row between">
+          <h2 id="b-vista">Vista previa</h2>
+          <button type="button" className="btn ghost" onClick={openBig} disabled={s.items.length === 0}>
+            Ver en grande
+          </button>
+        </div>
+        {s.items.length === 0 ? (
+          <p className="muted small">Elige modelos para ver las páginas.</p>
+        ) : (
+          <div className="mini-pages" onClick={openBig}>
+            <BrochurePages b={brochure} mode="screen" />
+          </div>
+        )}
+        <p className="help">
+          Lo guardado se ve en <Link href={`/print/${meta.slug}`}>la vista de impresión</Link> y en <Link href={`/b/${meta.slug}`}>el link para clientes</Link>.
+        </p>
+      </aside>
+
+      <dialog ref={dialog} className="page-dialog pages" aria-label={`Páginas de ${title}`} onClose={() => setBigOpen(false)} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
+        {bigOpen && (
+          <div className="page-dialog-scroll">
+            <BrochurePages b={brochure} mode="screen" />
+          </div>
+        )}
+        <button type="button" className="btn" onClick={() => dialog.current?.close()} autoFocus>
+          Cerrar
+        </button>
+      </dialog>
+    </div>
+  );
+}

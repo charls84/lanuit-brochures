@@ -6,7 +6,7 @@
 export type PhotoKind = "ambiente" | "dibujo" | "producto";
 export type Size = { width: number; height: number };
 /** Imágenes que procesa la aplicación: las tres de la ficha y el logo de una marca. */
-export type ImageKind = PhotoKind | "logo";
+export type ImageKind = PhotoKind | "logo" | "portada";
 
 export const PHOTO_KINDS: PhotoKind[] = ["ambiente", "dibujo", "producto"];
 
@@ -28,6 +28,10 @@ export const MIN_SIZE = {
   producto: { width: 400, height: 400 },
   /** Logo de marca: se imprime pequeño, pero conviene que sea nítido. */
   logo: { width: 400, height: 120 },
+  /** Fotos propias del brochure. Portada y contraportada: página completa. */
+  portada: { width: 1250, height: 1760 },
+  introduccion: { width: 410, height: 650 },
+  indice: { width: 425, height: 800 },
 } satisfies Record<string, Size>;
 
 export function orientationOf(size: Size): "vertical" | "horizontal" {

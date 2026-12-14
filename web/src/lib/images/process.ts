@@ -14,7 +14,7 @@ export type ProcessedImage = {
 };
 
 /** Lado más largo de cada versión. 1800 px cubre una página A4 completa a 150 ppp. */
-const PRINT_LONG_SIDE: Record<ImageKind, number> = { ambiente: 1800, dibujo: 1200, producto: 1000, logo: 800 };
+const PRINT_LONG_SIDE: Record<ImageKind, number> = { ambiente: 1800, dibujo: 1200, producto: 1000, logo: 800, portada: 1800 };
 const SCREEN_LONG_SIDE = 1400;
 
 /**
@@ -33,7 +33,7 @@ export async function processImage(original: Buffer, kind: ImageKind): Promise<P
   const resizeTo = (side: number) => base.clone().resize({ width: side, height: side, fit: "inside", withoutEnlargement: true });
 
   const print =
-    kind === "ambiente"
+    kind === "ambiente" || kind === "portada"
       ? { buffer: await resizeTo(printSide).flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toBuffer(), contentType: "image/jpeg", ext: "jpg" }
       : { buffer: await resizeTo(printSide).png({ compressionLevel: 9 }).toBuffer(), contentType: "image/png", ext: "png" };
 

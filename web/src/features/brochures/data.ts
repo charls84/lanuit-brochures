@@ -1,0 +1,82 @@
+import "server-only";
+import { asc, desc, eq, inArray } from "drizzle-orm";
+import { connection } from "next/server";
+import { getBrochure } from "@/features/brochure/data";
+import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
+import { listFichas, type AssetView, type FichaView } from "@/features/fichas/data";
+import { db, schema } from "@/lib/db/client";
+import type { Framing } from "@/lib/db/schema";
+import type { BrochureMeta, BuilderState } from "./model";
+
+const { brochures, brochureItems, assets } = schema;
+
+export type BrochureListItem = { meta: BrochureMeta; data: BrochureData; updatedAt: Date };
+
+/** Brochures del más reciente al más antiguo, con lo necesario para mostrar su portada. */
+export async function listBrochuresAdmin(): Promise<BrochureListItem[]> {
+  await connection();
+  const rows = await db().select().from(brochures).orderBy(desc(brochures.period), desc(brochures.createdAt));
+  const items = await Promise.all(
+    rows.map(async (r) => {
+      const data = await getBrochure(r.slug);
+      return data ? { meta: toMeta(r), data, updatedAt: r.updatedAt } : null;
+    }),
+  );
+  return items.filter((i): i is BrochureListItem => i !== null);
+}
+
+function toMeta(r: typeof brochures.$inferSelect): BrochureMeta {
+  return { id: r.id, slug: r.slug, kind: r.kind, category: r.category, clientName: r.clientName, period: r.period, status: r.status };
+}
+
+export type BuilderData = {
+  meta: BrochureMeta;
+  initial: BuilderState;
+  settings: BrochureSettings;
+  fichas: FichaView[];
+  /** Fotos propias ya subidas para portada, introducción o índice. */
+  ownPhotos: AssetView[];
+};
+
+export async function getBuilderData(id: string): Promise<BuilderData | null> {
+  await connection();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const database = db();
+  const [row] = await database.select().from(brochures).where(eq(brochures.id, id)).limit(1);
+  if (!row) return null;
+
+  const [brochure, fichas, items] = await Promise.all([
+    getBrochure(row.slug),
+    listFichas(),
+    database.select().from(brochureItems).where(eq(brochureItems.brochureId, id)).orderBy(asc(brochureItems.position)),
+  ]);
+  if (!brochure) return null;
+
+  // Fotos de páginas que no son la foto de ambiente de una ficha: son fotos propias del brochure.
+  const ambientIds = new Set(fichas.flatMap((f) => (f.photos.ambiente ? [f.photos.ambiente.id] : [])));
+  const slotIds = [row.coverAssetId, row.introAssetId, row.indexAssetId].filter((x): x is string => x !== null && !ambientIds.has(x));
+  const ownRows = slotIds.length ? await database.select().from(assets).where(inArray(assets.id, slotIds)) : [];
+  const ownPhotos: AssetView[] = ownRows.map((a) => ({ id: a.id, url: a.url, printUrl: a.variants.print ?? a.url, screenUrl: a.variants.screen ?? a.url, width: a.width, height: a.height }));
+
+  const slot = (assetId: string | null, framing: Framing | null) =>
+    assetId ? { assetId, framing: framing ?? { x: 50, y: 50, zoom: 1 } } : null;
+
+  return {
+    meta: toMeta(row),
+    settings: brochure.settings,
+    fichas,
+    ownPhotos,
+    initial: {
+      items: items.map((i) => ({ fichaId: i.fichaId, featured: i.featured, comingSoon: i.comingSoon })),
+      cover: slot(row.coverAssetId, row.coverFraming),
+      intro: slot(row.introAssetId, row.introFraming),
+      index: slot(row.indexAssetId, row.indexFraming),
+      stockCutoff: row.stockCutoff ?? "",
+      showKicker: row.showKicker,
+      showDesigner: row.showDesigner,
+      quoteEnabled: row.quoteEnabled,
+      quoteText: row.quoteText ?? "",
+      quoteAuthor: row.quoteAuthor ?? "",
+    },
+  };
+}

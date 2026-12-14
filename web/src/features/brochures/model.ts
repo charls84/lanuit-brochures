@@ -1,0 +1,125 @@
+import { z } from "zod";
+import type { BrochureData, BrochureModel, BrochureSettings, PageImage, PhotoChoice } from "@/features/brochure/types";
+import type { AssetView, FichaView } from "@/features/fichas/data";
+import { framingSchema, missingForBrochure } from "@/lib/db/validation";
+import type { Framing } from "@/lib/db/schema";
+
+/** Páginas a las que se les elige foto. La contraportada repite la de la portada. */
+export const SLOTS = ["cover", "intro", "index"] as const;
+export type Slot = (typeof SLOTS)[number];
+export const SLOT_LABELS: Record<Slot, string> = { cover: "Portada", intro: "Introducción", index: "Índice" };
+
+/** Foto elegida para una página: null = la automática (la del 1.º, 2.º o 3.º modelo). */
+export type SlotChoice = { assetId: string; framing: Framing } | null;
+
+/** Lo que Sofía cambia en el armado. Se guarda todo junto con "Guardar borrador". */
+export type BuilderState = {
+  items: { fichaId: string; featured: boolean; comingSoon: boolean }[];
+  cover: SlotChoice;
+  intro: SlotChoice;
+  index: SlotChoice;
+  stockCutoff: string;
+  showKicker: boolean;
+  showDesigner: boolean;
+  quoteEnabled: boolean;
+  quoteText: string;
+  quoteAuthor: string;
+};
+
+export type BrochureMeta = {
+  id: string;
+  slug: string;
+  kind: "mensual" | "demanda";
+  category: string;
+  clientName: string | null;
+  period: string;
+  status: string;
+};
+
+const slotSchema = z.object({ assetId: z.string().uuid(), framing: framingSchema }).nullable();
+
+export const builderSchema = z.object({
+  items: z
+    .array(z.object({ fichaId: z.string().uuid(), featured: z.boolean(), comingSoon: z.boolean() }))
+    .max(80, "Un brochure puede tener hasta 80 modelos.")
+    .refine((items) => new Set(items.map((i) => i.fichaId)).size === items.length, "Hay un modelo repetido."),
+  cover: slotSchema,
+  intro: slotSchema,
+  index: slotSchema,
+  stockCutoff: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Revisa la fecha de corte.")]),
+  showKicker: z.boolean(),
+  showDesigner: z.boolean(),
+  quoteEnabled: z.boolean(),
+  quoteText: z.string().trim().max(400, "La cita es demasiado larga."),
+  quoteAuthor: z.string().trim().max(120),
+});
+
+export function isComplete(f: FichaView): boolean {
+  return missingForBrochure({ body: f.body, ambientAssetId: f.photos.ambiente?.id ?? null }).length === 0;
+}
+
+/** Imagen para la vista previa del armado: usa la versión liviana. */
+function img(a: AssetView | null): PageImage | null {
+  return a ? { printUrl: a.screenUrl, screenUrl: a.screenUrl, width: a.width, height: a.height } : null;
+}
+
+/**
+ * Arma el brochure con lo que se está editando, igual que lo arma el servidor al guardarlo.
+ * `slotImages` son las fotos que se pueden elegir para portada, introducción e índice (por id).
+ */
+export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas: Map<string, FichaView>, slotImages: Map<string, AssetView>, s: BuilderState): BrochureData {
+  const models: BrochureModel[] = s.items.flatMap((item) => {
+    const f = fichas.get(item.fichaId);
+    if (!f) return [];
+    return [
+      {
+        fichaId: f.id,
+        name: f.name,
+        variant: f.variant,
+        brand: f.brand,
+        brandLogo: img(f.brandLogo),
+        category: f.category,
+        designer: f.designer,
+        body: f.body,
+        ambient: img(f.photos.ambiente),
+        framing: f.framing,
+        dimension: img(f.photos.dibujo),
+        product: img(f.photos.producto),
+        featured: item.featured,
+        comingSoon: item.comingSoon,
+      },
+    ];
+  });
+  const choice = (c: SlotChoice): PhotoChoice => {
+    const image = c ? img(slotImages.get(c.assetId) ?? null) : null;
+    return image && c ? { image, framing: c.framing } : null;
+  };
+  return {
+    id: meta.id,
+    slug: meta.slug,
+    kind: meta.kind,
+    category: meta.category,
+    clientName: meta.clientName,
+    period: meta.period,
+    stockCutoff: s.stockCutoff || null,
+    showKicker: s.showKicker,
+    showDesigner: s.showDesigner,
+    quote: s.quoteEnabled && s.quoteText.trim() ? { text: s.quoteText.trim(), author: s.quoteAuthor.trim() || null } : null,
+    settings,
+    models,
+    cover: choice(s.cover),
+    intro: choice(s.intro),
+    index: choice(s.index),
+  };
+}
+
+/** Texto para una dirección web: "Diseño Bogotá" → "diseno-bogota". */
+export function slugify(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
+}

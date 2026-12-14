@@ -95,14 +95,13 @@ export default function Home() {
             </div>
           </div>
           <div className="card">
-            <h2>Brochure de muestra</h2>
+            <h2>Brochures</h2>
             <p className="muted">
-              Stock apliques · Diciembre 2026, armado con los 5 modelos y el diseño Galería. Los modelos sin foto muestran un
-              recuadro de marcador.
+              Arma el brochure del mes o uno para un cliente: elige los modelos, ordénalos, escoge las fotos de portada y mira la vista previa.
             </p>
             <div className="row">
-              <Link className="btn" href="/print/stock-apliques-diciembre-2026">
-                Ver las páginas
+              <Link className="btn" href="/brochures">
+                Ir a Brochures
               </Link>
             </div>
           </div>

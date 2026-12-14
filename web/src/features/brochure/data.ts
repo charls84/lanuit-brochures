@@ -88,6 +88,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
       variant: ficha.variant,
       brand: brandName,
       brandLogo: img(brandLogoId),
+      category: ficha.category,
       designer: ficha.designer,
       body: ficha.body,
       ambient: img(ficha.ambientAssetId),

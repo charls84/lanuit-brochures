@@ -57,7 +57,7 @@ function ModelText({ model, b, mode }: { model: BrochureModel; b: BrochureData; 
     <div className="m-txt">
       {b.showKicker && (
         <div className="kick">
-          {model.brand} · {KIND_LABEL[b.category] ?? b.category}
+          {model.brand} · {KIND_LABEL[model.category] ?? model.category}
         </div>
       )}
       <h3>
@@ -158,7 +158,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
           <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
           <div className="ft">
             <div className="kick">
-              {page.model.brand} · {KIND_LABEL[b.category] ?? b.category}
+              {page.model.brand} · {KIND_LABEL[page.model.category] ?? page.model.category}
             </div>
             <h3>{page.model.name}</h3>
           </div>
