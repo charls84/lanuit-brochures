@@ -98,7 +98,7 @@ Mes siguiente: duplicar el brochure anterior, quitar y agregar modelos, volver a
 
 1. **Plantilla:** replicar el diseño con 5 modelos reales. PDF y link. Comparar lado a lado con el brochure de noviembre.
 2. **Fichas:** crear, editar, control de ficha completa. *Hecha en staging el 14 dic 2026:* editor con la página en vivo, encuadre, Ver en grande, aviso de texto repetido, borrar (solo si no está en un brochure) y Marcas con logos.
-3. **Armar brochure:** selección, orden, portada, vista previa, duplicar.
+3. **Armar brochure:** selección, orden, portada, vista previa, duplicar. *Hecha en staging el 14 dic 2026:* crear (mensual o para cliente), elegir fichas completas, ordenar, Llega pronto, Destacar, fotos de portada/introducción/índice (automática, de un modelo o propia) con encuadre, fecha de corte, antetítulo, crédito, cita, vista previa en vivo, duplicar para el mes siguiente y borrar borradores. Pendiente de esta fase: plantillas Revista/Nocturna/Color, color del mes, tipografías por brochure y Ajustes (datos fijos de La Nuit).
 4. **Aprobación y publicación:** flujo con César, link estable.
 5. **Carga inicial:** los ~80 modelos de los 4 brochures actuales.
 
