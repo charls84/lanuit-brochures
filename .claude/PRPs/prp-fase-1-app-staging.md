@@ -1,6 +1,8 @@
 # PRP-001: Fase 1 de la aplicación real — plantilla con 5 modelos reales en staging
 
-> **Estado**: EN CURSO (aprobado el 14 dic 2026 con las recomendaciones; etapas 1 y 2 hechas; etapa 3 lista salvo las fotos de Sofía)
+> **Estado**: EN CURSO (aprobado el 14 dic 2026 con las recomendaciones; etapas 1, 2 y 4 hechas; etapa 3 lista salvo las fotos de Sofía)
+>
+> **Etapa 4:** plantilla Galería en `web/src/features/brochure/` (CSS del prototipo, componentes por página, `buildPages` calcula numeración e índice) y vista de impresión A4 en `/print/[slug]`. Verificada en staging: 9 páginas, índice 4–8, Playfair Display + Source Serif 4 + Jost cargadas, fecha de corte y marcas desde los datos.
 >
 > **Etapa 3 (cambio frente al plan):** como el almacenamiento no tiene token de escritura, la carga no es un script local sino una pantalla en staging: `/fichas` (botón "Cargar los 5 modelos", idempotente) y `/fichas/[id]` (subida directa al almacenamiento con permiso firmado, hasta 30 MB; el servidor lee medidas y crea la versión para el PDF y la del link). Probado de punta a punta con la foto de Invisible, que mide 356 × 597 px y queda marcada como pequeña.
 > **Fecha**: 2026-12-14
