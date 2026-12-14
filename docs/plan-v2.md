@@ -151,7 +151,11 @@ En el prototipo:
 
 - En Hobby no hay ambientes propios: staging es la vista previa de la rama `staging`. Toda vista previa (cualquier rama distinta de `main`) usa la base de staging.
 - La opción de Neon de crear una rama de base de datos por cada vista previa debe quedar apagada: si se activa, reemplaza la conexión de staging en cada despliegue.
-- Pendiente: repositorio en GitHub y proyecto en Vercel (no existen todavía); almacenamiento de archivos (Vercel Blob) por ambiente.
+- Repositorio: `charls84/lanuit-brochures` (GitHub, privado), ramas `main` y `staging`. Creado el 14 dic 2026.
+  - En Hobby el repositorio tiene que estar en la cuenta personal: Vercel no despliega repositorios privados de organizaciones (como `doux-work`) en ese plan, y solo despliega commits cuyo autor sea el dueño de la cuenta de Vercel.
+  - El material del cliente (`docs/Catalogos Actuales/`, `docs/Fotos Colecciones/`) no se sube al repositorio.
+- Proyecto en Vercel: `lanuit-brochures`, cuenta `carlos-1645s-projects`, publicando la carpeta `prototype/` mientras no exista la aplicación.
+- Pendiente: las dos bases de datos Neon; almacenamiento de archivos (Vercel Blob) por ambiente.
 
 ## 9. Pendiente por definir
 
