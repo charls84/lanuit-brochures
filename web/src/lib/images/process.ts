@@ -22,7 +22,9 @@ const SCREEN_LONG_SIDE = 1400;
  * Los dibujos, las fotos de producto y los logos conservan la transparencia (PNG); las fotos de ambiente van en JPEG.
  */
 export async function processImage(original: Buffer, kind: ImageKind): Promise<ProcessedImage> {
-  const base = sharp(original, { failOn: "error" }).rotate();
+  // Los logos suelen venir con mucho margen vacío: se recorta para que se vean a su tamaño en la página.
+  const input = kind === "logo" ? await sharp(original, { failOn: "error" }).rotate().trim().toBuffer() : original;
+  const base = sharp(input, { failOn: "error" }).rotate();
   const meta = await base.metadata();
   const swap = (meta.orientation ?? 1) >= 5;
   const width = (swap ? meta.height : meta.width) ?? 0;

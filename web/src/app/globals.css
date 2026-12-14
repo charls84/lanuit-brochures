@@ -257,3 +257,12 @@ input[type="date"] { font: inherit; border: 1px solid #cfcac1; border-radius: 7p
 .versions li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .versions li:first-child { border-top: 0; }
 .versions .chip { margin-left: 8px; }
+
+/* Carga inicial */
+.importer { display: grid; gap: 16px; }
+.import-summary { display: flex; gap: 18px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.import-progress { width: 100%; height: 8px; accent-color: var(--ink); }
+.import-rows { gap: 0; }
+.import-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); align-items: center; }
+.import-row:first-child { border-top: 0; }
+.import-detail { grid-column: 1 / -1; }

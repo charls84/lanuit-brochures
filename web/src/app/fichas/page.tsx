@@ -105,9 +105,14 @@ export default function FichasPage({ searchParams }: PageProps<"/fichas">) {
             <h1>Fichas</h1>
             <p className="muted">Una ficha guarda el texto y las imágenes de un modelo. La creas una vez y la usas en todos los brochures.</p>
           </div>
-          <Link href="/fichas/nueva" className="btn">
-            Crear ficha
-          </Link>
+          <div className="row">
+            <Link href="/carga-inicial" className="btn ghost">
+              Carga inicial
+            </Link>
+            <Link href="/fichas/nueva" className="btn">
+              Crear ficha
+            </Link>
+          </div>
         </div>
         <Suspense fallback={<ListSkeleton />}>
           <FichasList searchParams={searchParams} />
