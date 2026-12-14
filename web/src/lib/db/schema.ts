@@ -152,3 +152,26 @@ export const brochureItems = pgTable(
   },
   (t) => [primaryKey({ columns: [t.brochureId, t.fichaId] }), unique("brochure_items_position").on(t.brochureId, t.position)],
 );
+
+/**
+ * Versiones publicadas de un brochure. Al publicar se guarda una copia completa (modelos, textos, fotos,
+ * diseño y datos de La Nuit): el link y el PDF muestran siempre la última versión, aunque después
+ * cambien las fichas o se abra un borrador con cambios.
+ */
+export const brochureVersions = pgTable(
+  "brochure_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    brochureId: uuid("brochure_id")
+      .notNull()
+      .references(() => brochures.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    /** El brochure armado (BrochureData) con las direcciones de las imágenes para el PDF y para el link. */
+    snapshot: jsonb("snapshot").notNull(),
+    pdfAssetId: uuid("pdf_asset_id").references(() => assets.id),
+    previewAssetId: uuid("preview_asset_id").references(() => assets.id),
+    publishedBy: text("published_by"),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("brochure_versions_number").on(t.brochureId, t.version)],
+);

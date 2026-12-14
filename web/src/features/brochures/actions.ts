@@ -1,9 +1,10 @@
 "use server";
 
-import { eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, like, max } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { adminOrError } from "@/lib/auth/session";
+import { getBrochure } from "@/features/brochure/data";
+import { adminOrError, requireAdmin } from "@/lib/auth/session";
 import { monthName, nextPeriod } from "@/features/brochure/pages";
 import { db, schema } from "@/lib/db/client";
 import { CATEGORIES } from "@/lib/db/schema";
@@ -12,7 +13,7 @@ import { processImage } from "@/lib/images/process";
 import { isOwnBlobUrl, putPublic, storageConfigured } from "@/lib/storage/blob";
 import { builderSchema, slugify, type BuilderState } from "./model";
 
-const { brochures, brochureItems, fichas, assets } = schema;
+const { brochures, brochureItems, brochureVersions, fichas, assets } = schema;
 
 export type BrochureResult = { ok: true; message: string; id: string } | { ok: false; message: string };
 
@@ -175,7 +176,8 @@ export async function deleteBrochure(id: string): Promise<BrochureResult> {
     const database = db();
     const [b] = await database.select({ status: brochures.status }).from(brochures).where(eq(brochures.id, id)).limit(1);
     if (!b) return { ok: false, message: "Ese brochure ya no existe." };
-    if (b.status === "publicado") return { ok: false, message: "Un brochure publicado no se puede borrar: su link ya se compartió." };
+    const [published] = await database.select({ id: brochureVersions.id }).from(brochureVersions).where(eq(brochureVersions.brochureId, id)).limit(1);
+    if (published) return { ok: false, message: "Un brochure publicado no se puede borrar: su link ya se compartió." };
     await database.delete(brochures).where(eq(brochures.id, id));
     refresh();
     return { ok: true, message: "Borrador borrado.", id };
@@ -222,5 +224,65 @@ export async function registerSlotPhoto(input: z.input<typeof slotPhotoSchema>):
   } catch (error) {
     console.error("[foto de página]", error);
     return { ok: false, message: "No pudimos guardar la foto. Vuelve a intentarlo." };
+  }
+}
+
+export type PublishResult = { ok: true; message: string; version: number } | { ok: false; message: string };
+
+/**
+ * Publica el brochure: guarda una copia completa como versión nueva y bloquea el borrador.
+ * El PDF de la versión se genera aparte (la ruta del PDF tiene Chromium); el armado lo pide al terminar.
+ */
+export async function publishBrochure(id: string): Promise<PublishResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+  if (!z.string().uuid().safeParse(id).success) return { ok: false, message: "No pudimos identificar el brochure." };
+  try {
+    const database = db();
+    const [b] = await database.select().from(brochures).where(eq(brochures.id, id)).limit(1);
+    if (!b) return { ok: false, message: "Ese brochure ya no existe." };
+    if (b.status === "publicado") return { ok: false, message: "Este brochure ya está publicado." };
+
+    const items = await database.select({ fichaId: brochureItems.fichaId }).from(brochureItems).where(eq(brochureItems.brochureId, id));
+    if (items.length === 0) return { ok: false, message: "Elige al menos un modelo antes de publicar." };
+    const rows = await database.select({ name: fichas.name, body: fichas.body, ambientAssetId: fichas.ambientAssetId }).from(fichas).where(inArray(fichas.id, items.map((i) => i.fichaId)));
+    const incomplete = rows.filter((r) => missingForBrochure(r).length > 0).map((r) => r.name);
+    if (incomplete.length) return { ok: false, message: `Completa o quita ${incomplete.length > 1 ? "las fichas" : "la ficha"} de ${incomplete.join(", ")} antes de publicar.` };
+
+    const data = await getBrochure(b.slug);
+    if (!data) return { ok: false, message: "No pudimos leer el brochure. Recarga la página." };
+
+    const [{ last }] = await database.select({ last: max(brochureVersions.version) }).from(brochureVersions).where(eq(brochureVersions.brochureId, id));
+    const version = (last ?? 0) + 1;
+    const session = await requireAdmin();
+    await database.batch([
+      database.insert(brochureVersions).values({ brochureId: id, version, snapshot: data, publishedBy: session.email }),
+      database.update(brochures).set({ status: "publicado", publishedAt: new Date() }).where(eq(brochures.id, id)),
+    ]);
+    refresh();
+    return { ok: true, message: version === 1 ? "Publicado. El link ya muestra este brochure." : `Publicado. El link ya muestra la versión ${version}.`, version };
+  } catch (error) {
+    console.error("[publicar brochure]", error);
+    return { ok: false, message: "No pudimos publicar el brochure. Vuelve a intentarlo." };
+  }
+}
+
+/** Abre un borrador sobre un brochure publicado. El link sigue mostrando la versión publicada hasta publicar de nuevo. */
+export async function startChanges(id: string): Promise<BrochureResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+  if (!z.string().uuid().safeParse(id).success) return { ok: false, message: "No pudimos identificar el brochure." };
+  try {
+    const [row] = await db()
+      .update(brochures)
+      .set({ status: "borrador", updatedAt: new Date() })
+      .where(and(eq(brochures.id, id), eq(brochures.status, "publicado")))
+      .returning({ id: brochures.id });
+    if (!row) return { ok: false, message: "Este brochure no está publicado." };
+    refresh();
+    return { ok: true, message: "Ya puedes hacer cambios. El link sigue mostrando lo publicado hasta que publiques de nuevo.", id };
+  } catch (error) {
+    console.error("[hacer cambios]", error);
+    return { ok: false, message: "No pudimos abrir el borrador. Vuelve a intentarlo." };
   }
 }

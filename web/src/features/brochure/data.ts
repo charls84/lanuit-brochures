@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { connection } from "next/server";
 import { cache } from "react";
 import { db, schema } from "@/lib/db/client";
@@ -7,7 +7,7 @@ import type { Framing } from "@/lib/db/schema";
 import { SEED_SETTINGS } from "@/features/fichas/seed-data";
 import type { BrochureData, BrochureSettings, PageImage, PhotoChoice } from "./types";
 
-const { brochures, brochureItems, fichas, brands, assets, settings } = schema;
+const { brochures, brochureItems, brochureVersions, fichas, brands, assets, settings } = schema;
 
 const CENTER: Framing = { x: 50, y: 50, zoom: 1 };
 
@@ -105,16 +105,54 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
   };
 }
 
-/** Dirección pública de la imagen de vista previa (portada), si ya se generó con el PDF. */
-export async function getPreviewUrl(slug: string): Promise<string | null> {
+export type PublishedVersion = {
+  id: string;
+  version: number;
+  publishedAt: Date;
+  data: BrochureData;
+  pdfUrl: string | null;
+  previewUrl: string | null;
+};
+
+/** Última versión publicada de un brochure (lo que ve el cliente), o una versión puntual por su id. */
+export async function getPublishedVersion(slug: string, versionId?: string): Promise<PublishedVersion | null> {
   await connection();
-  const [row] = await db()
-    .select({ url: assets.url })
-    .from(brochures)
-    .innerJoin(assets, eq(brochures.previewAssetId, assets.id))
-    .where(eq(brochures.slug, slug))
+  if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
+  if (versionId && !/^[0-9a-f-]{36}$/i.test(versionId)) return null;
+  const database = db();
+  const [row] = await database
+    .select({ v: brochureVersions })
+    .from(brochureVersions)
+    .innerJoin(brochures, eq(brochureVersions.brochureId, brochures.id))
+    .where(versionId ? and(eq(brochures.slug, slug), eq(brochureVersions.id, versionId)) : eq(brochures.slug, slug))
+    .orderBy(desc(brochureVersions.version))
     .limit(1);
-  return row?.url ?? null;
+  if (!row) return null;
+  const ids = [row.v.pdfAssetId, row.v.previewAssetId].filter((x): x is string => x !== null);
+  const files = ids.length ? await database.select({ id: assets.id, url: assets.url }).from(assets).where(inArray(assets.id, ids)) : [];
+  const url = (id: string | null) => files.find((f) => f.id === id)?.url ?? null;
+  return { id: row.v.id, version: row.v.version, publishedAt: row.v.publishedAt, data: row.v.snapshot as BrochureData, pdfUrl: url(row.v.pdfAssetId), previewUrl: url(row.v.previewAssetId) };
+}
+
+export const getPublished = cache((slug: string) => getPublishedVersion(slug));
+
+/** Dirección pública de la imagen de vista previa (portada) de la versión publicada. */
+export async function getPreviewUrl(slug: string): Promise<string | null> {
+  return (await getPublished(slug))?.previewUrl ?? null;
+}
+
+export type VersionSummary = { id: string; version: number; publishedAt: Date; pdfUrl: string | null };
+
+/** Historial de versiones publicadas, de la más reciente a la más antigua. */
+export async function listVersions(brochureId: string): Promise<VersionSummary[]> {
+  await connection();
+  const rows = await db()
+    .select({ id: brochureVersions.id, version: brochureVersions.version, publishedAt: brochureVersions.publishedAt, pdfUrl: assets.url })
+    .from(brochureVersions)
+    .leftJoin(assets, eq(brochureVersions.pdfAssetId, assets.id))
+    .where(eq(brochureVersions.brochureId, brochureId))
+    .orderBy(desc(brochureVersions.version));
+  return rows;
 }
 
 export async function listBrochures(): Promise<{ slug: string; category: string; period: string; items: number }[]> {

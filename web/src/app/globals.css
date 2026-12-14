@@ -250,3 +250,10 @@ input[type="date"] { font: inherit; border: 1px solid #cfcac1; border-radius: 7p
 .user-name { color: rgba(255, 255, 255, 0.82); font-size: 13px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link-btn { font: inherit; font-size: 13px; color: #fff; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .top :focus-visible { outline-color: var(--gold); }
+
+/* Publicar */
+.confirm-box { display: grid; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--neutral-bg); }
+.versions { list-style: none; margin: 0; padding: 0; }
+.versions li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.versions li:first-child { border-top: 0; }
+.versions .chip { margin-left: 8px; }

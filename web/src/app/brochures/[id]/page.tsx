@@ -26,9 +26,10 @@ async function Builder({ params }: { params: PageProps<"/brochures/[id]">["param
         <div className="row">
           <h1>{title}</h1>
           <span className={`chip ${data.meta.status === "publicado" ? "ok" : ""}`}>{STATUS[data.meta.status] ?? data.meta.status}</span>
+          {data.meta.status !== "publicado" && data.versions.length > 0 && <span className="chip warn">Cambios sin publicar · el link muestra la versión {data.versions[0].version}</span>}
         </div>
       </div>
-      <BrochureBuilder meta={data.meta} title={title} initial={data.initial} settings={data.settings} fichas={data.fichas} ownPhotos={data.ownPhotos} />
+      <BrochureBuilder meta={data.meta} title={title} initial={data.initial} settings={data.settings} fichas={data.fichas} ownPhotos={data.ownPhotos} versions={data.versions} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { connection } from "next/server";
-import { getBrochure } from "@/features/brochure/data";
+import { getBrochure, listVersions, type VersionSummary } from "@/features/brochure/data";
 import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
 import { listFichas, type AssetView, type FichaView } from "@/features/fichas/data";
 import { db, schema } from "@/lib/db/client";
@@ -10,16 +10,16 @@ import type { BrochureMeta, BuilderState } from "./model";
 
 const { brochures, brochureItems, assets } = schema;
 
-export type BrochureListItem = { meta: BrochureMeta; data: BrochureData; updatedAt: Date };
+export type BrochureListItem = { meta: BrochureMeta; data: BrochureData; updatedAt: Date; publishedVersion: number | null };
 
 /** Brochures del más reciente al más antiguo, con lo necesario para mostrar su portada. */
 export async function listBrochuresAdmin(): Promise<BrochureListItem[]> {
   await connection();
   const rows = await db().select().from(brochures).orderBy(desc(brochures.period), desc(brochures.createdAt));
   const items = await Promise.all(
-    rows.map(async (r) => {
-      const data = await getBrochure(r.slug);
-      return data ? { meta: toMeta(r), data, updatedAt: r.updatedAt } : null;
+    rows.map(async (r): Promise<BrochureListItem | null> => {
+      const [data, versions] = await Promise.all([getBrochure(r.slug), listVersions(r.id)]);
+      return data ? { meta: toMeta(r), data, updatedAt: r.updatedAt, publishedVersion: versions[0]?.version ?? null } : null;
     }),
   );
   return items.filter((i): i is BrochureListItem => i !== null);
@@ -36,6 +36,7 @@ export type BuilderData = {
   fichas: FichaView[];
   /** Fotos propias ya subidas para portada, introducción o índice. */
   ownPhotos: AssetView[];
+  versions: VersionSummary[];
 };
 
 export async function getBuilderData(id: string): Promise<BuilderData | null> {
@@ -45,10 +46,11 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
   const [row] = await database.select().from(brochures).where(eq(brochures.id, id)).limit(1);
   if (!row) return null;
 
-  const [brochure, fichas, items] = await Promise.all([
+  const [brochure, fichas, items, versions] = await Promise.all([
     getBrochure(row.slug),
     listFichas(),
     database.select().from(brochureItems).where(eq(brochureItems.brochureId, id)).orderBy(asc(brochureItems.position)),
+    listVersions(id),
   ]);
   if (!brochure) return null;
 
@@ -66,6 +68,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
     settings: brochure.settings,
     fichas,
     ownPhotos,
+    versions,
     initial: {
       items: items.map((i) => ({ fichaId: i.fichaId, featured: i.featured, comingSoon: i.comingSoon })),
       cover: slot(row.coverAssetId, row.coverFraming),

@@ -15,7 +15,10 @@ import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS, missingForBrochure } from "@/lib/db/validation";
 import { MIN_SIZE, ambientMinimum, formatSize, isLargeEnough, type Size } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
-import { deleteBrochure, registerSlotPhoto, saveBrochure } from "./actions";
+import type { VersionSummary } from "@/features/brochure/data";
+import { deleteBrochure, publishBrochure, registerSlotPhoto, saveBrochure, startChanges } from "./actions";
+
+const dateFormat = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Bogota" });
 import { SLOTS, SLOT_LABELS, assemble, isComplete, type BrochureMeta, type BuilderState, type Slot } from "./model";
 
 type Category = (typeof CATEGORIES)[number];
@@ -38,6 +41,7 @@ export function BrochureBuilder({
   settings,
   fichas,
   ownPhotos: initialOwn,
+  versions,
 }: {
   meta: BrochureMeta;
   title: string;
@@ -45,6 +49,8 @@ export function BrochureBuilder({
   settings: BrochureSettings;
   fichas: FichaView[];
   ownPhotos: AssetView[];
+  /** Versiones publicadas, de la más reciente a la más antigua. */
+  versions: VersionSummary[];
 }) {
   const router = useRouter();
   const [s, setS] = useState<BuilderState>(initial);
@@ -60,6 +66,11 @@ export function BrochureBuilder({
   const fileInput = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const locked = meta.status === "publicado";
+  const latest = versions[0] ?? null;
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [publishing, startPublish] = useTransition();
+  const [pdfState, setPdfState] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const fichaMap = useMemo(() => new Map(fichas.map((f) => [f.id, f])), [fichas]);
   const slotImages = useMemo(() => {
@@ -147,6 +158,37 @@ export function BrochureBuilder({
     });
   }
 
+  function onPublish() {
+    startPublish(async () => {
+      const result = await publishBrochure(meta.id);
+      setConfirmPublish(false);
+      setStatus({ ok: result.ok, message: result.message });
+      if (!result.ok) return;
+      // El PDF de la versión se genera ahora, para que el primer cliente no espere.
+      setPdfState("Preparando el PDF…");
+      try {
+        const res = await fetch(`/api/brochures/${meta.slug}/pdf`, { redirect: "manual" });
+        setPdfState(res.type === "opaqueredirect" || res.ok ? "PDF listo." : "El PDF se generará cuando alguien lo descargue.");
+      } catch {
+        setPdfState("El PDF se generará cuando alguien lo descargue.");
+      }
+    });
+  }
+
+  function onStartChanges() {
+    startPublish(async () => {
+      const result = await startChanges(meta.id);
+      setStatus({ ok: result.ok, message: result.message });
+      setPdfState(null);
+    });
+  }
+
+  async function copyLink() {
+    await navigator.clipboard.writeText(`${window.location.origin}/b/${meta.slug}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
+
   function onDelete() {
     startDelete(async () => {
       const result = await deleteBrochure(meta.id);
@@ -164,6 +206,8 @@ export function BrochureBuilder({
   }
 
   const featuredCount = s.items.filter((i) => i.featured).length;
+  const incompleteSelected = s.items.some((i) => { const f = fichaMap.get(i.fichaId); return !f || !isComplete(f); });
+  const publishBlocker = s.items.length === 0 ? "Elige al menos un modelo para publicar." : incompleteSelected ? "Hay fichas incompletas: complétalas o quítalas para publicar." : unsaved ? "Guarda el borrador antes de publicar." : null;
   const combo = comboOf(s.titleFont, s.textFont);
   const [customFonts, setCustomFonts] = useState(combo === null);
   const smallForTemplate = s.items.flatMap((i) => {
@@ -489,7 +533,30 @@ export function BrochureBuilder({
           )}
         </section>
 
-        {!locked && (
+        {versions.length > 0 && (
+          <section className="card" aria-labelledby="b-historial">
+            <h2 id="b-historial">Versiones publicadas</h2>
+            <ul className="versions">
+              {versions.map((v, i) => (
+                <li key={v.id}>
+                  <span>
+                    <strong>Versión {v.version}</strong> · {dateFormat.format(new Date(v.publishedAt))}
+                    {i === 0 && <span className="chip ok">En el link</span>}
+                  </span>
+                  {v.pdfUrl ? (
+                    <a href={v.pdfUrl} className="small">
+                      PDF
+                    </a>
+                  ) : (
+                    <span className="small muted">PDF sin generar</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {!locked && !latest && (
           <section className="card danger-zone" aria-labelledby="b-borrar">
             <h2 id="b-borrar">Borrar borrador</h2>
             {confirmDelete ? (
@@ -516,14 +583,62 @@ export function BrochureBuilder({
 
       <aside className="editor-side" aria-labelledby="b-vista">
         <div className="card save-card">
-          <div className="row">
-            <button type="button" className="btn" disabled={saving || !unsaved || locked} onClick={onSave}>
-              {saving ? "Guardando…" : "Guardar borrador"}
-            </button>
-            {unsaved && !saving && <span className="chip warn">Cambios sin guardar</span>}
-          </div>
+          {locked && latest ? (
+            <>
+              <span className="small">
+                <span className="chip ok">Publicado</span> Versión {latest.version}, {dateFormat.format(new Date(latest.publishedAt))}.
+              </span>
+              <div className="row">
+                <button type="button" className="btn" onClick={copyLink}>
+                  {copied ? "Link copiado" : "Copiar link"}
+                </button>
+                <a className="btn ghost" href={`/b/${meta.slug}`} target="_blank" rel="noreferrer">
+                  Abrir link
+                </a>
+                <a className="btn ghost" href={`/api/brochures/${meta.slug}/pdf`}>
+                  Descargar PDF
+                </a>
+              </div>
+              <div className="row">
+                <button type="button" className="btn ghost" disabled={publishing} onClick={onStartChanges}>
+                  {publishing ? "Abriendo…" : "Hacer cambios"}
+                </button>
+                <span className="help">El link sigue mostrando esta versión mientras haces cambios.</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="row">
+                <button type="button" className="btn" disabled={saving || !unsaved || locked} onClick={onSave}>
+                  {saving ? "Guardando…" : "Guardar borrador"}
+                </button>
+                {unsaved && !saving && <span className="chip warn">Cambios sin guardar</span>}
+              </div>
+              {confirmPublish ? (
+                <div className="confirm-box">
+                  <span className="small">{latest ? `¿Publicar? El link dejará de mostrar la versión ${latest.version} y mostrará esta.` : "¿Publicar? Quien tenga el link verá este brochure."}</span>
+                  <div className="row">
+                    <button type="button" className="btn" disabled={publishing} onClick={onPublish}>
+                      {publishing ? "Publicando…" : "Sí, publicar"}
+                    </button>
+                    <button type="button" className="btn ghost" disabled={publishing} onClick={() => setConfirmPublish(false)}>
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="row">
+                  <button type="button" className="btn ghost" disabled={!!publishBlocker || saving} onClick={() => setConfirmPublish(true)}>
+                    Publicar
+                  </button>
+                  {publishBlocker && <span className="help">{publishBlocker}</span>}
+                </div>
+              )}
+              {latest && <span className="help">El link muestra la versión {latest.version} ({dateFormat.format(new Date(latest.publishedAt))}) hasta que publiques de nuevo.</span>}
+            </>
+          )}
           <span role="status" aria-live="polite" className={`small ${status ? (status.ok ? "ok-text" : "error-text") : ""}`}>
-            {status?.message}
+            {status?.message} {pdfState}
           </span>
         </div>
 
@@ -541,7 +656,8 @@ export function BrochureBuilder({
           </div>
         )}
         <p className="help">
-          Lo guardado se ve en <Link href={`/print/${meta.slug}`}>la vista de impresión</Link> y en <Link href={`/b/${meta.slug}`}>el link para clientes</Link>.
+          Lo guardado se ve en <Link href={`/print/${meta.slug}`}>la vista de impresión</Link>.{" "}
+          {latest ? <>El <Link href={`/b/${meta.slug}`}>link para clientes</Link> muestra solo lo publicado.</> : "El link para clientes se activa al publicar."}
         </p>
       </aside>
 

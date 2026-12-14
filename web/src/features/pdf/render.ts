@@ -31,7 +31,7 @@ export type RenderedBrochure = { pdf: Buffer; preview: Buffer; pages: number };
  * `protectionCookie`: en staging, Vercel pide iniciar sesión para ver la aplicación. Se reenvía la
  * cookie de sesión de quien pidió el PDF, solo para el dominio de la aplicación (nunca a otros sitios).
  */
-export async function renderBrochure({ origin, slug, protectionCookie }: { origin: string; slug: string; protectionCookie?: string }): Promise<RenderedBrochure> {
+export async function renderBrochure({ origin, slug, versionId, protectionCookie }: { origin: string; slug: string; versionId?: string; protectionCookie?: string }): Promise<RenderedBrochure> {
   const browser = await launch();
   try {
     if (protectionCookie) {
@@ -41,7 +41,10 @@ export async function renderBrochure({ origin, slug, protectionCookie }: { origi
     const page = await browser.newPage();
     // Permiso interno de pocos minutos: la vista de impresión pide sesión, y el generador no tiene una.
     const token = createPrintToken(slug);
-    const printUrl = `${origin}/print/${encodeURIComponent(slug)}${token ? `?t=${encodeURIComponent(token)}` : ""}`;
+    const query = new URLSearchParams();
+    if (token) query.set("t", token);
+    if (versionId) query.set("version", versionId);
+    const printUrl = `${origin}/print/${encodeURIComponent(slug)}${query.size ? `?${query}` : ""}`;
     await page.goto(printUrl, { waitUntil: "networkidle0", timeout: 45_000 });
 
     // Que no salga el PDF con tipografías de respaldo ni con fotos a medio cargar.

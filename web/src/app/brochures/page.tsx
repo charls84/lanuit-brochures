@@ -43,7 +43,7 @@ async function BrochureList() {
         <p className="card muted">Todavía no hay brochures. Crea el primero.</p>
       ) : (
         <ul className="b-list">
-          {items.map(({ meta, data }) => {
+          {items.map(({ meta, data, publishedVersion }) => {
             const pages = buildPages(data);
             const status = STATUS[meta.status] ?? STATUS.borrador;
             return (
@@ -62,6 +62,7 @@ async function BrochureList() {
                   </span>
                   <span>
                     <span className={`chip ${status.tone}`}>{status.label}</span>
+                    {meta.status !== "publicado" && publishedVersion && <span className="chip warn"> Cambios sin publicar</span>}
                   </span>
                 </div>
                 <div className="row">

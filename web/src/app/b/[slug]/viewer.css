@@ -114,3 +114,9 @@
   .viewer.is-reading [data-template="revista"] .pg .brand img { filter: none; mix-blend-mode: multiply; }
   .viewer.is-reading [data-template="nocturna"] .pg { border-bottom-color: #2e2a26; }
 }
+
+/* Link sin versión publicada */
+.viewer-empty { display: grid; place-items: center; padding: 24px; color: #fff; text-align: center; }
+.viewer-empty > div { max-width: 420px; display: grid; gap: 12px; justify-items: center; }
+.viewer-empty h1 { font-size: 22px; margin: 0; }
+.viewer-empty p { color: rgba(255, 255, 255, 0.75); margin: 0; line-height: 1.5; }
