@@ -155,7 +155,14 @@ En el prototipo:
   - En Hobby el repositorio tiene que estar en la cuenta personal: Vercel no despliega repositorios privados de organizaciones (como `doux-work`) en ese plan, y solo despliega commits cuyo autor sea el dueño de la cuenta de Vercel.
   - El material del cliente (`docs/Catalogos Actuales/`, `docs/Fotos Colecciones/`) no se sube al repositorio.
 - Proyecto en Vercel: `lanuit-brochures`, cuenta `carlos-1645s-projects`, publicando la carpeta `prototype/` mientras no exista la aplicación.
-- Pendiente: las dos bases de datos Neon; almacenamiento de archivos (Vercel Blob) por ambiente.
+- Bases de datos Neon creadas el 14 dic 2026 desde Vercel, plan gratuito, región Washington, D.C. (`iad1`):
+  - `lanuit-prod` → conectada solo a Production.
+  - `lanuit-staging` → conectada solo a Preview.
+  - Creación automática de ramas por despliegue: apagada en las dos.
+  - Managed Better Auth y Realtime: apagados. La autenticación de Sofía y César está por decidir.
+  - Todas las variables quedaron como Sensitive. Verificado por el origen de cada variable, sin leer valores.
+  - La integración también entrega variables `AWS_*` (almacenamiento de objetos de Neon) y `NEON_AI_GATEWAY_*`. No se usan todavía.
+- Pendiente: almacenamiento de archivos (fotos, logos, PDF) por ambiente; tablas de la base de datos.
 
 ## 9. Pendiente por definir
 
