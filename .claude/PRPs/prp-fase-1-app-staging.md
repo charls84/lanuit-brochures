@@ -4,7 +4,7 @@
 >
 > **Etapas 5 y 6:** link `/b/[slug]` (una página por pantalla en celular con scroll-snap, columna en computador, Open Graph con la portada) y PDF en `/api/brochures/[slug]/pdf` (Chromium 158 + puppeteer-core 26 imprime `/print/[slug]`; PDF y portada se guardan en Blob y se reutilizan mientras no cambien brochure, fichas ni datos de La Nuit; `?regenerar=1` fuerza uno nuevo). Verificado en staging: PDF de 9 páginas, 136 KB, Playfair + Source Serif + Jost incrustadas, 6,6 s la primera vez y 1,5 s reutilizado; vista previa de 23 KB.
 >
-> **Pendientes antes de producción:** (1) el PDF entra a la app protegida reenviando la cookie de Vercel de quien lo pide; en producción el link es público y esto no hará falta, pero `?regenerar=1` debe quedar solo para Sofía cuando exista el inicio de sesión. (2) En celular el texto de las fichas queda en ~8 px (la página A4 completa cabe en la pantalla); se lee ampliando con los dedos. Decidir si se agrega una versión de lectura para celular.
+> **Pendientes antes de producción:** (1) el PDF entra a la app protegida reenviando la cookie de Vercel de quien lo pide; en producción el link es público y esto no hará falta, pero `?regenerar=1` debe quedar solo para Sofía cuando exista el inicio de sesión. (2) Resuelto el 14 dic: en celular el link abre en modo Lectura (foto a todo el ancho, texto a 17 px) con selector Lectura / Página; el índice enlaza a cada página, también en el PDF.
 >
 > **Etapa 4:** plantilla Galería en `web/src/features/brochure/` (CSS del prototipo, componentes por página, `buildPages` calcula numeración e índice) y vista de impresión A4 en `/print/[slug]`. Verificada en staging: 9 páginas, índice 4–8, Playfair Display + Source Serif 4 + Jost cargadas, fecha de corte y marcas desde los datos.
 >
