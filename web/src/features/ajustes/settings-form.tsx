@@ -122,7 +122,7 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
             ))}
           </BrochureFrame>
         </div>
-        <p className="help">Portada, introducción y contraportada de {base.models.length ? "el brochure más reciente" : "un brochure de muestra"}.</p>
+        <p className="help">Portada, introducción y contraportada {base.models.length ? "del brochure más reciente" : "de un brochure de muestra"}.</p>
       </aside>
     </div>
   );
