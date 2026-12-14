@@ -169,6 +169,7 @@ export function BrochureBuilder({
       try {
         const res = await fetch(`/api/brochures/${meta.slug}/pdf`, { redirect: "manual" });
         setPdfState(res.type === "opaqueredirect" || res.ok ? "PDF listo." : "El PDF se generará cuando alguien lo descargue.");
+        router.refresh();
       } catch {
         setPdfState("El PDF se generará cuando alguien lo descargue.");
       }
@@ -231,7 +232,11 @@ export function BrochureBuilder({
   return (
     <div className="editor builder">
       <div className="editor-main">
-        {locked && <p className="notice-box">Este brochure ya está publicado y no se puede cambiar. Duplícalo para armar el del mes siguiente.</p>}
+        {locked && (
+          <p className="notice-box">
+            Este brochure está publicado. Para editarlo, pulsa Hacer cambios: el link seguirá mostrando lo publicado hasta que publiques de nuevo.
+          </p>
+        )}
 
         <section className="card" aria-labelledby="b-modelos">
           <h2 id="b-modelos">Elige los modelos</h2>
@@ -586,7 +591,7 @@ export function BrochureBuilder({
           {locked && latest ? (
             <>
               <span className="small">
-                <span className="chip ok">Publicado</span> Versión {latest.version}, {dateFormat.format(new Date(latest.publishedAt))}.
+                <span className="chip ok">Publicado</span> Versión {latest.version} · {dateFormat.format(new Date(latest.publishedAt))}
               </span>
               <div className="row">
                 <button type="button" className="btn" onClick={copyLink}>
