@@ -17,3 +17,6 @@ dist/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Paquete de carga inicial: fotos y textos de La Nuit (material del cliente)
+docs/carga-inicial/
