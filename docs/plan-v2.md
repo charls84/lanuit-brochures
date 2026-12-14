@@ -1,0 +1,179 @@
+# Brochures La Nuit — Plan v2 (MVP)
+
+Fecha: 25 nov 2026 · Reemplaza a `plan-v1.md` (que asumía conexión directa al inventario).
+Estado: decisiones de producto cerradas con Carlos. Hay un **prototipo clicable con datos de muestra** en `prototype/index.html` (se abre con `node prototype/server.js`, puerto 4173). El producto real no se ha empezado a construir.
+
+## 1. Qué construimos
+
+Un generador de **brochures para clientes** con el diseño actual de La Nuit. Sofía carga los ingredientes de cada modelo una sola vez, elige qué modelos van, y la plataforma arma el brochure en PDF y en un link.
+
+"Catálogo" en este proyecto significa brochure editorial (ver `docs/Catalogos Actuales/`), no base de datos de productos ni tienda.
+
+## 2. Decisiones cerradas
+
+| Tema | Decisión |
+|---|---|
+| Camino | Construir a la medida (ninguna plataforma lista cubre el caso) |
+| Cómo se crea una página | **Opción A:** Sofía carga ingredientes y la plataforma diseña la página. No se suben páginas hechas en Canva |
+| Motor de diseño | Plantillas propias (HTML a PDF). Canva y su API quedan descartados como motor |
+| Alcance de productos | Pestaña INV LA NUIT, solo FUNCIONALIDAD = DECORATIVA |
+| Organización | Por tipo: apliques, piso, mesa, descolgadas. La categoría viene de la marca, no de la columna USO |
+| Qué entra en cada brochure | Lo elige Sofía a mano. Sin conexión al inventario en el MVP |
+| Aprobación | César Ortiz aprueba antes de publicar. Recibe una notificación por correo con el link para aprobar |
+| Publicación | Después de la aprobación de César, publica Sofía. No se publica solo |
+| Salidas | PDF A4 y link al **mismo brochure** en línea (no un sitio con filtros) |
+| Brochures por demanda | Los arma Sofía |
+| Frecuencia | Mensual o por demanda |
+
+## 3. Ficha de modelo (los ingredientes)
+
+- Nombre del modelo
+- Marca (define el logo)
+- Diseñador (opcional)
+- Categoría
+- Texto: hasta ~45 palabras
+- Foto de ambiente
+- Dibujo de dimensiones (opcional)
+- Variante (opcional): aparece junto al nombre, como "Tubs Modular" o "Trip Glass"
+- Foto de producto sin fondo (opcional): aparece junto al dibujo de dimensiones
+- Diseño de página: **lo define la forma de la foto de ambiente**, no lo elige Sofía.
+  - Foto vertical: foto a la derecha, texto y dibujo a la izquierda, logo de la marca bajo la foto a la izquierda.
+  - Foto horizontal: foto arriba, nombre y texto abajo a la izquierda, dibujo a la derecha, logo bajo la foto a la derecha.
+  - En el brochure de apliques de noviembre: 13 páginas con foto vertical y 8 con foto horizontal. 11 de las 21 llevan foto de producto sin fondo.
+- Códigos de referencia del inventario (para la conexión futura)
+- Estado: En stock / Llega pronto
+
+Reglas:
+- Una ficha incompleta (sin texto o sin foto de ambiente) no puede entrar a un brochure. El dibujo de dimensiones y la foto de producto son opcionales.
+- Aviso si dos fichas tienen el mismo texto.
+- Cada ficha guarda su propia copia de fotos y texto. No depende de la web de la marca (la página de Flamingo ya no existe en vibia.com).
+
+## 4. Brochure
+
+Estructura fija, igual a la actual:
+1. Portada: foto de ambiente, logo, "Stock [tipo] · [Mes, Año]".
+2. Introducción + logos de las marcas presentes.
+3. Índice: generado solo.
+4. Páginas de modelo: numeración generada sola.
+5. Contraportada: web, WhatsApp, Instagram.
+
+Añadidos tras el estudio:
+- "Stock al [fecha]" y nota "sujeto a disponibilidad".
+- Etiqueta "Llega pronto" en los modelos que aplique.
+- Imágenes optimizadas (el PDF actual pesa 19 MB para 25 páginas).
+
+Tipografía (decidido 26 nov 2026):
+- Se elige **por brochure**, no por ficha. En la ficha hay una simulación para verla con otra tipografía, que no se guarda.
+- Cuatro combinaciones listas, todas gratuitas (Google Fonts, licencia abierta): Clásica La Nuit (Playfair Display + Source Serif 4, por defecto), Editorial contemporánea (Instrument Serif + Inter), Alta costura (Bodoni Moda + Jost), Arquitectónica (Jost + Inter).
+- Opción "Personalizada": títulos y textos por separado, de una lista curada (6 para títulos, 5 para textos).
+- El brochure actual usa Playfair Display, Open Sans, Montserrat, Roboto y Futura LT Pro. Futura es de pago; Jost la reemplaza.
+
+Elementos de revista, todos opcionales por brochure:
+- Antetítulo con la marca y el tipo sobre el nombre.
+- Crédito del diseñador bajo el nombre.
+- Modelo destacado: su foto a página completa antes de la ficha. Se marca por modelo y corre la numeración.
+- Página de cita antes de la contraportada, con texto y autor editables.
+
+Flujo: Borrador → Vista previa → En revisión → Aprobado → Publicado.
+- Al enviar a revisión, César recibe un correo con el link al brochure.
+- Desde ese link aprueba o pide cambios con un comentario. Si pide cambios, el brochure vuelve a borrador y Sofía ve el comentario. ("Pedir cambios" es propuesta nuestra, por confirmar.)
+- "Llega pronto" se marca por brochure, no en la ficha, porque cambia cada mes.
+Mes siguiente: duplicar el brochure anterior, quitar y agregar modelos, volver a generar.
+
+## 5. Link
+
+- Un link estable por brochure; muestra siempre la última versión aprobada.
+- Una página por pantalla en celular.
+- Botón para descargar el PDF.
+- Portada como imagen de vista previa al compartir por WhatsApp (menos de 300 KB).
+
+## 6. Fuera del MVP
+
+- Conexión con la plataforma de inventario (fecha por definir): ocultar agotados, avisar "en stock sin ficha".
+- Ficha asistida: pegar el link de la marca, texto y medidas propuestos por IA, quitar fondo automático.
+- Brochures por marca. Líneas estructurales, INV ONE y Outlet.
+- Estadísticas de lectura, contraseña, botón de cotizar por WhatsApp por modelo.
+
+## 7. Fases
+
+1. **Plantilla:** replicar el diseño con 5 modelos reales. PDF y link. Comparar lado a lado con el brochure de noviembre.
+2. **Fichas:** crear, editar, control de ficha completa.
+3. **Armar brochure:** selección, orden, portada, vista previa, duplicar.
+4. **Aprobación y publicación:** flujo con César, link estable.
+5. **Carga inicial:** los ~80 modelos de los 4 brochures actuales.
+
+## 8. Lo que necesitamos de La Nuit
+
+- Los 4 brochures en PDF (hoy solo está el de apliques en `docs/Catalogos Actuales/`).
+- Fotos de ambiente y dibujos de dimensiones originales, o una copia de los Canva para extraerlos.
+- Logos de las marcas y de La Nuit en buena resolución.
+- Nombres de las tipografías usadas en Canva.
+- Lista final de categorías y forma de escribir los nombres.
+- Confirmar con cada marca el permiso de uso de sus imágenes.
+
+## 8b. Aspecto de la plataforma (26 nov 2026)
+
+- Colores tomados de lanuit.net.co: negro #171717, blanco y dorado #d3b767. Barra superior negra con la marca en dorado; botones principales en negro.
+- El dorado no se usa como texto sobre blanco porque no tiene contraste suficiente. Los estados (completa, falta algo, en revisión) conservan sus colores propios.
+- Tipografía de la plataforma: Inter, la más usada en productos SaaS (Linear, Notion, Figma web). Se descartó Geist por reportes de mala lectura en tamaños pequeños en Windows.
+- El sitio de La Nuit usa Lato y Barlow, y lista como marcas Artemide, Black, Leds C4, Flos, Vibia y Modular.
+
+## 8c. Medidas mínimas de las fotos (26 nov 2026)
+
+Salen del tamaño real de cada recuadro en una página A4 a 150 puntos por pulgada, que alcanza para pantalla y para una impresión normal. Para imprenta (300 puntos por pulgada) serían el doble.
+
+| Uso | Foto vertical | Foto horizontal |
+|---|---|---|
+| Ficha en Galería, Nocturna y Color | 430 × 700 px | 1000 × 500 px |
+| Ficha en Revista | 600 × 1760 px | 1250 × 820 px |
+| Modelo destacado (página completa) | 1250 × 1760 px | 1250 × 1760 px |
+| Portada en Galería y Nocturna | 1250 × 1760 px | |
+| Portada en Revista | 1250 × 1110 px | |
+| Portada en Color | 1250 × 950 px | |
+| Introducción | 410 × 650 px | |
+| Índice | 430 × 800 px | |
+
+En el prototipo:
+- La ficha muestra estas medidas antes de subir la foto. Después compara la foto real y marca "Sirve" o "Pequeña" por plantilla, con un aviso que dice qué medida necesita.
+- El aviso tiene en cuenta el acercamiento del encuadre, y también indica cuando la foto se recorta más del 40 %.
+- En la tarjeta Diseño hay dos avisos más: fotos pequeñas para la plantilla elegida (con los nombres de los modelos) y foto pequeña en portada, introducción o índice.
+- Decidido el 26 nov 2026: los avisos solo informan. Una foto pequeña no impide enviar a revisión ni publicar.
+
+## 8d. Ambientes y base de datos (14 dic 2026)
+
+- Plan de Vercel: **Hobby** (decisión de Carlos). Riesgo aceptado: las condiciones de Vercel reservan Hobby para uso personal y no comercial. Revisar antes de salir a producción con La Nuit.
+- Un proyecto en Vercel y dos bases de datos Neon creadas desde el Marketplace de Vercel, en AWS US East 1 (misma región que las funciones, `iad1`):
+
+| Ambiente | Rama | Base de datos | Ambiente de Vercel |
+|---|---|---|---|
+| Producción | `main` | `lanuit-prod` | Production |
+| Staging | `staging` | `lanuit-staging` | Preview |
+
+- En Hobby no hay ambientes propios: staging es la vista previa de la rama `staging`. Toda vista previa (cualquier rama distinta de `main`) usa la base de staging.
+- La opción de Neon de crear una rama de base de datos por cada vista previa debe quedar apagada: si se activa, reemplaza la conexión de staging en cada despliegue.
+- Pendiente: repositorio en GitHub y proyecto en Vercel (no existen todavía); almacenamiento de archivos (Vercel Blob) por ambiente.
+
+## 9. Pendiente por definir
+
+- Fotos de portada, introducción e índice: resuelto en el prototipo. Para cada una, Sofía elige entre las fotos de los modelos del brochure o sube otra. La contraportada usa la foto de la portada. Si no elige, se toman las fotos del primer, segundo y tercer modelo.
+- Encuadre de las fotos: resuelto en el prototipo. Tres controles (mover a los lados, mover arriba o abajo, acercar) y "Centrar foto". El encuadre de la ficha aplica en todas las páginas donde aparece la foto; portada, introducción e índice pueden tener un encuadre propio.
+- Plantillas de brochure: aprobadas el 26 nov 2026 y construidas en el prototipo.
+  - Galería (la actual, por defecto), Revista (fotos hasta el borde, número de página grande), Nocturna (fondo oscuro), Color (un bloque del color del mes en cada página).
+  - Color del mes: dorado, terracota, verde salvia, azul noche, borgoña o arena.
+  - Se eligen por brochure en la tarjeta Diseño. Cada plantilla trae una tipografía sugerida que se puede cambiar. Al duplicar un brochure se conservan plantilla y color.
+  - Por validar con material real: dibujos de dimensiones sobre fondo oscuro o de color, y fotos claras bajo el número de página en Revista.
+- Logos de las marcas: resuelto en el prototipo. Sección Ajustes → Marcas: agregar marca, subir o quitar logo, borrar una marca sin fichas. Sin logo, va el nombre escrito.
+- Datos fijos de La Nuit: resuelto en el prototipo. Sección Ajustes: título y texto de introducción, lema, sitio web, WhatsApp, Instagram, nota de disponibilidad y logo de La Nuit, con vista previa.
+  - Regla: los cambios aplican a borradores y brochures nuevos. Un brochure publicado guarda los datos con los que se publicó y no cambia.
+  - La fecha de corte del stock se edita en cada brochure (tarjeta Diseño), porque cambia cada mes.
+  - Por validar con logos reales: que se vean bien sobre fondo oscuro (Nocturna) y sobre foto (Revista). Lo ideal son logos con fondo transparente.
+- Lectura en celular: en una página A4 el texto queda cerca de 8 px.
+- Usuarios y acceso: quién entra además de Sofía, y con qué permisos.
+
+- Aprobación: ¿el link del correo abre directo o pide iniciar sesión? Correo de César por confirmar.
+- Marcas: confirmar con Sofía que el logo "M" es Modular (no Marset).
+
+- Precio y fechas del proyecto.
+- Stack técnico. Propuesta: Next.js en Vercel, Supabase para fichas, imágenes y usuarios.
+- Quién separa texto e imágenes de los ~80 modelos actuales. El texto se puede extraer de los PDF de forma automática; las imágenes necesitan los archivos originales.
+- KPI a medir con el primer brochure real: tiempo de actualización mensual (meta de Sofía: 1 hora).

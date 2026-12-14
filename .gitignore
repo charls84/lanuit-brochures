@@ -1,0 +1,19 @@
+# Material del cliente: se queda en el equipo local, no en el repositorio
+docs/Catalogos Actuales/
+docs/Fotos Colecciones/
+
+# Claves y configuración local
+.env
+.env.*
+!.env.example
+.vercel/
+.claude/settings.local.json
+
+# Dependencias y builds
+node_modules/
+.next/
+dist/
+
+# Sistema
+.DS_Store
+Thumbs.db

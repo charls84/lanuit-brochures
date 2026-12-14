@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brochures La Nuit · Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=Playfair+Display:wght@500;600&family=Source+Serif+4:opsz,wght@8..60,400&family=Instrument+Serif&family=Bodoni+Moda:opsz,wght@6..96,400&family=Jost:wght@300;400;500&family=Cormorant+Garamond:wght@500&family=Fraunces:opsz,wght@9..144,400&family=Newsreader:opsz,wght@6..72,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: barra superior simple, una tarea por pantalla, y la página del brochure siempre visible al lado del trabajo. */
+:root{
+  --bg:#f4f2ee; --surface:#fff; --ink:#22201c; --muted:#6d675e; --line:#e2ddd4;
+  --primary:#22201c; --primary-ink:#fff; --focus:#2b6cb0;
+  --ok-bg:#e3f1e6; --ok:#1e6b34; --warn-bg:#fbefd5; --warn:#855600;
+  --info-bg:#e4edf8; --info:#1f4f8f; --neutral-bg:#eceae5;
+  --paper:#f7f5f2; --band:#ebe4e2; --gold:#b8913d;
+  --ui:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Playfair Display',Georgia,serif;
+  --serif:'Source Serif 4',Georgia,serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1{font-size:22px;font-weight:600;margin:0}
+h2{font-size:15px;font-weight:600;margin:0 0 10px}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.app-name{font-weight:600}
+.nav{display:flex;gap:4px}
+.nav button{border:0;background:none;padding:7px 12px;border-radius:6px;cursor:pointer;color:var(--muted);font-weight:500}
+.nav button[aria-current="page"]{background:var(--neutral-bg);color:var(--ink)}
+.notice{background:var(--info-bg);color:var(--info);font-size:12.5px}
+.notice div{max-width:1180px;margin:0 auto;padding:7px 16px}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 80px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.back{border:0;background:none;padding:0;color:var(--muted);cursor:pointer;margin-bottom:8px}
+.back:hover{color:var(--ink)}
+
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:#bdb6aa}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn.primary:hover{background:#000}
+.btn.sim{border-style:dashed}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.link{border:0;background:none;padding:0;text-decoration:underline;color:var(--info)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500;background:var(--neutral-bg);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.info{background:var(--info-bg);color:var(--info)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.filter button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 12px;cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.b-list{display:grid;gap:12px}
+.b-item{display:grid;grid-template-columns:92px 1fr auto;gap:16px;align-items:center}
+.b-item .t{font-weight:600;font-size:15px}
+.form{display:grid;gap:14px}
+.field{display:grid;gap:5px}
+.field label,.field legend{font-weight:500;padding:0}
+.field input[type=text],.field select,.field textarea{border:1px solid #cfc8bc;border-radius:7px;padding:8px 10px;background:#fff;width:100%}
+.field textarea{min-height:120px;resize:vertical;font-family:var(--ui)}
+.help{font-size:12.5px;color:var(--muted)}
+.help.warn{color:var(--warn)}
+.err{font-size:12.5px;color:#a12a1f}
+fieldset{border:0;margin:0;padding:0}
+.radio{display:flex;gap:16px;flex-wrap:wrap}
+.radio label{font-weight:400;display:flex;gap:6px;align-items:center}
+
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.two > *{min-width:0}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;padding:0;list-style:none;font-size:12.5px;color:var(--muted)}
+.steps li{padding:4px 10px;border-radius:99px;background:var(--neutral-bg)}
+.steps li[aria-current="step"]{background:var(--primary);color:#fff}
+.m-row{display:grid;grid-template-columns:auto 44px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.m-row:first-child{border-top:0}
+.m-row input[type=checkbox]{width:18px;height:18px}
+.m-row .n{font-weight:500}
+.m-row.off .n,.m-row.off .muted{opacity:.7}
+.sel-list{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:4px}
+.sel-list li{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0}
+.icon{border:1px solid var(--line);background:#fff;border-radius:6px;width:28px;height:28px;cursor:pointer}
+.icon:disabled{opacity:.35;cursor:not-allowed}
+.sticky{position:sticky;top:12px}
+.confirm{border:1px solid #e0c78a;background:var(--warn-bg);border-radius:8px;padding:12px;display:grid;gap:10px}
+.mail{max-width:560px;display:grid;gap:10px}
+.mail hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.linkbox{display:flex;gap:6px}
+.linkbox input{flex:1;min-width:0;border:1px solid #cfc8bc;border-radius:7px;padding:8px 10px;background:#faf9f7}
+
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.pages figure{margin:0}
+.pages figcaption{font-size:12px;color:var(--muted);margin-top:5px}
+.f-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.f-card{display:grid;gap:10px;text-align:left;cursor:pointer}
+.f-card:hover{border-color:#bdb6aa}
+.f-card .n{font-weight:600}
+.thumb{width:44px}
+.empty{padding:28px;text-align:center;color:var(--muted);display:grid;gap:10px;justify-items:center}
+
+.phone{width:300px;max-width:100%;height:600px;border:10px solid #22201c;border-radius:34px;overflow:hidden;background:#d9d5ce;display:flex;flex-direction:column;margin:0 auto}
+.phone .bar{background:#f1efea;font-size:11.5px;padding:8px 12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone .scr{overflow-y:auto;flex:1;scroll-snap-type:y proximity}
+.phone .scr .pg{scroll-snap-align:start;margin-bottom:6px;box-shadow:none}
+.phone .dl{padding:8px;background:#f1efea}
+.phone .dl .btn{width:100%}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#22201c;color:#fff;padding:10px 16px;border-radius:8px;max-width:min(92vw,520px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+
+/* ---------- Página del brochure (réplica del diseño de La Nuit; tamaños relativos al ancho de la página) ---------- */
+.pg{--display:var(--f-title,'Playfair Display',Georgia,serif);--serif:var(--f-text,'Source Serif 4',Georgia,serif);--ui:var(--f-label,'Jost','Inter',sans-serif);position:relative;aspect-ratio:210/297;container-type:inline-size;background:var(--paper);color:#2b2724;overflow:hidden;font-family:var(--serif);box-shadow:0 1px 3px rgba(0,0,0,.14);width:100%}
+.pg h3,.pg h4{font-family:var(--display);font-weight:var(--w-title,500);margin:0;letter-spacing:.02em;line-height:1.15}
+.pg h3{font-size:calc(5.4cqw * var(--s-title,1));margin-bottom:2.8cqw}
+.pg h4{font-size:calc(4.5cqw * var(--s-title,1));margin-bottom:3cqw}
+.pg .kick{font:500 1.55cqw var(--ui);letter-spacing:.16em;text-transform:uppercase;color:#8a837a;margin-bottom:1.6cqw}
+.pg .cred{font:1.75cqw var(--ui);color:#6b645c;margin:-1.4cqw 0 2.6cqw}
+.lb .m-txt .kick,.lb .m-txt .cred{grid-column:1/-1}
+.cv .logo,.cv .tag{font-family:'Jost','Inter',sans-serif}
+.feat .ph{position:absolute;inset:0;height:100%}
+.feat .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,rgba(20,16,12,.62))}
+.feat .ft{position:absolute;left:9%;right:9%;bottom:9%;color:#fff}
+.feat .ft .kick{color:rgba(255,255,255,.82)}
+.feat .ft h3{font-size:calc(8cqw * var(--s-title,1));margin:0}
+.feat .num{color:rgba(255,255,255,.82)}
+.quote .q{position:absolute;inset:18% 14% 22%;display:flex;flex-direction:column;justify-content:center;gap:4cqw;text-align:center}
+.quote blockquote{margin:0;font-family:var(--display);font-weight:var(--w-title,500);font-size:calc(4.6cqw * var(--s-title,1));line-height:1.3}
+.quote cite{font:1.9cqw var(--ui);font-style:normal;letter-spacing:.08em;color:#6b645c}
+.side{display:grid;gap:14px}
+.covers{display:flex;flex-wrap:wrap;gap:6px}
+.cov{width:46px;aspect-ratio:3/4;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;background:none}
+.cov .ph{height:100%}
+.cov .ph span{display:none}
+.cov[aria-pressed="true"]{border-color:var(--primary)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400;padding:3px 0}
+.m-row > :last-child{display:grid;gap:4px;justify-items:start}
+.pg p{font-size:2.25cqw;line-height:1.5}
+.pg .band{position:absolute;left:0;right:0;top:86%;height:4.2%;background:var(--band)}
+.pg .foot{position:absolute;left:0;right:0;top:93.3%;text-align:center;font:500 1.7cqw var(--ui);letter-spacing:.28em;color:var(--acc,var(--gold))}
+.pg .num{position:absolute;right:9%;top:93.3%;font:1.7cqw var(--ui);color:#8a837a}
+.pg .brand{font:600 1.9cqw var(--ui);margin-top:1.4cqw}
+.pg .soon{display:inline-block;font:500 1.5cqw var(--ui);letter-spacing:.06em;border:1px solid currentColor;border-radius:99px;padding:.3cqw 1.4cqw;vertical-align:middle;margin-left:1.5cqw;color:#6b645c}
+.ph{position:relative;width:100%;background:radial-gradient(circle at var(--gx,62%) var(--gy,38%),hsla(40,95%,82%,.95) 0,hsla(36,90%,65%,.45) calc(9% * var(--fz,1)),transparent calc(27% * var(--fz,1))),linear-gradient(155deg,hsl(var(--h,30) 16% 40%),hsl(var(--h,30) 20% 18%))}
+.ph span{position:absolute;left:1.2cqw;bottom:1cqw;font:500 1.3cqw var(--ui);color:rgba(255,255,255,.78)}
+.ph.none{background:repeating-linear-gradient(45deg,#ebe7e0 0 8px,#f4f1ec 8px 16px);outline:1px dashed #b3ab9f;outline-offset:-1px}
+.ph.none span{color:#6b645c;left:0;right:0;top:46%;bottom:auto;text-align:center;font-size:1.7cqw}
+.dw{color:#6b645c}
+.dw svg{display:block;width:100%}
+.dw small{font:1.3cqw var(--ui);color:#8a837a}
+.dw.none{border:1px dashed #b3ab9f;padding:5cqw 2cqw;text-align:center;font:1.7cqw var(--ui)}
+.ph.img{background:#d9d5ce;overflow:hidden}
+.ph.img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;max-width:none}
+.guide{display:grid;gap:6px;margin-top:8px}
+.gt-wrap{overflow-x:auto}
+.gt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.gt th,.gt td{text-align:left;padding:6px 8px 6px 0;border-top:1px solid var(--line);vertical-align:top}
+.gt th{font-weight:500;color:var(--muted);border-top:0}
+.enc{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.field .enc label{font-weight:400;font-size:12.5px}
+.enc input[type=range]{width:100%;margin:0 0 4px}
+.pg h3 .var{font:400 2.2cqw var(--ui);color:#8a837a;letter-spacing:0;margin-left:1.6cqw}
+.extra{display:flex;align-items:center;gap:3cqw}
+.extra .dw{flex:1;min-width:0;max-width:78%}
+.dw img,.prod img{display:block;width:100%}
+.prod{width:36%;flex:none;text-align:center}
+.prod .ball{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#eadfc8 45%,#b9a47e)}
+.prod small{font:1.3cqw var(--ui);color:#8a837a}
+.pgbtn{cursor:zoom-in;display:block}
+.lbl{font-weight:500}
+dialog#viewer{border:0;padding:0;margin:0;background:#2a2723;color:#fff;width:100vw;height:100vh;max-width:100vw;max-height:100vh}
+.v-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px}
+.v-bar .filter{margin:0}
+.v-bar .btn,.v-bar .filter button{color:var(--ink)}
+.v-bar .filter button[aria-pressed="true"]{color:#fff;background:#000;border-color:#fff}
+.v-title{font-weight:500}
+.v-body{display:flex;align-items:flex-start;justify-content:center;padding:6px 16px 20px}
+.v-page{width:min(100%,calc((100vh - 110px) * 210 / 297))}
+.v-body .phone{height:min(600px,calc(100vh - 110px));border-color:#6a645b}
+.la .m-txt{position:absolute;left:11%;top:21%;width:38%}
+.la .extra{margin-top:4.5cqw}
+.la .m-ph{position:absolute;left:56%;top:17%;width:34%}
+.la .m-ph .ph{aspect-ratio:34/56}
+.lb .m-ph{position:absolute;left:10%;top:6%;width:80%}
+.lb .m-ph .ph{aspect-ratio:80/40}
+.lb .m-ph .brand{text-align:right}
+.lb .m-txt{position:absolute;left:10%;top:48%;width:80%;display:grid;grid-template-columns:1fr 1fr;gap:0 7cqw}
+.lb .m-txt h3{grid-column:1/-1}
+.cover .ph,.backc .ph{position:absolute;inset:0;height:100%}
+.cover .ph::after,.backc .ph::after{content:"";position:absolute;inset:0;background:rgba(40,32,24,.28)}
+.cv{position:absolute;left:0;right:0;top:64%;text-align:center;color:#fff}
+.cv .logo{font:500 8.6cqw var(--ui);letter-spacing:.2em;color:#dcb963;text-indent:.2em}
+.cv .tag{font:500 1.5cqw var(--ui);letter-spacing:.32em;color:#dcb963}
+.cv .sub{font:2.4cqw/1.5 var(--ui);margin-top:3.4cqw}
+.cv .fine{font:1.5cqw var(--ui);margin-top:3cqw;opacity:.9}
+.backc .cv{top:40%}
+.intro .i-txt{position:absolute;left:11%;top:27%;width:37%}
+.intro .i-ph{position:absolute;left:56%;top:20%;width:33%}
+.intro .i-ph .ph{aspect-ratio:33/52}
+.intro .note{position:absolute;left:11%;top:70%;width:37%;font:1.6cqw/1.5 var(--ui);color:#6b645c}
+.intro .brands{position:absolute;left:0;right:0;top:79%;background:var(--band);padding:2.6cqw 8%;display:flex;flex-wrap:wrap;gap:1.6cqw 4.5cqw;justify-content:center;font:600 2cqw var(--ui);letter-spacing:.04em}
+.index .x-txt{position:absolute;left:11%;top:13%;width:36%}
+.index .x-row{display:flex;justify-content:space-between;gap:2cqw;font-size:2.2cqw;padding:.75cqw 0}
+.index .x-ph{position:absolute;left:55%;top:12%;width:34%}
+.index .x-ph .ph{aspect-ratio:34/64}
+
+/* ---------- Plantillas. Se activan con una marca en el estilo de la página: --t:g Galería (base), --t:r Revista, --t:n Nocturna, --t:c Color ---------- */
+.pg[style*="--t:r"]{background:#fff}
+.pg[style*="--t:r"] .band{display:none}
+.pg[style*="--t:r"] .foot{left:9%;right:auto;text-align:left}
+.pg[style*="--t:r"] .num{left:9%;right:auto;top:7%;font-size:7cqw;font-weight:300;color:#cfc9bf}
+.pg[style*="--t:r"] .m-txt h3{font-size:calc(6.2cqw * var(--s-title,1));padding-bottom:2cqw;border-bottom:1px solid currentColor;margin-bottom:2.6cqw}
+.pg[style*="--t:r"] .cred{margin-top:0}
+.la[style*="--t:r"] .m-txt{left:9%;top:26%;width:36%}
+.la[style*="--t:r"] .m-ph{left:52%;top:0;width:48%;height:100%}
+.la[style*="--t:r"] .m-ph .ph{aspect-ratio:auto;height:100%}
+.la[style*="--t:r"] .brand{position:absolute;left:5%;bottom:3%;margin:0;color:#fff}
+.lb[style*="--t:r"] .m-ph{left:0;top:0;width:100%}
+.lb[style*="--t:r"] .m-ph .ph{aspect-ratio:100/66}
+.lb[style*="--t:r"] .brand{position:absolute;right:4%;bottom:5%;margin:0;color:#fff}
+.lb[style*="--t:r"] .m-txt{left:9%;width:82%;top:54%}
+.lb[style*="--t:r"] .num,.feat[style*="--t:r"] .num{color:rgba(255,255,255,.9)}
+.cover[style*="--t:r"] .ph{inset:0 0 auto 0;height:63%}
+.cover[style*="--t:r"] .ph::after{display:none}
+.cover[style*="--t:r"] .cv{top:68%;left:9%;right:9%;text-align:left;color:#1f1d1a}
+.cover[style*="--t:r"] .logo{color:#1f1d1a;font-size:6.4cqw;text-indent:0}
+.cover[style*="--t:r"] .tag{color:var(--acc,var(--gold))}
+.cover[style*="--t:r"] .sub{font-family:var(--display);font-size:calc(4.4cqw * var(--s-title,1));line-height:1.2;margin-top:2.6cqw}
+.intro[style*="--t:r"] .brands{background:none;border-top:1px solid #1f1d1a;border-bottom:1px solid #1f1d1a}
+.index[style*="--t:r"] .x-txt{top:20%}
+
+.pg[style*="--t:n"]{background:#1d1a17;color:#efe9de}
+.pg[style*="--t:n"] p{font-size:2.4cqw}
+.pg[style*="--t:n"] .band{background:none;height:0;border-top:1px solid var(--acc,var(--gold))}
+.pg[style*="--t:n"] .kick,.pg[style*="--t:n"] .cred,.pg[style*="--t:n"] .dw,.pg[style*="--t:n"] .note,.pg[style*="--t:n"] cite{color:#b7afa3}
+.pg[style*="--t:n"] .num,.pg[style*="--t:n"] .dw small,.pg[style*="--t:n"] .prod small,.pg[style*="--t:n"] h3 .var{color:#8f877b}
+.pg[style*="--t:n"] .soon{color:#cfc7ba}
+.pg[style*="--t:n"] .dw img{filter:invert(1);mix-blend-mode:screen}
+.intro[style*="--t:n"] .brands{background:#2a2622}
+
+.pg[style*="--t:c"] .band{display:none}
+.la[style*="--t:c"]::before{content:"";position:absolute;left:0;top:0;width:50%;height:100%;background:var(--acc)}
+.la[style*="--t:c"] .m-txt{left:8%;width:35%;color:var(--on-acc)}
+.la[style*="--t:c"] .foot{left:50%}
+.lb[style*="--t:c"]::before{content:"";position:absolute;left:0;right:0;top:43%;height:44%;background:var(--acc)}
+.lb[style*="--t:c"] .m-txt{color:var(--on-acc)}
+.pg[style*="--t:c"] .m-txt .kick,.pg[style*="--t:c"] .m-txt .cred,.pg[style*="--t:c"] .m-txt .dw,.pg[style*="--t:c"] .m-txt .dw small,.pg[style*="--t:c"] .m-txt .prod small,.pg[style*="--t:c"] .m-txt .var,.pg[style*="--t:c"] .m-txt .soon{color:var(--on-acc);opacity:.82}
+.pg[style*="--t:c"] .m-txt .dw img{mix-blend-mode:multiply}
+.pg[style*="--t:c"][style*="--d:1"] .m-txt .dw img{filter:invert(1);mix-blend-mode:screen}
+.cover[style*="--t:c"]{background:var(--acc)}
+.cover[style*="--t:c"] .ph{inset:46% 0 0 0;height:auto}
+.cover[style*="--t:c"] .ph::after{display:none}
+.cover[style*="--t:c"] .cv{top:11%;left:9%;right:9%;text-align:left;color:var(--on-acc)}
+.cover[style*="--t:c"] .logo,.cover[style*="--t:c"] .tag{color:var(--on-acc);text-indent:0}
+.cover[style*="--t:c"] .logo{font-size:6.4cqw}
+.intro[style*="--t:c"] .brands{background:var(--acc);color:var(--on-acc)}
+.index[style*="--t:c"] .band{display:block;background:var(--acc)}
+.quote[style*="--t:c"]{background:var(--acc);color:var(--on-acc)}
+.quote[style*="--t:c"] cite,.quote[style*="--t:c"] .foot,.quote[style*="--t:c"] .num{color:var(--on-acc)}
+
+/* ---------- Marca de La Nuit en la plataforma. Colores tomados de lanuit.net.co: negro #171717, blanco y dorado #d3b767.
+   El dorado se usa solo sobre negro o como relleno con texto negro: sobre blanco no tiene contraste suficiente para texto. ---------- */
+:root{--bg:#f6f5f3;--ink:#171717;--muted:#66635d;--line:#e3e1dc;--primary:#171717;--neutral-bg:#ecebe7;--brand-gold:#d3b767;--focus:#8a6a12}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-optical-sizing:auto}
+h1{font-size:24px;letter-spacing:-.02em}
+h2{letter-spacing:-.01em}
+.top{background:#171717;border-bottom:0}
+.app-name{color:#fff;font-weight:500;display:flex;align-items:baseline;gap:10px}
+.app-name .wm{color:var(--brand-gold);letter-spacing:.2em;font-size:15px}
+.nav button{color:rgba(255,255,255,.74);border-radius:0;padding:10px 4px;margin:0 8px}
+.nav button:hover{color:#fff}
+.nav button[aria-current="page"]{background:none;color:#fff;box-shadow:inset 0 -2px 0 var(--brand-gold)}
+.top :focus-visible{outline-color:var(--brand-gold)}
+.notice{background:#ecebe7;color:#44423d}
+.steps li[aria-current="step"]{background:#171717;color:var(--brand-gold)}
+.btn.primary:hover{background:#2e2e2e}
+.filter button[aria-pressed="true"]{background:#171717;border-color:#171717}
+.sel-list,.steps,.small{font-variant-numeric:tabular-nums}
+dialog#viewer{background:#171717}
+
+/* Logos de marcas y de La Nuit dentro de las páginas */
+.pg .brand img{height:3.2cqw;width:auto;display:block;mix-blend-mode:multiply}
+.lb .m-ph .brand img{margin-left:auto}
+.intro .brands img{height:3.4cqw;width:auto;display:block;mix-blend-mode:multiply}
+.cv .logo img{width:46%;height:auto;display:inline-block}
+.pg[style*="--t:n"] .brand img,.intro[style*="--t:n"] .brands img,.intro[style*="--t:c"][style*="--d:1"] .brands img{filter:invert(1);mix-blend-mode:screen}
+.la[style*="--t:r"] .brand img,.lb[style*="--t:r"] .brand img{filter:brightness(0) invert(1);mix-blend-mode:normal}
+.br-row{display:grid;grid-template-columns:76px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.br-row .n{font-weight:500}
+.br-logo{height:34px;display:flex;align-items:center}
+.br-logo img{max-height:34px;max-width:76px}
+@media (max-width:700px){.br-row{grid-template-columns:1fr}}
+
+.tpls{display:flex;gap:6px;flex-wrap:wrap}
+.tplb{width:68px;padding:4px;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer;display:grid;gap:4px;font-size:12px;text-align:center}
+.tplb .mini{display:block;pointer-events:none}
+.tplb[aria-pressed="true"]{border-color:var(--primary)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid #fff;outline:1px solid #bdb6aa;cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:2px solid var(--primary)}
+
+@media (max-width:700px){
+  .two{grid-template-columns:1fr}
+  .sticky{position:static}
+  .two > .lead{order:-1}
+  .b-item{grid-template-columns:64px 1fr}
+  .b-item .row{grid-column:1/-1}
+  .m-row{grid-template-columns:auto 1fr}
+  .m-row .thumb{display:none}
+  .m-row > :last-child{grid-column:2}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <span class="app-name"><span class="wm">LA NUIT</span></span>
+    <nav class="nav" aria-label="Secciones">
+      <button data-act="nav" data-v="brochures" id="nav-brochures">Brochures</button>
+      <button data-act="nav" data-v="fichas" id="nav-fichas">Fichas</button>
+      <button data-act="nav" data-v="ajustes" id="nav-ajustes">Ajustes</button>
+    </nav>
+  </div>
+</header>
+<div class="notice"><div>Prototipo con datos de muestra. Las fotos y los dibujos son marcadores de posición, y los cambios se pierden al recargar.</div></div>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="viewer" aria-label="Vista ampliada de la página"></dialog>
+
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS = ['Apliques','Piso','Mesa','Descolgadas'];
+const BRANDS = ['Artemide','LedsC4','Lodes','Modular','Studio M','Vibia','Zafferano'];
+/* Datos fijos de La Nuit y logos de las marcas. Un brochure publicado guarda una copia de los datos con los que se publicó. */
+const CFG = {introTitulo:'La iluminación como elemento arquitectónico',introTexto:'Una selección de firmas internacionales que entienden la iluminación como material constructivo, intangible y esencial del diseño.',lema:'INSPIRA · ILUMINA · TRANSFORMA',web:'www.lanuit.net.co',whatsapp:'+57 313 807 9027',instagram:'@lanuit.co',nota:'Sujeto a disponibilidad.',logoUrl:''};
+const LOGOS = {};
+function brandTag(n){ return LOGOS[n] ? `<img src="${LOGOS[n]}" alt="${esc(n)}">` : esc(n) }
+function wordmark(G){ return G.logoUrl ? `<img class="wm-img" src="${G.logoUrl}" alt="La Nuit">` : 'LA NUIT' }
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const MAX_WORDS = 45;
+const SAME = 'Ofrece luz directa cuando está abierta y luz indirecta al cerrarse. Está presente y ausente a la vez, con solo un discreto aro visible.';
+
+/* Textos reales del brochure de noviembre. Las marcas son una lectura de los logos y hay que confirmarlas. */
+const fichas = [
+  {id:1,nombre:'Invisible',marca:'LedsC4',disenador:'Francesc Vilaró',categoria:'Apliques',layout:'A',foto:true,dibujo:true,codigos:'',hue:28,texto:'Francesc Vilaró se inspiró en la serie Mobiles del escultor Alexander Calder para crear la colección, con el objetivo de lograr un equilibrio entre las líneas que conforman la estructura y sus contrapesos.'},
+  {id:2,nombre:'Tolomeo',marca:'Artemide',disenador:'Michele De Lucchi y Giancarlo Fassina',categoria:'Apliques',layout:'A',foto:true,dibujo:true,codigos:'',hue:18,texto:'Diseñada por Michele De Lucchi y Giancarlo Fassina, Tolomeo es un clásico del diseño italiano que combina precisión y movimiento. Su versión basculante conserva su icónico sistema articulado y proyecta una luz suave que acompaña el espacio.'},
+  {id:3,nombre:'Impulse',marca:'Modular',disenador:'Maarten De Ceulaer',categoria:'Apliques',layout:'A',foto:true,dibujo:true,codigos:'',hue:35,texto:'Una luminaria escultórica, diseñada por Maarten De Ceulaer, que combina geometría minimalista y luz indirecta, creando un halo cálido que transforma la pared en una composición de luz y sombra.'},
+  {id:4,nombre:'Cabildo',marca:'Artemide',disenador:'',categoria:'Apliques',layout:'B',foto:true,dibujo:true,codigos:'',hue:210,texto:'La luz recorre su silueta y la convierte en un anillo luminoso, donde la forma cobra vida y se vuelve protagonista.'},
+  {id:5,nombre:'Perlina',marca:'LedsC4',disenador:'',categoria:'Apliques',layout:'A',foto:true,dibujo:true,codigos:'',hue:95,texto:'Perlina se inspira en una gema natural, creando una perla luminosa que representa con elegancia la simplicidad de un círculo perfecto. Al encenderse, emite una luz suave y envolvente que llena el espacio de forma natural.'},
+  {id:6,nombre:'Gamma',marca:'LedsC4',disenador:'',categoria:'Apliques',layout:'B',foto:true,dibujo:true,codigos:'',hue:8,texto:'Gamma es una luminaria de pared diseñada para quienes buscan sofisticación sin renunciar a la funcionalidad. Con una estética elegante y discreta, destaca por su silueta delgada y acabados refinados.'},
+  {id:7,nombre:'Shellby',marca:'Modular',disenador:'',categoria:'Apliques',layout:'A',foto:true,dibujo:true,codigos:'',hue:150,texto:SAME},
+  {id:8,nombre:'Hollow',marca:'Modular',disenador:'',categoria:'Apliques',layout:'A',foto:true,dibujo:true,codigos:'',hue:45,texto:SAME},
+  {id:9,nombre:'Tempo',marca:'Vibia',disenador:'Lievore Altherr',categoria:'Apliques',layout:'B',foto:true,dibujo:true,codigos:'',hue:230,texto:'Diseñada por Lievore Altherr, esta colección lleva la luz al muro a través de formas de vidrio que juegan con la transparencia y la luz.'},
+  {id:10,nombre:'Dots',marca:'Vibia',disenador:'Martín Azúa',categoria:'Apliques',layout:'B',foto:false,dibujo:false,codigos:'',hue:15,texto:'Diseñada por Martín Azúa, Dots convierte el muro en un paisaje de luz, con pequeños puntos luminosos que pueden componerse libremente para crear distintas atmósferas.'},
+  {id:11,nombre:'Flamingo',marca:'Vibia',disenador:'',categoria:'Descolgadas',layout:'B',foto:true,dibujo:true,codigos:'',hue:25,texto:''},
+  {id:12,nombre:'Tolomeo Mega',marca:'Artemide',disenador:'',categoria:'Piso',layout:'B',foto:true,dibujo:true,codigos:'',hue:30,texto:''},
+  {id:13,nombre:'Poldina',marca:'Zafferano',disenador:'',categoria:'Mesa',layout:'B',foto:false,dibujo:true,codigos:'',hue:40,texto:''}
+];
+const brochures = [
+  {id:1,tipo:'mensual',categoria:'Apliques',cliente:'',mes:'Noviembre 2026',estado:'publicado',modelos:[1,2,3,4,5,6,7,9],pronto:[]}
+];
+/* El diseño de la página sale de la forma de la foto: vertical va a la derecha, horizontal va arriba (así está en el Canva actual). */
+fichas.forEach(f => { f.orient = f.layout === 'B' ? 'h' : 'v'; f.variante = ''; f.producto = [5,6,7,8,10].includes(f.id); f.fotoUrl = f.dibujoUrl = f.productoUrl = '' });
+/* Tipografías: lista curada, todas gratuitas (Google Fonts, licencia abierta). Se eligen por brochure. */
+const TF = [
+  {n:'Playfair Display',css:"'Playfair Display',Georgia,serif",w:500,s:1},
+  {n:'Instrument Serif',css:"'Instrument Serif',Georgia,serif",w:400,s:1.2},
+  {n:'Bodoni Moda',css:"'Bodoni Moda',Georgia,serif",w:400,s:1.05},
+  {n:'Cormorant Garamond',css:"'Cormorant Garamond',Georgia,serif",w:500,s:1.2},
+  {n:'Fraunces',css:"'Fraunces',Georgia,serif",w:400,s:1},
+  {n:'Jost',css:"'Jost',sans-serif",w:300,s:1.05}
+];
+const XF = [
+  {n:'Source Serif 4',css:"'Source Serif 4',Georgia,serif",sans:false},
+  {n:'Newsreader',css:"'Newsreader',Georgia,serif",sans:false},
+  {n:'Inter',css:"'Inter',sans-serif",sans:true},
+  {n:'Jost',css:"'Jost',sans-serif",sans:true},
+  {n:'DM Sans',css:"'DM Sans',sans-serif",sans:true}
+];
+const COMBOS = {
+  A:{n:'Clásica La Nuit',t:'Playfair Display',x:'Source Serif 4'},
+  B:{n:'Editorial contemporánea',t:'Instrument Serif',x:'Inter'},
+  C:{n:'Alta costura',t:'Bodoni Moda',x:'Jost'},
+  D:{n:'Arquitectónica',t:'Jost',x:'Inter'}
+};
+const TIPO = {Apliques:'Aplique',Piso:'Lámpara de pie',Mesa:'Lámpara de mesa',Descolgadas:'Suspensión'};
+/* Plantillas y color del mes. Cada plantilla trae una tipografía sugerida. "d" indica si el color es oscuro. */
+const TPL = {galeria:{n:'Galería',m:'g',combo:'A'},revista:{n:'Revista',m:'r',combo:'B'},nocturna:{n:'Nocturna',m:'n',combo:'C'},color:{n:'Color',m:'c',combo:'A'}};
+const ACC = {
+  dorado:{n:'Dorado',c:'#b8913d',on:'#241f17',d:0},
+  terracota:{n:'Terracota',c:'#a4553c',on:'#fff8f0',d:1},
+  salvia:{n:'Verde salvia',c:'#8a9a84',on:'#1f241e',d:0},
+  noche:{n:'Azul noche',c:'#2f3e5c',on:'#f4efe6',d:1},
+  borgona:{n:'Borgoña',c:'#6e2f3a',on:'#f8ece8',d:1},
+  arena:{n:'Arena',c:'#c9b294',on:'#2b2419',d:0}
+};
+function look(tpl, acc){ const a = ACC[acc] || ACC.dorado, t = TPL[tpl] || TPL.galeria; return `;--acc:${a.c};--on-acc:${a.on};--d:${a.d};--t:${t.m}` }
+function typo(tn, xn){
+  const t = TF.find(o => o.n === tn) || TF[0], x = XF.find(o => o.n === xn) || XF[0];
+  return `--f-title:${t.css};--w-title:${t.w};--s-title:${t.s};--f-text:${x.css};--f-label:${x.sans ? x.css : "'Jost','Inter',sans-serif"}`;
+}
+const BASE = {st:typo('Playfair Display','Source Serif 4'),kicker:false,credito:false};
+function withDefaults(b){ return Object.assign({combo:'A',ft:'Playfair Display',fx:'Source Serif 4',kicker:false,credito:false,cita:false,citaTxt:'La luz es el primer elemento del diseño; sin ella, no hay espacio.',citaAutor:'Louis Kahn',destacados:[],nota:'',portada:null,fotoIntro:null,fotoIndice:null,tpl:'galeria',acento:'dorado',corteTxt:'',cfg:null}, b) }
+brochures.forEach((b,i) => { brochures[i] = withDefaults(b); if (brochures[i].estado === 'publicado') brochures[i].cfg = {...CFG} });
+function pageNums(b){ let n = 4; return b.modelos.map(F).filter(Boolean).map(m => { const v = n; n += b.destacados.includes(m.id) ? 2 : 1; return v }) }
+function simCfg(){ const c = COMBOS[S.sim.combo]; return {st:typo(c.t, c.x) + look(S.sim.tpl, 'dorado'),kicker:S.sim.extras,credito:S.sim.extras} }
+let nextId = 100;
+const S = {slot:'portada',sim:{combo:'A',extras:false,tpl:'galeria'},view:'brochures',bid:null,draft:null,cat:'Todas',mode:'paginas',confirm:false,newForm:null,ret:null,errors:{}};
+
+const F = id => fichas.find(f => f.id === id);
+const B = () => brochures.find(b => b.id === S.bid);
+const words = t => (t.trim().match(/\S+/g) || []).length;
+const norm = t => t.trim().toLowerCase().replace(/\s+/g,' ');
+
+function check(f){
+  const faltas = [];
+  if (!f.texto.trim()) faltas.push('el texto');
+  if (!f.foto) faltas.push('la foto de ambiente');
+  const twin = f.texto.trim() ? fichas.find(o => o.id !== f.id && norm(o.texto) === norm(f.texto)) : null;
+  return {ok: faltas.length === 0, faltas, twin};
+}
+function faltaTxt(c){ return 'Falta ' + c.faltas.join(' y ') }
+function fChips(f){
+  const c = check(f); let h = '';
+  h += c.ok ? '<span class="chip ok">Completa</span>' : `<span class="chip warn">${esc(faltaTxt(c))}</span>`;
+  if (c.twin) h += `<span class="chip warn">Mismo texto que ${esc(c.twin.nombre)}</span>`;
+  return `<span class="chips">${h}</span>`;
+}
+function nextMes(m){ const [n,y] = m.split(' '); const i = MESES.indexOf(n); return i === 11 ? `Enero ${+y+1}` : `${MESES[i+1]} ${y}` }
+function corte(b){ if (b.corteTxt && b.corteTxt.trim()) return b.corteTxt.trim(); const [n,y] = b.mes.split(' '); return `1 de ${n.toLowerCase()} de ${y}` }
+function bTitle(b){ return b.tipo === 'cliente' ? `Selección para ${b.cliente}` : `${b.categoria} · ${b.mes}` }
+function coverLine(b){ return b.tipo === 'cliente' ? `Selección para ${b.cliente}` : (b.categoria === 'Apliques' ? 'Stock apliques decorativos' : `Stock ${b.categoria.toLowerCase()}`) }
+function slug(b){ return (b.tipo === 'cliente' ? b.cliente : b.categoria).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') }
+const EST = {borrador:['Borrador',''],revision:['En revisión','info'],aprobado:['Aprobado','info'],publicado:['Publicado','ok']};
+function bChip(b){ const [t,c] = EST[b.estado]; return `<span class="chip ${c}">${t}</span>` }
+
+/* ---------- Páginas del brochure ---------- */
+/* Encuadre: punto de la foto que se mantiene a la vista (x, y en %) y cuánto se acerca (z). Sirve para cualquier forma de recuadro. */
+const ENC0 = {x:50,y:50,z:1};
+function imgTag(url, e){ return `<img src="${url}" alt="" style="object-position:${e.x}% ${e.y}%;transform:scale(${e.z});transform-origin:${e.x}% ${e.y}%">` }
+function ph(f, enc){
+  if (!f.foto) return `<div class="ph none"><span>Falta la foto de ambiente</span></div>`;
+  const e = enc || f.enc || ENC0;
+  if (f.fotoUrl) return `<div class="ph img">${imgTag(f.fotoUrl, e)}</div>`;
+  return `<div class="ph" style="--h:${f.hue};--gx:${112 - e.x}%;--gy:${88 - e.y}%;--fz:${e.z}"><span>Foto de muestra</span></div>`;
+}
+function encBox(p, e, help){ return `<div class="enc"><span class="lbl">Encuadre</span><label for="${p}-x">Mover a los lados</label><input type="range" min="0" max="100" step="1" id="${p}-x" value="${e.x}"><label for="${p}-y">Mover arriba o abajo</label><input type="range" min="0" max="100" step="1" id="${p}-y" value="${e.y}"><label for="${p}-z">Acercar</label><input type="range" min="1" max="2.5" step="0.05" id="${p}-z" value="${e.z}"><div class="row"><button class="btn" data-act="${p}-reset" id="${p}-reset">Centrar foto</button></div><span class="help">${help}</span></div>` }
+/* Medidas mínimas de las fotos. Salen del tamaño real del recuadro en una página A4 (210 × 297 mm) a 150 puntos por pulgada,
+   que alcanza para pantalla y para una impresión normal. Cada plantilla usa recuadros distintos. */
+const DPI = 150, PW = 210, PH = 297;
+const toPx = mm => Math.ceil(mm / 25.4 * DPI / 10) * 10;
+const px = b => `${b[0]} × ${b[1]} px`;
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
+function boxPx(t, kind){
+  let w, h;
+  if (kind === 'feat'){ w = PW; h = PH }
+  else if (kind === 'portada'){ w = PW; h = t === 'r' ? PH * .63 : t === 'c' ? PH * .54 : PH }
+  else if (kind === 'fotoIntro'){ w = PW * .33; h = PW * .52 }
+  else if (kind === 'fotoIndice'){ w = PW * .34; h = PW * .64 }
+  else if (t === 'r'){ if (kind === 'v'){ w = PW * .48; h = PH } else { w = PW; h = PW * .66 } }
+  else if (kind === 'v'){ w = PW * .34; h = PW * .56 }
+  else { w = PW * .80; h = PW * .40 }
+  return [toPx(w), toPx(h)];
+}
+function fit(w, h, box, z){
+  if (!w || !h) return null;
+  const k = Math.max(box[0] / w, box[1] / h) * (z || 1), a = (w / h) / (box[0] / box[1]);
+  return {ok: k <= 1.02, crop: 1 - Math.min(a, 1 / a)};
+}
+function fotoUses(o){ return [{n:'Galería, Nocturna y Color',s:'Galería, Nocturna y Color',box:boxPx('g', o)},{n:'Revista',s:'Revista',box:boxPx('r', o)},{n:'Modelo destacado, a página completa',s:'modelo destacado',box:boxPx('g', 'feat')}] }
+function fotoGuide(d){
+  const real = d.foto && d.fotoUrl && d.fotoW, z = (d.enc || ENC0).z;
+  let body;
+  if (!d.foto){
+    const v = fotoUses('v'), h = fotoUses('h');
+    body = `<div class="gt-wrap"><table class="gt"><thead><tr><th>Para usarla en</th><th>Foto vertical</th><th>Foto horizontal</th></tr></thead><tbody>${v.map((u,i) => `<tr><td>${u.n}</td><td>${px(u.box)}</td><td>${px(h[i].box)}</td></tr>`).join('')}</tbody></table></div>`;
+  } else {
+    const us = fotoUses(d.orient).map(u => ({...u, f: real ? fit(d.fotoW, d.fotoH, u.box, z) : null}));
+    const bad = us.filter(u => u.f && !u.f.ok);
+    const k = bad.reduce((m, u) => Math.max(m, u.box[0] / d.fotoW, u.box[1] / d.fotoH), 0);
+    const need = [Math.ceil(d.fotoW * k / 10) * 10, Math.ceil(d.fotoH * k / 10) * 10];
+    body = `<p class="small">${real ? `Tu foto mide ${d.fotoW} × ${d.fotoH} px.` : 'La foto de muestra no tiene medidas. Sube una foto real para revisarla.'}</p>
+      <div class="gt-wrap"><table class="gt"><thead><tr><th>Para usarla en</th><th>Medida mínima</th>${real ? '<th>Tu foto</th>' : ''}</tr></thead><tbody>${us.map(u => `<tr><td>${u.n}</td><td>${px(u.box)}</td>${real ? `<td><span class="chips">${u.f.ok ? '<span class="chip ok">Sirve</span>' : '<span class="chip warn">Pequeña</span>'}${u.f.crop > .4 ? `<span class="chip">Se recorta ${Math.round(u.f.crop * 100)} %</span>` : ''}</span></td>` : ''}</tr>`).join('')}</tbody></table></div>
+      ${bad.length ? `<div class="confirm" role="status"><p><strong>La foto es pequeña para ${bad.length === us.length ? 'todas las plantillas' : list(bad.map(u => u.s))}.</strong></p><p>Ahí se verá borrosa. Con la proporción de esta foto, necesitas una de al menos ${px(need)}${z > 1 ? ', o alejarla con el control Acercar' : ''}.</p></div>` : real ? '<p class="small muted">La foto sirve para todas las plantillas.</p>' : ''}`;
+  }
+  return `<div id="foto-guide" class="guide"><span class="lbl">Medidas de la foto</span><span class="help">Con menos píxeles que la medida mínima, la foto se ve borrosa.</span>${body}</div>`;
+}
+function slotDims(b, k){ const v = b[k]; if (v && v.tipo === 'archivo') return [v.w || 0, v.h || 0]; const m = slotModel(b, k); return m && m.fotoUrl ? [m.fotoW || 0, m.fotoH || 0] : [0, 0] }
+function slotGuide(b, k){
+  const box = boxPx(TPL[b.tpl].m, k), [w, h] = slotDims(b, k), f = fit(w, h, box, slotEnc(b, k).z);
+  return `<div id="slot-guide" class="guide"><span class="help">Medida mínima de esta foto en la plantilla ${TPL[b.tpl].n}: ${px(box)}.${w ? ` La foto elegida mide ${w} × ${h} px.` : ''}</span>${f && !f.ok ? `<div class="confirm" role="status"><p><strong>La foto es pequeña para esta página.</strong></p><p>Se verá borrosa. Elige otra foto o sube una de al menos ${px(box)}.</p></div>` : ''}</div>`;
+}
+function smallPhotos(b){
+  const t = TPL[b.tpl].m;
+  return b.modelos.map(F).filter(Boolean).filter(m => {
+    if (!m.fotoUrl || !m.fotoW) return false;
+    const z = (m.enc || ENC0).z, a = fit(m.fotoW, m.fotoH, boxPx(t, m.orient), z), d = b.destacados.includes(m.id) ? fit(m.fotoW, m.fotoH, boxPx(t, 'feat'), z) : null;
+    return (a && !a.ok) || (d && !d.ok);
+  });
+}
+function readEnc(p){ return {x:+document.getElementById(p + '-x').value, y:+document.getElementById(p + '-y').value, z:+document.getElementById(p + '-z').value} }
+function prod(f){
+  if (!f.producto) return '';
+  return f.productoUrl ? `<div class="prod"><img src="${f.productoUrl}" alt=""></div>` : `<div class="prod"><div class="ball"></div><small>Producto de muestra</small></div>`;
+}
+function extra(f){ return f.producto || f.dibujo ? `<div class="extra">${prod(f)}${dw(f)}</div>` : '' }
+function dw(f){
+  if (!f.dibujo) return '';
+  if (f.dibujoUrl) return `<div class="dw"><img src="${f.dibujoUrl}" alt=""></div>`;
+  return `<div class="dw"><svg viewBox="0 0 130 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".6"><circle cx="42" cy="36" r="22"/><circle cx="42" cy="36" r="8"/><path d="M20 66h44M20 63v6M64 63v6"/><rect x="88" y="14" width="8" height="44"/><path d="M102 14v44M99 14h6M99 58h6"/></g><g fill="currentColor" font-size="5" font-family="Inter,sans-serif"><text x="42" y="75" text-anchor="middle">Ø 25 cm</text><text x="106" y="38">8 cm</text></g></svg><small>Dibujo de muestra</small></div>`;
+}
+function foot(n){ return `<div class="band"></div><div class="foot">LA NUIT</div><div class="num">${n}</div>` }
+/* Fotos de portada, introducción e índice: una foto de un modelo del brochure o un archivo propio. Si no se elige, se toma un modelo por defecto. */
+const SLOTS = {portada:{n:'Portada',def:0,help:'La misma foto va en la contraportada.'},fotoIntro:{n:'Introducción',def:1,help:''},fotoIndice:{n:'Índice',def:2,help:''}};
+function slotModel(b, k){ const ms = b.modelos.map(F).filter(Boolean), v = b[k]; return (v && v.tipo === 'modelo' && ms.find(m => m.id === v.id)) || ms[Math.min(SLOTS[k].def, ms.length - 1)] || null }
+function slotPh(b, k){
+  const v = b[k];
+  if (v && v.tipo === 'archivo') return `<div class="ph img">${imgTag(v.url, v.enc || ENC0)}</div>`;
+  const m = slotModel(b, k);
+  return m ? ph(m, v && v.enc) : `<div class="ph" style="--h:30"><span>Foto de muestra</span></div>`;
+}
+function slotEnc(b, k){ const v = b[k], m = slotModel(b, k); return (v && v.enc) || (v && v.tipo === 'archivo' ? ENC0 : (m && m.enc) || ENC0) }
+function pvHTML(b){
+  const p = pages(b), url = `lanuit.net.co/brochures/${slug(b)}`;
+  return S.mode === 'paginas'
+    ? `<div class="pages">${p.map((x,i) => `<figure><div class="pgbtn" role="button" tabindex="0" data-act="zoom" data-i="${i}" aria-label="Ver la página ${i+1} en grande">${x.html}</div><figcaption>${i+1}. ${esc(x.label)}</figcaption></figure>`).join('')}</div>`
+    : `<div class="phone"><div class="bar">${esc(url)}</div><div class="scr" tabindex="0" aria-label="Brochure en celular">${p.map(x => x.html).join('')}</div><div class="dl"><button class="btn" data-act="pdf" id="pdf-m">Descargar PDF</button></div></div>`;
+}
+function refreshPages(){ const el = document.getElementById('pv-view'); if (el) el.innerHTML = pvHTML(B()) }
+function pgFeat(f, n, st){ return `<div class="pg feat" style="${st}">${ph(f)}<div class="ft"><div class="kick">${esc(f.marca)} · ${esc(TIPO[f.categoria] || f.categoria)}</div><h3>${esc(f.nombre)}</h3></div><div class="num">${n}</div></div>` }
+function pgQuote(b, n, st){ return `<div class="pg quote" style="${st}"><div class="q"><blockquote>“${esc(b.citaTxt.trim())}”</blockquote>${b.citaAutor.trim() ? `<cite>${esc(b.citaAutor.trim())}</cite>` : ''}</div>${foot(n)}</div>` }
+function pgModel(f, n, soon, c){
+  c = c || BASE;
+  const kick = c.kicker ? `<div class="kick">${esc(f.marca)} · ${esc(TIPO[f.categoria] || f.categoria)}</div>` : '';
+  const cred = c.credito && f.disenador && f.disenador.trim() ? `<div class="cred">Diseño de ${esc(f.disenador)}</div>` : '';
+  const tag = soon ? '<span class="soon">Llega pronto</span>' : '';
+  const txt = f.texto.trim() ? esc(f.texto) : '<em>Falta el texto</em>';
+  const vr = f.variante && f.variante.trim() ? `<small class="var">${esc(f.variante)}</small>` : '';
+  if (f.orient !== 'h') return `<div class="pg la" style="${c.st}"><div class="m-txt">${kick}<h3>${esc(f.nombre || 'Nombre del modelo')}${vr}${tag}</h3>${cred}<p>${txt}</p>${extra(f)}</div><div class="m-ph">${ph(f)}<div class="brand">${brandTag(f.marca)}</div></div>${foot(n)}</div>`;
+  return `<div class="pg lb" style="${c.st}"><div class="m-ph">${ph(f)}<div class="brand">${brandTag(f.marca)}</div></div><div class="m-txt">${kick}<h3>${esc(f.nombre || 'Nombre del modelo')}${vr}${tag}</h3>${cred}<p>${txt}</p>${extra(f)}</div>${foot(n)}</div>`;
+}
+function pages(b, G0){
+  const G = G0 || b.cfg || CFG;
+  const ms = b.modelos.map(F).filter(Boolean);
+  const [mn, my] = b.mes.split(' ');
+  const hue = ms[0] ? ms[0].hue : 30;
+  const brands = [...new Set(ms.map(m => m.marca))];
+  const st = typo(b.ft, b.fx) + look(b.tpl, b.acento), cf = {st, kicker:b.kicker, credito:b.credito}, nums = pageNums(b);
+  const out = [];
+  out.push({label:'Portada', html:`<div class="pg cover" style="${st}">${slotPh(b,'portada')}<div class="cv"><div class="logo">${wordmark(G)}</div><div class="tag">${esc(G.lema)}</div><div class="sub">${esc(coverLine(b))}<br>${esc(mn)}, ${esc(my)}</div></div></div>`});
+  out.push({label:'Introducción', html:`<div class="pg intro" style="${st}"><div class="i-txt"><h4>${esc(G.introTitulo)}</h4><p>${esc(G.introTexto)}</p></div><div class="i-ph">${slotPh(b,'fotoIntro')}</div><div class="note">Stock al ${esc(corte(b))}. ${esc(G.nota)}</div><div class="brands">${brands.map(x => `<span>${brandTag(x)}</span>`).join('')}</div><div class="num">2</div></div>`});
+  out.push({label:'Índice', html:`<div class="pg index" style="${st}"><div class="x-txt"><h4>${esc(b.tipo === 'cliente' ? 'Selección' : b.categoria)}</h4>${ms.map((m,i) => `<div class="x-row"><span>${esc(m.nombre)}</span><span>${nums[i]}</span></div>`).join('')}</div><div class="x-ph">${slotPh(b,'fotoIndice')}</div>${foot(3)}</div>`});
+  let pn = 4;
+  ms.forEach((m,i) => {
+    pn = nums[i];
+    if (b.destacados.includes(m.id)){ out.push({label:m.nombre + ' (destacado)', html:pgFeat(m, pn, st)}); pn++ }
+    out.push({label:m.nombre, html:pgModel(m, pn, b.pronto.includes(m.id), cf)});
+    pn++;
+  });
+  if (b.cita && b.citaTxt.trim()) out.push({label:'Cita', html:pgQuote(b, pn, st)});
+  out.push({label:'Contraportada', html:`<div class="pg backc" style="${st}">${slotPh(b,'portada')}<div class="cv"><div class="logo">${wordmark(G)}</div><div class="sub">${esc(G.web)}<br>${esc(G.whatsapp)}<br>${esc(G.instagram)}</div></div></div>`});
+  return out;
+}
+
+/* ---------- Vistas ---------- */
+function vBrochures(){
+  const nf = S.newForm;
+  const form = !nf ? '' : `<div class="card" style="margin-bottom:16px"><h2>Crear brochure</h2><div class="form">
+    <fieldset class="field"><legend>Tipo de brochure</legend><div class="radio">
+      <label><input type="radio" name="n-tipo" value="mensual" id="n-tipo-m" ${nf.tipo==='mensual'?'checked':''}> Mensual, por tipo de luminaria</label>
+      <label><input type="radio" name="n-tipo" value="cliente" id="n-tipo-c" ${nf.tipo==='cliente'?'checked':''}> Para un cliente o proyecto</label></div></fieldset>
+    ${nf.tipo==='mensual' ? `<div class="field"><label for="n-cat">Tipo de luminaria</label><select id="n-cat">${CATS.map(c => `<option ${c===nf.categoria?'selected':''}>${c}</option>`).join('')}</select></div>`
+      : `<div class="field"><label for="n-cli">Nombre del cliente o proyecto</label><input type="text" id="n-cli" value="${esc(nf.cliente)}"><span class="help">Aparece en la portada. Puedes elegir modelos de cualquier tipo.</span>${S.errors.cli ? `<span class="err">${S.errors.cli}</span>` : ''}</div>`}
+    <div class="field"><label for="n-mes">Mes del brochure</label><select id="n-mes">${[0,1,2].map(i => { let m='Noviembre 2026'; for(let k=0;k<i;k++) m=nextMes(m); return `<option ${m===nf.mes?'selected':''}>${m}</option>` }).join('')}</select></div>
+    <div class="row"><button class="btn primary" data-act="create" id="n-go">Crear borrador</button><button class="btn" data-act="new-toggle" id="n-cancel">Cancelar</button></div></div></div>`;
+  const list = brochures.slice().reverse().map(b => {
+    const p = pages(b);
+    const dup = b.estado === 'publicado' && b.tipo === 'mensual' ? `<button class="btn" data-act="dup" data-id="${b.id}" id="dup-${b.id}">Duplicar para ${esc(nextMes(b.mes).split(' ')[0].toLowerCase())}</button>` : '';
+    return `<div class="card b-item"><div>${p[0].html}</div><div><div class="t">${esc(bTitle(b))}</div><div class="muted small">${b.modelos.length} modelos · ${p.length} páginas</div><div style="margin-top:6px">${bChip(b)}</div></div><div class="row"><button class="btn" data-act="open" data-id="${b.id}" id="open-${b.id}">Abrir</button>${dup}</div></div>`;
+  }).join('');
+  return `<div class="head"><h1>Brochures</h1>${nf ? '' : '<button class="btn primary" data-act="new-toggle" id="new-b">Crear brochure</button>'}</div>${form}<div class="b-list">${list}</div>`;
+}
+
+function steps(i){ return `<ol class="steps">${['Elegir modelos','Vista previa','Revisión','Publicado'].map((s,k) => `<li ${k===i?'aria-current="step"':''}>${k+1}. ${s}</li>`).join('')}</ol>` }
+
+function vBuilder(){
+  const b = B();
+  let pool = fichas.filter(f => b.tipo === 'cliente' ? (S.cat === 'Todas' || f.categoria === S.cat) : f.categoria === b.categoria);
+  const filt = b.tipo !== 'cliente' ? '' : `<div class="filter">${['Todas',...CATS].map(c => `<button data-act="cat" data-c="${c}" id="cat-${c}" aria-pressed="${S.cat===c}">${c}</button>`).join('')}</div>`;
+  const rows = pool.map(f => {
+    const c = check(f), on = b.modelos.includes(f.id);
+    const side = !c.ok ? `<button class="btn link" data-act="edit-ficha" data-id="${f.id}" data-ret="builder" id="fix-${f.id}">Completar ficha</button>`
+      : on ? `<label class="small row"><input type="checkbox" data-act="soon" data-id="${f.id}" id="soon-${f.id}" ${b.pronto.includes(f.id)?'checked':''}> Llega pronto</label><label class="small row"><input type="checkbox" data-act="feat" data-id="${f.id}" id="feat-${f.id}" ${b.destacados.includes(f.id)?'checked':''}> Destacar</label>` : '';
+    return `<div class="m-row ${c.ok?'':'off'}"><input type="checkbox" data-act="pick" data-id="${f.id}" id="pick-${f.id}" ${on?'checked':''} ${c.ok?'':'disabled'} aria-label="Incluir ${esc(f.nombre)}"><div class="thumb">${pgModel(f,'',false)}</div><div><label class="n" for="pick-${f.id}">${esc(f.nombre)}</label><div class="muted small">${esc(f.marca)} · ${esc(f.categoria)}</div>${c.ok && !c.twin ? '' : `<div style="margin-top:4px">${fChips(f)}</div>`}</div><div>${side}</div></div>`;
+  }).join('');
+  const emptyMsg = `<div class="empty"><p>Todavía no hay fichas de ${esc(b.tipo==='cliente' ? (S.cat==='Todas'?'ningún tipo':S.cat) : b.categoria)}.</p><button class="btn" data-act="new-ficha" data-ret="builder" id="empty-new">Crear ficha</button></div>`;
+  const sel = b.modelos.map(F).filter(Boolean);
+  const nums = pageNums(b);
+  const order = sel.map((f,i) => `<li><span>${nums[i]}. ${esc(f.nombre)}${b.pronto.includes(f.id) ? ' <span class="chip">Llega pronto</span>' : ''}${b.destacados.includes(f.id) ? ' <span class="chip info">Destacado</span>' : ''}</span><span class="row"><button class="icon" data-act="up" data-id="${f.id}" id="up-${f.id}" ${i===0?'disabled':''} aria-label="Subir ${esc(f.nombre)}">↑</button><button class="icon" data-act="down" data-id="${f.id}" id="down-${f.id}" ${i===sel.length-1?'disabled':''} aria-label="Bajar ${esc(f.nombre)}">↓</button></span></li>`).join('');
+  return `<button class="back" data-act="nav" data-v="brochures" id="back-b">← Brochures</button>
+  <div class="head"><h1>${esc(bTitle(b))}</h1>${bChip(b)}</div>${steps(0)}
+  <div class="two"><div class="card"><h2>Elige los modelos que van en este brochure</h2><p class="help" style="margin-bottom:8px">Solo puedes incluir fichas completas. Marca "Llega pronto" en los modelos que todavía no están en bodega. Un modelo destacado abre con su foto a página completa.</p>${filt}${rows || emptyMsg}</div>
+  <div class="card sticky lead"><h2>Resumen</h2><p>${sel.length} modelos · ${pages(b).length} páginas</p><p class="help">El índice y la numeración se arman solos. El número es la página de cada modelo.</p>
+  ${sel.length ? `<ol class="sel-list">${order}</ol>` : '<p class="help" style="margin:10px 0 14px">Todavía no eliges ningún modelo.</p>'}
+  <div class="row"><button class="btn primary" data-act="to-preview" id="go-prev" ${sel.length?'':'disabled'}>Ver vista previa</button><button class="btn" data-act="save-draft" id="save-d">Guardar borrador</button></div></div></div>`;
+}
+
+function designCard(b){
+  const custom = b.combo === 'custom', n = b.destacados.length;
+  const ms = b.modelos.map(F).filter(Boolean), k = S.slot, cm = slotModel(b, k), own = b[k] && b[k].tipo === 'archivo';
+  const cover = `<fieldset class="field"><legend>Fotos de las páginas</legend><div class="filter" style="margin:0 0 4px" role="group" aria-label="Página a la que le eliges foto">${Object.entries(SLOTS).map(([s,o]) => `<button data-act="slot" data-s="${s}" id="slot-${s}" aria-pressed="${k === s}">${o.n}</button>`).join('')}</div><div class="covers">${ms.map(m => `<button class="cov" data-act="cover" data-id="${m.id}" id="cov-${m.id}" aria-pressed="${!own && cm && cm.id === m.id}" aria-label="Usar la foto de ${esc(m.nombre)}" title="${esc(m.nombre)}">${ph(m)}</button>`).join('')}</div><div class="row">${own ? '<span class="chip ok">Foto propia</span>' : ''}<button class="btn" data-act="cover-file" id="cov-up">Subir otra foto</button></div><span class="help">${own ? 'Usas una foto que subiste. Elige una de las fotos de arriba para cambiarla.' : cm ? `Usas la foto de ${esc(cm.nombre)}.` : 'Elige modelos para ver sus fotos aquí.'}${SLOTS[k].help ? ' ' + SLOTS[k].help : ''}</span>${own || cm ? encBox('s', slotEnc(b, k), 'Este encuadre es solo para esta página.') : ''}${slotGuide(b, k)}<input type="file" accept="image/*" id="file-cover" data-k="cover" hidden></fieldset>`;
+  const tplUI = `<fieldset class="field"><legend>Plantilla</legend><div class="tpls">${Object.entries(TPL).map(([t,o]) => `<button class="tplb" data-act="tpl" data-t="${t}" id="tpl-${t}" aria-pressed="${b.tpl === t}"><span class="mini">${pages({...b, tpl:t})[0].html}</span><span>${o.n}</span></button>`).join('')}</div><span class="help">Cambia la composición y el color de las páginas. Cada plantilla trae una tipografía sugerida, que puedes cambiar más abajo.</span></fieldset>
+    <fieldset class="field"><legend>Color del mes</legend><div class="swatches">${Object.entries(ACC).map(([a,o]) => `<button class="sw" data-act="acc" data-c="${a}" id="acc-${a}" aria-pressed="${b.acento === a}" aria-label="${o.n}" title="${o.n}" style="background:${o.c}"></button>`).join('')}</div><span class="help">${ACC[b.acento].n}. ${b.tpl === 'color' ? 'Es el color de los bloques de cada página.' : b.tpl === 'nocturna' ? 'Se usa en las líneas y en el pie de página.' : 'Se usa en el pie de página y en los detalles.'}</span></fieldset>`;
+  const small = smallPhotos(b);
+  const warn = small.length ? `<div class="confirm" role="status"><p><strong>${small.length === 1 ? 'Una foto es pequeña' : small.length + ' fotos son pequeñas'} para la plantilla ${TPL[b.tpl].n}.</strong></p><p>${esc(list(small.map(m => m.nombre)))}. Se ${small.length === 1 ? 'verá borrosa' : 'verán borrosas'}. Cambia la foto en la ficha o elige otra plantilla.</p></div>` : '';
+  return `<div class="card"><h2>Diseño</h2><div class="form">
+    ${warn}
+    ${tplUI}
+    ${cover}
+    <div class="field"><label for="d-combo">Tipografía</label><select id="d-combo">${Object.entries(COMBOS).map(([k,c]) => `<option value="${k}" ${b.combo===k?'selected':''}>${c.n}: ${c.t} + ${c.x}</option>`).join('')}<option value="custom" ${custom?'selected':''}>Personalizada</option></select><span class="help">Se aplica a todas las páginas de este brochure.</span></div>
+    ${custom ? `<div class="field"><label for="d-ft">Tipografía de títulos</label><select id="d-ft">${TF.map(o => `<option ${o.n===b.ft?'selected':''}>${o.n}</option>`).join('')}</select></div><div class="field"><label for="d-fx">Tipografía de textos</label><select id="d-fx">${XF.map(o => `<option ${o.n===b.fx?'selected':''}>${o.n}</option>`).join('')}</select></div>` : ''}
+    <div class="field"><label for="d-corte">Fecha de corte del stock</label><input type="text" id="d-corte" value="${esc(corte(b))}"><span class="help">Aparece en la introducción, después de "Stock al".</span></div>
+    <fieldset class="field"><legend>Elementos de revista</legend>
+      <label class="chk"><input type="checkbox" id="d-kicker" ${b.kicker?'checked':''}> Antetítulo con la marca y el tipo</label>
+      <label class="chk"><input type="checkbox" id="d-credito" ${b.credito?'checked':''}> Crédito del diseñador</label>
+      <label class="chk"><input type="checkbox" id="d-cita" ${b.cita?'checked':''}> Página de cita antes de la contraportada</label>
+    </fieldset>
+    ${b.cita ? `<div class="field"><label for="d-citatxt">Cita</label><textarea id="d-citatxt" style="min-height:76px">${esc(b.citaTxt)}</textarea></div><div class="field"><label for="d-citaaut">Autor de la cita</label><input type="text" id="d-citaaut" value="${esc(b.citaAutor)}"></div>` : ''}
+    <p class="help">${n === 0 ? 'Ningún modelo destacado.' : n === 1 ? '1 modelo destacado.' : n + ' modelos destacados.'} Los destacados se marcan en el paso "Elegir modelos".</p>
+  </div></div>`;
+}
+
+function vPreview(){
+  const b = B(), p = pages(b), url = `lanuit.net.co/brochures/${slug(b)}`;
+  const stepI = {borrador:1,revision:2,aprobado:2,publicado:3}[b.estado];
+  let panel = '';
+  if (b.estado === 'borrador') panel = `${b.nota ? `<div class="confirm"><p><strong>César pidió cambios</strong></p><p>${esc(b.nota)}</p></div>` : ''}<p>Este brochure es un borrador. Solo tú puedes verlo.</p><p class="help">Al enviarlo, César Ortiz recibe un correo con el link para aprobarlo.</p><div class="row"><button class="btn primary" data-act="send" id="send">Enviar a revisión de César</button><button class="btn" data-act="to-builder" id="edit-m">Cambiar modelos</button></div>`;
+  if (b.estado === 'revision') panel = `<p>En revisión. César todavía no lo aprueba.</p><p class="help">César Ortiz recibe un correo con el link para aprobar o pedir cambios. Mientras está en revisión no se puede editar.</p><div class="row"><button class="btn sim" data-act="cesar" id="cesar">Ver lo que recibe César</button><button class="btn" data-act="back-draft" id="back-d">Volver a borrador</button></div><p class="help">En el prototipo el correo no se envía.</p>`;
+  if (b.estado === 'aprobado') panel = S.confirm
+    ? `<div class="confirm"><p><strong>¿Publicar este brochure?</strong></p><p>El link <strong>${esc(url)}</strong> mostrará esta versión a quien lo abra.${b.tipo==='mensual' ? ' Reemplaza la versión publicada antes en ese link.' : ''}</p><div class="row"><button class="btn primary" data-act="publish" id="pub-yes">Publicar</button><button class="btn" data-act="pub-cancel" id="pub-no">Cancelar</button></div></div>`
+    : `<p>Aprobado por César. Todavía no está publicado.</p><div class="row"><button class="btn primary" data-act="pub-ask" id="pub-ask">Publicar brochure</button></div>`;
+  if (b.estado === 'publicado') panel = `<p>Publicado. El link muestra esta versión.</p><div class="field"><label for="url">Link para compartir</label><div class="linkbox"><input type="text" id="url" readonly value="${esc(url)}"><button class="btn" data-act="copy" id="copy">Copiar link</button></div><span class="help">Dirección de ejemplo. En el prototipo el link no existe.</span></div><div class="row"><button class="btn" data-act="pdf" id="pdf">Descargar PDF</button>${b.tipo==='mensual' ? `<button class="btn" data-act="dup" data-id="${b.id}" id="dup-p">Duplicar para ${esc(nextMes(b.mes).split(' ')[0].toLowerCase())}</button>` : ''}</div>`;
+  const view = `<div id="pv-view">${pvHTML(b)}</div>`;
+  return `<button class="back" data-act="nav" data-v="brochures" id="back-b">← Brochures</button>
+  <div class="head"><h1>${esc(bTitle(b))}</h1>${bChip(b)}</div>${steps(stepI)}
+  <div class="two"><div><div class="filter" role="group" aria-label="Cómo ver el brochure"><button data-act="mode" data-m="paginas" id="mode-p" aria-pressed="${S.mode==='paginas'}">Páginas del PDF</button><button data-act="mode" data-m="celular" id="mode-c" aria-pressed="${S.mode==='celular'}">Link en celular</button></div>${view}</div>
+  <div class="lead side">${b.estado === 'borrador' ? designCard(b) : ''}<div class="card"><h2>Estado</h2><div class="form">${panel}</div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><p class="small muted">${b.modelos.length} modelos · ${p.length} páginas · Stock al ${esc(corte(b))}</p></div></div></div>`;
+}
+
+function vCesar(){
+  const b = B(), p = pages(b), c = S.cesar;
+  const mail = `<div class="card mail"><p class="small muted">Correo de muestra</p><p><strong>Para:</strong> César Ortiz</p><p><strong>Asunto:</strong> Brochure ${esc(bTitle(b))} listo para tu aprobación</p><hr><p>Hola, César:</p><p>Sofía envió el brochure <strong>${esc(bTitle(b))}</strong> para tu aprobación. Tiene ${b.modelos.length} modelos y ${p.length} páginas.</p><p>Revísalo y apruébalo, o pide cambios. No se publica hasta que lo apruebes.</p><div class="row"><button class="btn primary" data-act="cesar-open" id="c-open">Revisar brochure</button></div></div>`;
+  const act = c.ask
+    ? `<div class="field"><label for="c-nota">¿Qué hay que cambiar?</label><textarea id="c-nota">${esc(c.nota)}</textarea>${S.errors.nota ? `<span class="err">${S.errors.nota}</span>` : ''}<span class="help">Sofía recibe tu comentario y el brochure vuelve a borrador.</span></div><div class="row"><button class="btn primary" data-act="changes-send" id="c-send">Enviar comentario a Sofía</button><button class="btn" data-act="changes-cancel" id="c-cancel">Cancelar</button></div>`
+    : `<p>Al aprobarlo, Sofía puede publicarlo. El link y el PDF mostrarán esta versión.</p><div class="row"><button class="btn primary" data-act="approve" id="c-ok">Aprobar brochure</button><button class="btn" data-act="changes-ask" id="c-ask">Pedir cambios</button></div>`;
+  const page = `<div class="two"><div class="pages">${p.map((x,i) => `<figure><div class="pgbtn" role="button" tabindex="0" data-act="zoom" data-i="${i}" aria-label="Ver la página ${i+1} en grande">${x.html}</div><figcaption>${i+1}. ${esc(x.label)}</figcaption></figure>`).join('')}</div><div class="card sticky lead"><h2>¿Apruebas este brochure?</h2><div class="form">${act}</div></div></div>`;
+  return `<button class="back" data-act="cesar-back" id="c-back">← Volver a la vista de Sofía</button>
+  <div class="head"><h1>${c.open ? esc(bTitle(b)) : 'Lo que recibe César'}</h1><span class="chip info">Vista de César (simulada)</span></div>${c.open ? page : mail}`;
+}
+
+function vFichas(){
+  const pool = fichas.filter(f => S.cat === 'Todas' || f.categoria === S.cat);
+  const cards = pool.map(f => `<button class="card f-card" data-act="edit-ficha" data-id="${f.id}" id="f-${f.id}">${pgModel(f,'',false)}<span><span class="n">${esc(f.nombre)}</span><br><span class="muted small">${esc(f.marca)} · ${esc(f.categoria)}</span></span>${fChips(f)}</button>`).join('');
+  return `<div class="head"><h1>Fichas</h1><button class="btn primary" data-act="new-ficha" id="new-f">Crear ficha</button></div>
+  <p class="help" style="margin:-8px 0 14px">Una ficha guarda el texto y las imágenes de un modelo. La creas una vez y la usas en todos los brochures.</p>
+  <div class="filter">${['Todas',...CATS].map(c => `<button data-act="cat" data-c="${c}" id="cat-${c}" aria-pressed="${S.cat===c}">${c}</button>`).join('')}</div>
+  ${cards ? `<div class="f-grid">${cards}</div>` : `<div class="card empty"><p>Todavía no hay fichas de ${esc(S.cat)}.</p></div>`}`;
+}
+
+function wcHelp(d){ const n = words(d.texto); return n > MAX_WORDS ? `<span class="help warn" id="wc">${n} palabras. Con más de ${MAX_WORDS}, el texto puede no caber en la página.</span>` : `<span class="help" id="wc">${n} de ${MAX_WORDS} palabras.</span>` }
+function imgFields(d){
+  const fotoChip = d.foto ? `<span class="chip ok">${d.orient === 'h' ? 'Foto horizontal' : 'Foto vertical'}</span>` : '<span class="chip warn">Sin cargar</span>';
+  const fotoHelp = !d.foto ? 'El diseño de la página se elige solo según la forma de la foto.' : (d.orient === 'h' ? 'La foto es horizontal, así que va arriba del texto.' : 'La foto es vertical, así que va a la derecha del texto.');
+  return `<div class="field"><span class="lbl">Foto de ambiente</span><div class="row">${fotoChip}<button class="btn" data-act="pick-file" data-k="foto" id="pf-foto">Subir foto</button><button class="btn sim" data-act="sample" data-k="foto" data-o="v" id="sm-foto-v">Usar muestra vertical</button><button class="btn sim" data-act="sample" data-k="foto" data-o="h" id="sm-foto-h">Usar muestra horizontal</button></div><span class="help">${fotoHelp}</span>${d.foto ? encBox('e', d.enc || ENC0, 'El encuadre se usa en todas las páginas donde aparece esta foto.') : ''}${fotoGuide(d)}<input type="file" accept="image/*" id="file-foto" data-k="foto" hidden></div>
+    <div class="field"><span class="lbl">Dibujo de dimensiones (opcional)</span><div class="row">${d.dibujo ? '<span class="chip ok">Cargado</span>' : '<span class="chip">Sin dibujo</span>'}<button class="btn" data-act="pick-file" data-k="dibujo" id="pf-dibujo">Subir dibujo</button><button class="btn sim" data-act="sample" data-k="dibujo" id="sm-dibujo">Usar muestra</button>${d.dibujo ? '<button class="btn" data-act="remove-img" data-k="dibujo" id="rm-dibujo">Quitar</button>' : ''}</div><input type="file" accept="image/*" id="file-dibujo" data-k="dibujo" hidden></div>
+    <div class="field"><span class="lbl">Foto de producto sin fondo (opcional)</span><div class="row">${d.producto ? '<span class="chip ok">Cargada</span>' : '<span class="chip">Sin foto</span>'}<button class="btn" data-act="pick-file" data-k="producto" id="pf-producto">Subir foto</button><button class="btn sim" data-act="sample" data-k="producto" id="sm-producto">Usar muestra</button>${d.producto ? '<button class="btn" data-act="remove-img" data-k="producto" id="rm-producto">Quitar</button>' : ''}</div><span class="help">Si la cargas, aparece junto al dibujo de dimensiones.</span><input type="file" accept="image/*" id="file-producto" data-k="producto" hidden></div>
+    <p class="help">Las imágenes que subas se quedan solo en este prototipo y se pierden al recargar.</p>`;
+}
+function vFicha(){
+  const d = S.draft, c = check(d);
+  return `<button class="back" data-act="cancel-ficha" id="back-f">← ${S.ret === 'builder' ? 'Volver al brochure' : 'Fichas'}</button>
+  <div class="head"><h1>${d.id ? esc(d.nombre || 'Ficha') : 'Crear ficha'}</h1></div>
+  <div class="two"><div class="card"><div class="form" id="ficha-form">
+    <div class="field"><label for="f-nombre">Nombre del modelo</label><input type="text" id="f-nombre" value="${esc(d.nombre)}">${S.errors.nombre ? `<span class="err">${S.errors.nombre}</span>` : ''}</div>
+    <div class="field"><label for="f-var">Variante (opcional)</label><input type="text" id="f-var" value="${esc(d.variante)}"><span class="help">Aparece junto al nombre. Por ejemplo: Modular, Glass o Mini.</span></div>
+    <div class="field"><label for="f-marca">Marca</label><select id="f-marca">${BRANDS.map(x => `<option ${x===d.marca?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="field"><label for="f-dis">Diseñador (opcional)</label><input type="text" id="f-dis" value="${esc(d.disenador)}"></div>
+    <div class="field"><label for="f-cat">Tipo de luminaria</label><select id="f-cat">${CATS.map(x => `<option ${x===d.categoria?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="field"><label for="f-texto">Texto de la página</label><textarea id="f-texto">${esc(d.texto)}</textarea>${wcHelp(d)}<span id="twin">${c.twin ? `<span class="help warn">Este texto es igual al de ${esc(c.twin.nombre)}.</span>` : ''}</span></div>
+    ${imgFields(d)}
+    <div class="field"><label for="f-cod">Códigos de referencia (opcional)</label><input type="text" id="f-cod" value="${esc(d.codigos)}"><span class="help">Los códigos del inventario que pertenecen a este modelo. Servirán para conectar el inventario más adelante.</span></div>
+    <div class="row"><button class="btn primary" data-act="save-ficha" id="save-f">Guardar ficha</button><button class="btn" data-act="cancel-ficha" id="cancel-f">Cancelar</button></div>
+  </div></div>
+  <div class="sticky"><h2>Así se ve la página</h2><div id="ficha-prev" class="pgbtn" role="button" tabindex="0" data-act="zoom-ficha" aria-label="Ver la página en grande">${pgModel(d,4,false,simCfg())}</div><div class="row" style="margin-top:10px"><button class="btn" data-act="zoom-ficha" id="zoom-f">Ver en grande</button></div><div class="card" style="margin-top:12px"><div class="form"><div class="field"><label for="sim-tpl">Probar una plantilla</label><select id="sim-tpl">${Object.entries(TPL).map(([t,o]) => `<option value="${t}" ${S.sim.tpl===t?'selected':''}>${o.n}</option>`).join('')}</select></div><div class="field"><label for="sim-combo">Probar una tipografía</label><select id="sim-combo">${Object.entries(COMBOS).map(([k,c]) => `<option value="${k}" ${S.sim.combo===k?'selected':''}>${c.n}: ${c.t} + ${c.x}</option>`).join('')}</select><span class="help">Es solo una simulación para ver esta ficha. La plantilla y la tipografía reales se eligen en cada brochure.</span></div><label class="chk"><input type="checkbox" id="sim-extras" ${S.sim.extras?'checked':''}> Mostrar antetítulo y crédito del diseñador</label></div></div><p class="help" style="margin-top:8px">La página se arma sola con el diseño de La Nuit. El número cambia según el brochure.</p></div></div>`;
+}
+
+/* ---------- Motor ---------- */
+function cfgPrev(){
+  const sample = brochures.find(x => x.estado !== 'publicado') || brochures[brochures.length - 1];
+  const p = pages({...sample, cfg:null}, S.cfgDraft);
+  return `<div class="pages" style="grid-template-columns:1fr 1fr">${[p[0], p[1], p[p.length - 1]].map(x => `<figure>${x.html}<figcaption>${esc(x.label)}</figcaption></figure>`).join('')}</div>`;
+}
+function vAjustes(){
+  if (!S.cfgDraft) S.cfgDraft = {...CFG};
+  const d = S.cfgDraft;
+  const fld = (id, label, key, help) => `<div class="field"><label for="${id}">${label}</label><input type="text" id="${id}" data-cfg="${key}" value="${esc(d[key])}">${help ? `<span class="help">${help}</span>` : ''}</div>`;
+  const rows = BRANDS.map((n,i) => {
+    const u = fichas.filter(x => x.marca === n).length;
+    return `<div class="br-row"><div class="br-logo">${LOGOS[n] ? `<img src="${LOGOS[n]}" alt="">` : '<span class="muted small">Sin logo</span>'}</div><div><div class="n">${esc(n)}</div><div class="muted small">${u === 0 ? 'Sin fichas' : u === 1 ? '1 ficha' : u + ' fichas'}</div></div><div class="row"><button class="btn" data-act="logo-file" data-i="${i}" id="lg-${i}">${LOGOS[n] ? 'Cambiar logo' : 'Subir logo'}</button>${LOGOS[n] ? `<button class="btn" data-act="logo-rm" data-i="${i}" id="lgr-${i}">Quitar logo</button>` : ''}${u === 0 ? `<button class="btn" data-act="brand-rm" data-i="${i}" id="brm-${i}">Borrar marca</button>` : ''}</div><input type="file" accept="image/*" id="file-logo-${i}" data-k="logo" data-i="${i}" hidden></div>`;
+  }).join('');
+  return `<div class="head"><h1>Ajustes</h1></div>
+  <div class="two"><div class="side">
+    <div class="card"><h2>Datos de La Nuit</h2><p class="help" style="margin-bottom:12px">Aparecen en la portada, la introducción y la contraportada de los brochures.</p><div class="form">
+      ${fld('g-it','Título de la introducción','introTitulo')}
+      <div class="field"><label for="g-ix">Texto de la introducción</label><textarea id="g-ix" data-cfg="introTexto" style="min-height:90px">${esc(d.introTexto)}</textarea></div>
+      ${fld('g-lema','Lema de la portada','lema')}
+      ${fld('g-web','Sitio web','web')}
+      ${fld('g-wa','WhatsApp','whatsapp')}
+      ${fld('g-ig','Instagram','instagram')}
+      ${fld('g-nota','Nota de disponibilidad','nota','Va junto a la fecha de corte del stock.')}
+      <div class="field"><span class="lbl">Logo de La Nuit</span><div class="row">${d.logoUrl ? '<span class="chip ok">Cargado</span>' : '<span class="chip">Sin logo</span>'}<button class="btn" data-act="wm-file" id="wm-up">${d.logoUrl ? 'Cambiar logo' : 'Subir logo'}</button>${d.logoUrl ? '<button class="btn" data-act="wm-rm" id="wm-rm">Quitar logo</button>' : ''}</div><span class="help">Sin logo, el nombre va escrito. Usa una versión clara con fondo transparente, porque va sobre la foto de portada.</span><input type="file" accept="image/*" id="file-wm" data-k="wm" hidden></div>
+      <div class="row"><button class="btn primary" data-act="cfg-save" id="cfg-save">Guardar cambios</button></div>
+      <p class="help">Los cambios se aplican a los borradores y a los brochures nuevos. Los brochures publicados no cambian.</p>
+    </div></div>
+    <div class="card"><h2>Marcas</h2><p class="help" style="margin-bottom:8px">El logo aparece bajo la foto de cada modelo y en la introducción. Si una marca no tiene logo, va su nombre escrito.</p>${rows}
+      <div class="field" style="margin-top:14px"><label for="br-new">Nombre de la marca nueva</label><div class="linkbox"><input type="text" id="br-new" value="${esc(S.brandNew || '')}"><button class="btn" data-act="brand-add" id="br-add">Agregar marca</button></div>${S.brandErr ? `<span class="err">${S.brandErr}</span>` : ''}</div>
+      <p class="help" style="margin-top:8px">Los logos se aplican a todos los brochures. Una marca con fichas no se puede borrar.</p></div>
+  </div>
+  <div class="sticky"><h2>Así se ven</h2><div id="cfg-prev">${cfgPrev()}</div></div></div>`;
+}
+const VIEWS = {brochures:vBrochures,builder:vBuilder,preview:vPreview,cesar:vCesar,fichas:vFichas,ficha:vFicha,ajustes:vAjustes};
+function render(){
+  const ae = document.activeElement, id = ae && ae.id;
+  let ss = null, se = null;
+  try { if (ae && /^(text|textarea)$/.test(ae.type)){ ss = ae.selectionStart; se = ae.selectionEnd } } catch (err) {}
+  document.getElementById('app').innerHTML = VIEWS[S.view]();
+  const sec = S.view === 'ajustes' ? 'ajustes' : (['fichas','ficha'].includes(S.view) && S.ret !== 'builder' ? 'fichas' : 'brochures');
+  ['brochures','fichas','ajustes'].forEach(v => { const n = document.getElementById('nav-'+v); sec === v ? n.setAttribute('aria-current','page') : n.removeAttribute('aria-current') });
+  if (id) { const el = document.getElementById(id); if (el){ el.focus({preventScroll:true}); if (ss !== null) try { el.setSelectionRange(ss, se) } catch (err) {} } }
+}
+let tt;
+function toast(m){ const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3600) }
+function go(v){ S.view = v; S.errors = {}; S.confirm = false; render(); window.scrollTo(0,0) }
+function openViewer(items, i){ S.viewer = {items, i, mode:'pdf'}; drawViewer(); const v = document.getElementById('viewer'); if (!v.open) v.showModal(); document.getElementById('v-close').focus() }
+function drawViewer(){
+  const v = S.viewer, it = v.items[v.i], many = v.items.length > 1, id = document.activeElement && document.activeElement.id;
+  const body = v.mode === 'pdf' ? `<div class="v-page">${it.html}</div>` : `<div class="phone"><div class="bar">Así se ve en el link, en un celular</div><div class="scr">${it.html}</div></div>`;
+  document.getElementById('viewer').innerHTML = `<div class="v-bar"><span class="v-title">${esc(it.label)}${many ? ` · página ${v.i+1} de ${v.items.length}` : ''}</span><div class="filter" role="group" aria-label="Cómo ver la página"><button data-act="v-mode" data-m="pdf" id="v-pdf" aria-pressed="${v.mode==='pdf'}">Como en el PDF</button><button data-act="v-mode" data-m="cel" id="v-cel" aria-pressed="${v.mode==='cel'}">Como en el link, en celular</button></div><div class="row">${many ? `<button class="btn" data-act="v-prev" id="v-prev" ${v.i===0?'disabled':''}>Anterior</button><button class="btn" data-act="v-next" id="v-next" ${v.i===v.items.length-1?'disabled':''}>Siguiente</button>` : ''}<button class="btn" data-act="v-close" id="v-close">Cerrar</button></div></div><div class="v-body">${body}</div>`;
+  const el = id && document.getElementById(id); if (el && !el.disabled) el.focus(); else document.getElementById('v-close').focus();
+}
+document.addEventListener('keydown', e => {
+  const v = document.getElementById('viewer');
+  if (v.open && S.viewer && S.viewer.items.length > 1){
+    if (e.key === 'ArrowLeft' && S.viewer.i > 0){ S.viewer.i--; drawViewer() }
+    if (e.key === 'ArrowRight' && S.viewer.i < S.viewer.items.length - 1){ S.viewer.i++; drawViewer() }
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"]')){ e.preventDefault(); e.target.click() }
+});
+function blank(){ return {id:null,orient:'v',variante:'',producto:false,fotoUrl:'',dibujoUrl:'',productoUrl:'',nombre:'',marca:BRANDS[0],disenador:'',categoria:(S.ret==='builder' && B() && B().tipo==='mensual') ? B().categoria : CATS[0],layout:'A',foto:false,dibujo:false,codigos:'',hue:20+Math.floor(Math.random()*200),texto:''} }
+function leaveFicha(){ const r = S.ret; S.ret = null; S.draft = null; go(r === 'builder' ? 'builder' : 'fichas') }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = +el.dataset.id, b = B();
+  if (['pick','soon','feat'].includes(a)) return; // los maneja "change"
+  if (a === 'nav'){ S.cat = 'Todas'; S.newForm = null; S.ret = null; S.cfgDraft = null; S.brandNew = ''; S.brandErr = ''; go(el.dataset.v) }
+  else if (a === 'cfg-save'){ Object.assign(CFG, S.cfgDraft); render(); toast('Datos guardados.') }
+  else if (a === 'wm-file'){ document.getElementById('file-wm').click() }
+  else if (a === 'wm-rm'){ S.cfgDraft.logoUrl = ''; render() }
+  else if (a === 'logo-file'){ document.getElementById('file-logo-' + el.dataset.i).click() }
+  else if (a === 'logo-rm'){ const n = BRANDS[+el.dataset.i]; delete LOGOS[n]; render(); toast(`Logo de ${n} quitado.`) }
+  else if (a === 'brand-rm'){ const n = BRANDS[+el.dataset.i]; BRANDS.splice(+el.dataset.i, 1); delete LOGOS[n]; render(); toast(`Marca ${n} borrada.`) }
+  else if (a === 'brand-add'){
+    const n = (S.brandNew || '').trim();
+    if (!n){ S.brandErr = 'Escribe el nombre de la marca.'; render(); document.getElementById('br-new').focus(); return }
+    if (BRANDS.some(x => x.toLowerCase() === n.toLowerCase())){ S.brandErr = 'Esa marca ya existe.'; render(); document.getElementById('br-new').focus(); return }
+    BRANDS.push(n); BRANDS.sort((x,y) => x.localeCompare(y, 'es')); S.brandNew = ''; S.brandErr = ''; render(); toast(`Marca ${n} agregada.`);
+  }
+  else if (a === 'new-toggle'){ S.newForm = S.newForm ? null : {tipo:'mensual',categoria:'Apliques',cliente:'',mes:'Diciembre 2026'}; S.errors = {}; render() }
+  else if (a === 'create'){
+    const nf = S.newForm;
+    if (nf.tipo === 'cliente' && !nf.cliente.trim()){ S.errors = {cli:'Escribe el nombre del cliente o proyecto.'}; render(); return }
+    const nb = {id:nextId++,tipo:nf.tipo,categoria:nf.categoria,cliente:nf.cliente.trim(),mes:nf.mes,estado:'borrador',modelos:[],pronto:[]};
+    brochures.push(withDefaults(nb)); S.bid = nb.id; S.newForm = null; S.cat = 'Todas'; go('builder'); toast('Borrador creado.');
+  }
+  else if (a === 'open'){ S.bid = id; S.mode = 'paginas'; go(brochures.find(x => x.id === id).estado === 'borrador' ? 'builder' : 'preview') }
+  else if (a === 'dup'){ const o = brochures.find(x => x.id === id); const nb = {...o,id:nextId++,mes:nextMes(o.mes),estado:'borrador',nota:'',modelos:[...o.modelos],pronto:[],destacados:[...o.destacados],corteTxt:'',cfg:null}; brochures.push(nb); S.bid = nb.id; go('builder'); toast(`Borrador de ${nb.mes.split(' ')[0].toLowerCase()} creado con los mismos modelos.`) }
+  else if (a === 'cat'){ S.cat = el.dataset.c; render() }
+  else if (a === 'up' || a === 'down'){ const i = b.modelos.indexOf(id), j = a === 'up' ? i-1 : i+1; [b.modelos[i], b.modelos[j]] = [b.modelos[j], b.modelos[i]]; render() }
+  else if (a === 'save-draft'){ toast('Borrador guardado.') }
+  else if (a === 'to-preview'){ S.mode = 'paginas'; go('preview') }
+  else if (a === 'to-builder'){ go('builder') }
+  else if (a === 'send'){ b.estado = 'revision'; b.nota = ''; render(); toast('Enviado a revisión de César.') }
+  else if (a === 'back-draft'){ b.estado = 'borrador'; render(); toast('El brochure volvió a borrador.') }
+  else if (a === 'cesar'){ S.cesar = {open:false,ask:false,nota:''}; go('cesar') }
+  else if (a === 'cesar-open'){ S.cesar.open = true; render(); window.scrollTo(0,0) }
+  else if (a === 'cesar-back'){ go('preview') }
+  else if (a === 'changes-ask'){ S.cesar.ask = true; render(); document.getElementById('c-nota').focus() }
+  else if (a === 'changes-cancel'){ S.cesar.ask = false; S.errors = {}; render() }
+  else if (a === 'changes-send'){
+    if (!S.cesar.nota.trim()){ S.errors = {nota:'Escribe qué hay que cambiar.'}; render(); document.getElementById('c-nota').focus(); return }
+    b.estado = 'borrador'; b.nota = S.cesar.nota.trim(); go('preview'); toast('Cambios pedidos. El brochure volvió a borrador.');
+  }
+  else if (a === 'approve'){ b.estado = 'aprobado'; b.nota = ''; go('preview'); toast('Brochure aprobado. Sofía ya puede publicarlo.') }
+  else if (a === 'pub-ask'){ S.confirm = true; render() }
+  else if (a === 'pub-cancel'){ S.confirm = false; render() }
+  else if (a === 'publish'){ b.estado = 'publicado'; b.cfg = {...CFG}; S.confirm = false; render(); toast('Brochure publicado.') }
+  else if (a === 'copy'){ const u = document.getElementById('url'); u.select(); (navigator.clipboard ? navigator.clipboard.writeText(u.value) : Promise.reject()).then(() => toast('Link copiado.')).catch(() => toast('Selecciona el link y cópialo.')) }
+  else if (a === 'pdf'){ toast('En el prototipo no se genera el PDF.') }
+  else if (a === 'mode'){ S.mode = el.dataset.m; render() }
+  else if (a === 'new-ficha'){ S.ret = el.dataset.ret || null; S.draft = blank(); go('ficha') }
+  else if (a === 'edit-ficha'){ S.ret = el.dataset.ret || null; S.draft = {...F(id)}; go('ficha') }
+  else if (a === 'cancel-ficha'){ leaveFicha() }
+  else if (a === 'tpl'){ b.tpl = el.dataset.t; const cb = TPL[b.tpl].combo; b.combo = cb; b.ft = COMBOS[cb].t; b.fx = COMBOS[cb].x; render(); toast(`Plantilla ${TPL[b.tpl].n} aplicada, con su tipografía sugerida.`) }
+  else if (a === 'acc'){ b.acento = el.dataset.c; render() }
+  else if (a === 'e-reset'){ S.draft.enc = {...ENC0}; render() }
+  else if (a === 's-reset'){ if (b[S.slot]) delete b[S.slot].enc; render() }
+  else if (a === 'slot'){ S.slot = el.dataset.s; render() }
+  else if (a === 'cover'){ b[S.slot] = {tipo:'modelo', id}; render() }
+  else if (a === 'cover-file'){ document.getElementById('file-cover').click() }
+  else if (a === 'pick-file'){ document.getElementById('file-' + el.dataset.k).click() }
+  else if (a === 'sample'){ const k = el.dataset.k, d = S.draft; d[k] = true; d[k + 'Url'] = ''; if (k === 'foto'){ d.orient = el.dataset.o; d.enc = {...ENC0}; d.fotoW = 0; d.fotoH = 0 } render(); toast('Imagen de muestra agregada.') }
+  else if (a === 'remove-img'){ const k = el.dataset.k; S.draft[k] = false; S.draft[k + 'Url'] = ''; render() }
+  else if (a === 'zoom'){ openViewer(pages(b), +el.dataset.i) }
+  else if (a === 'zoom-ficha'){ openViewer([{label: S.draft.nombre || 'Ficha nueva', html: pgModel(S.draft, 4, false, simCfg())}], 0) }
+  else if (a === 'v-mode'){ S.viewer.mode = el.dataset.m; drawViewer() }
+  else if (a === 'v-prev'){ S.viewer.i--; drawViewer() }
+  else if (a === 'v-next'){ S.viewer.i++; drawViewer() }
+  else if (a === 'v-close'){ document.getElementById('viewer').close() }
+  else if (a === 'save-ficha'){
+    const d = S.draft;
+    if (!d.nombre.trim()){ S.errors = {nombre:'Escribe el nombre del modelo.'}; render(); document.getElementById('f-nombre').focus(); return }
+    d.nombre = d.nombre.trim();
+    if (d.id) Object.assign(F(d.id), d); else { d.id = nextId++; fichas.push({...d}) }
+    const c = check(F(d.id));
+    leaveFicha();
+    toast(c.ok ? 'Ficha guardada.' : `Ficha guardada. ${faltaTxt(c)} para usarla en un brochure.`);
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target, a = el.dataset && el.dataset.act, b = B();
+  if (el.type === 'file'){
+    if (el.dataset.k === 'logo'){ const f0 = el.files && el.files[0]; if (f0){ const n = BRANDS[+el.dataset.i]; LOGOS[n] = URL.createObjectURL(f0); render(); toast(`Logo de ${n} cargado.`) } return }
+    if (el.dataset.k === 'wm'){ const f0 = el.files && el.files[0]; if (f0){ S.cfgDraft.logoUrl = URL.createObjectURL(f0); render(); toast('Logo cargado. Guarda los cambios para aplicarlo.') } return }
+    if (el.dataset.k === 'cover'){ const f0 = el.files && el.files[0]; if (f0){ const u = URL.createObjectURL(f0), k = S.slot, im = new Image(); im.onload = () => { b[k] = {tipo:'archivo', url:u, w:im.naturalWidth, h:im.naturalHeight}; render(); toast(`Foto de ${SLOTS[k].n.toLowerCase()} cargada.`) }; im.onerror = () => toast('No pudimos abrir esa imagen. Prueba con un archivo JPG o PNG.'); im.src = u } return }
+    const file = el.files && el.files[0], k = el.dataset.k, d = S.draft;
+    if (!file || !d) return;
+    const url = URL.createObjectURL(file);
+    if (k !== 'foto'){ d[k] = true; d[k + 'Url'] = url; render(); toast('Imagen cargada.'); return }
+    const im = new Image();
+    im.onload = () => {
+      d.foto = true; d.fotoUrl = url; d.enc = {...ENC0}; d.fotoW = im.naturalWidth; d.fotoH = im.naturalHeight; d.orient = im.naturalWidth > im.naturalHeight ? 'h' : 'v';
+      const small = fotoUses(d.orient).some(u => !fit(d.fotoW, d.fotoH, u.box, 1).ok);
+      render();
+      toast(small ? 'Foto cargada. Es pequeña para algunas plantillas: revisa el aviso bajo la foto.' : d.orient === 'h' ? 'Foto horizontal cargada. Va arriba del texto.' : 'Foto vertical cargada. Va a la derecha del texto.');
+    };
+    im.onerror = () => toast('No pudimos abrir esa imagen. Prueba con un archivo JPG o PNG.');
+    im.src = url;
+    return;
+  }
+  if (el.id === 'sim-tpl'){ S.sim.tpl = el.value; render(); return }
+  if (el.id === 'sim-combo'){ S.sim.combo = el.value; render(); return }
+  if (el.id === 'sim-extras'){ S.sim.extras = el.checked; render(); return }
+  if (el.id === 'd-combo'){ b.combo = el.value; if (COMBOS[b.combo]){ b.ft = COMBOS[b.combo].t; b.fx = COMBOS[b.combo].x } render(); return }
+  if (el.id === 'd-ft'){ b.ft = el.value; render(); return }
+  if (el.id === 'd-fx'){ b.fx = el.value; render(); return }
+  if (['d-kicker','d-credito','d-cita'].includes(el.id)){ b[el.id.slice(2)] = el.checked; render(); return }
+  if (a === 'feat'){ const id = +el.dataset.id; b.destacados = el.checked ? [...b.destacados, id] : b.destacados.filter(x => x !== id); render(); return }
+  if (a === 'pick'){ const id = +el.dataset.id; if (el.checked) b.modelos.push(id); else { b.modelos = b.modelos.filter(x => x !== id); b.pronto = b.pronto.filter(x => x !== id); b.destacados = b.destacados.filter(x => x !== id) } render() }
+  else if (a === 'soon'){ const id = +el.dataset.id; b.pronto = el.checked ? [...b.pronto, id] : b.pronto.filter(x => x !== id); render() }
+  else if (el.name === 'n-tipo'){ S.newForm.tipo = el.value; S.errors = {}; render() }
+  else if (el.id === 'n-cat'){ S.newForm.categoria = el.value }
+  else if (el.id === 'n-mes'){ S.newForm.mes = el.value }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'n-cli'){ S.newForm.cliente = el.value; return }
+  if (el.id === 'c-nota'){ S.cesar.nota = el.value; return }
+  if (el.dataset.cfg){ S.cfgDraft[el.dataset.cfg] = el.value; document.getElementById('cfg-prev').innerHTML = cfgPrev(); return }
+  if (el.id === 'br-new'){ S.brandNew = el.value; return }
+  if (el.id === 'd-corte'){ B().corteTxt = el.value; refreshPages(); return }
+  if (/^s-[xyz]$/.test(el.id)){ const b = B(), k = S.slot, cur = b[k], m = slotModel(b, k), enc = readEnc('s'); b[k] = cur ? {...cur, enc} : (m ? {tipo:'modelo', id:m.id, enc} : null); refreshPages(); const sg = document.getElementById('slot-guide'); if (sg) sg.outerHTML = slotGuide(b, k); return }
+  if (el.id === 'd-citatxt'){ B().citaTxt = el.value; render(); return }
+  if (el.id === 'd-citaaut'){ B().citaAutor = el.value; render(); return }
+  if (!S.draft || !el.closest('#ficha-form')) return;
+  const d = S.draft;
+  d.nombre = document.getElementById('f-nombre').value;
+  d.marca = document.getElementById('f-marca').value;
+  d.disenador = document.getElementById('f-dis').value;
+  d.categoria = document.getElementById('f-cat').value;
+  d.texto = document.getElementById('f-texto').value;
+  d.codigos = document.getElementById('f-cod').value;
+  if (document.getElementById('e-x')) d.enc = readEnc('e');
+  const fg = document.getElementById('foto-guide'); if (fg) fg.outerHTML = fotoGuide(d);
+  d.variante = document.getElementById('f-var').value;
+  document.getElementById('ficha-prev').innerHTML = pgModel(d, 4, false, simCfg());
+  document.getElementById('wc').outerHTML = wcHelp(d);
+  const c = check(d);
+  document.getElementById('twin').innerHTML = c.twin ? `<span class="help warn">Este texto es igual al de ${esc(c.twin.nombre)}.</span>` : '';
+});
+render();
+</script>
+</body>
+</html>
