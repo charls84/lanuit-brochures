@@ -28,16 +28,17 @@
 .pg h3 { font-size: calc(5.4cqw * var(--s-title, 1)); margin-bottom: 2.8cqw; }
 .pg h4 { font-size: calc(4.5cqw * var(--s-title, 1)); margin-bottom: 3cqw; }
 .pg p { font-size: 2.25cqw; line-height: 1.5; margin: 0; }
-.pg em { font-style: italic; color: #8a837a; }
-.pg .kick { font: 500 1.55cqw var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: #8a837a; margin-bottom: 1.6cqw; }
+.pg em { font-style: italic; color: #6b645c; }
+.pg .kick { font: 500 1.55cqw var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: #6b645c; margin-bottom: 1.6cqw; }
 .pg .cred { font: 1.75cqw var(--ui); color: #6b645c; margin: -1.4cqw 0 2.6cqw; }
-.pg h3 .var { font: 400 2.2cqw var(--ui); color: #8a837a; letter-spacing: 0; margin-left: 1.6cqw; }
+.pg h3 .var { font: 400 2.2cqw var(--ui); color: #6b645c; letter-spacing: 0; margin-left: 1.6cqw; }
 .pg .soon { display: inline-block; font: 500 1.5cqw var(--ui); letter-spacing: 0.06em; border: 1px solid currentColor; border-radius: 99px; padding: 0.3cqw 1.4cqw; vertical-align: middle; margin-left: 1.5cqw; color: #6b645c; }
 .pg .band { position: absolute; left: 0; right: 0; top: 86%; height: 4.2%; background: var(--band); }
 .pg .foot { position: absolute; left: 0; right: 0; top: 93.3%; text-align: center; font: 500 1.7cqw var(--ui); letter-spacing: 0.28em; color: var(--acc, var(--gold)); }
-.pg .num { position: absolute; right: 9%; top: 93.3%; font: 1.7cqw var(--ui); color: #8a837a; }
+.pg .num { position: absolute; right: 9%; top: 93.3%; font: 1.7cqw var(--ui); color: #6b645c; }
 .pg .brand { font: 600 1.9cqw var(--ui); margin-top: 1.4cqw; }
-.pg .brand img { height: 3.2cqw; width: auto; display: block; mix-blend-mode: multiply; }
+/* Logos de marca: todos ocupan un ancho parecido, sin importar su forma (antes los de dos renglones salían diminutos). */
+.pg .brand img { width: auto; height: auto; max-width: 15cqw; max-height: 4.6cqw; display: block; mix-blend-mode: multiply; }
 
 /* Foto con encuadre: se recorta para llenar su recuadro. */
 .pg .ph { position: relative; width: 100%; background: #d9d5ce; overflow: hidden; }
@@ -48,7 +49,11 @@
 .pg .extra { display: flex; align-items: center; gap: 3cqw; }
 .pg .dw { flex: 1; min-width: 0; max-width: 78%; color: #6b645c; }
 .pg .dw img, .pg .prod img { display: block; width: 100%; height: auto; }
-.pg .prod { width: 36%; flex: none; text-align: center; }
+.pg .prod { width: 44%; flex: none; text-align: center; }
+/* Si solo hay una de las dos imágenes, aprovecha el espacio. */
+.pg .extra > .prod:only-child { width: 62%; }
+.pg .extra > .dw:only-child { max-width: 92%; }
+.pg .dw img, .pg .prod img { max-height: 26cqw; object-fit: contain; }
 
 /* Modelo con foto vertical: foto a la derecha. */
 .la .m-txt { position: absolute; left: 11%; top: 21%; width: 38%; }
@@ -80,7 +85,7 @@
 .intro .i-ph .ph { aspect-ratio: 33 / 52; }
 .intro .note { position: absolute; left: 11%; top: 70%; width: 37%; font: 1.6cqw/1.5 var(--ui); color: #6b645c; }
 .intro .brands { position: absolute; left: 0; right: 0; top: 79%; background: var(--band); padding: 2.6cqw 8%; display: flex; flex-wrap: wrap; gap: 1.6cqw 4.5cqw; justify-content: center; align-items: center; font: 600 2cqw var(--ui); letter-spacing: 0.04em; }
-.intro .brands img { height: 3.4cqw; width: auto; display: block; mix-blend-mode: multiply; }
+.intro .brands img { width: auto; height: auto; max-width: 13cqw; max-height: 4cqw; display: block; mix-blend-mode: multiply; }
 
 /* Índice. */
 .index .x-txt { position: absolute; left: 11%; top: 13%; width: 36%; }
@@ -118,6 +123,8 @@
 [data-template="revista"] .lb .brand { position: absolute; right: 4%; bottom: 5%; margin: 0; color: #fff; }
 [data-template="revista"] .lb .m-txt { left: 9%; width: 82%; top: 54%; }
 [data-template="revista"] .lb .num, [data-template="revista"] .feat .num { color: rgba(255, 255, 255, 0.9); }
+/* Sombra suave bajo la foto: el logo blanco se lee aunque la foto sea clara. */
+[data-template="revista"] .la .m-ph .ph::after, [data-template="revista"] .lb .m-ph .ph::after { content: ""; position: absolute; inset: auto 0 0 0; height: 24%; background: linear-gradient(transparent, rgba(20, 16, 12, 0.5)); }
 [data-template="revista"] .la .brand img, [data-template="revista"] .lb .brand img { filter: brightness(0) invert(1); mix-blend-mode: normal; }
 [data-template="revista"] .cover .ph { inset: 0 0 auto 0; height: 63%; }
 [data-template="revista"] .cover .ph::after { display: none; }
@@ -133,10 +140,11 @@
 [data-template="nocturna"] .pg p { font-size: 2.4cqw; }
 [data-template="nocturna"] .pg em { color: #b7afa3; }
 [data-template="nocturna"] .pg .band { background: none; height: 0; border-top: 1px solid var(--acc, var(--gold)); }
-[data-template="nocturna"] .pg .kick, [data-template="nocturna"] .pg .cred, [data-template="nocturna"] .pg .dw, [data-template="nocturna"] .pg .note, [data-template="nocturna"] .pg cite { color: #b7afa3; }
-[data-template="nocturna"] .pg .num, [data-template="nocturna"] .pg h3 .var { color: #8f877b; }
+[data-template="nocturna"] .pg .kick, [data-template="nocturna"] .pg .cred, [data-template="nocturna"] .pg .note, [data-template="nocturna"] .pg cite { color: #b7afa3; }
+[data-template="nocturna"] .pg .num, [data-template="nocturna"] .pg h3 .var { color: #a39b8f; }
 [data-template="nocturna"] .pg .soon { color: #cfc7ba; }
-[data-template="nocturna"] .pg .dw img { filter: invert(1); mix-blend-mode: screen; }
+/* Dibujo y foto de producto van sobre una tarjeta clara: sobre fondo oscuro los dibujos y las lámparas negras no se veían. */
+[data-template="nocturna"] .pg .extra, [data-template="color"][data-dark] .pg .m-txt .extra { background: #f7f5f2; padding: 2.4cqw; border-radius: 0.8cqw; }
 [data-template="nocturna"] .pg .brand img, [data-template="nocturna"] .intro .brands img { filter: invert(1); mix-blend-mode: screen; }
 [data-template="nocturna"] .intro .brands { background: #2a2622; }
 [data-template="nocturna"] .pg .ph.none { background: repeating-linear-gradient(45deg, #2a2622 0 8px, #24201c 8px 16px); outline-color: #5a5249; }
@@ -149,9 +157,8 @@
 [data-template="color"] .la .foot { left: 50%; }
 [data-template="color"] .lb::before { content: ""; position: absolute; left: 0; right: 0; top: 43%; height: 44%; background: var(--acc); }
 [data-template="color"] .lb .m-txt { color: var(--on-acc); }
-[data-template="color"] .pg .m-txt .kick, [data-template="color"] .pg .m-txt .cred, [data-template="color"] .pg .m-txt .dw, [data-template="color"] .pg .m-txt .var, [data-template="color"] .pg .m-txt .soon, [data-template="color"] .pg .m-txt em { color: var(--on-acc); opacity: 0.82; }
+[data-template="color"] .pg .m-txt .kick, [data-template="color"] .pg .m-txt .cred, [data-template="color"] .pg .m-txt .var, [data-template="color"] .pg .m-txt .soon, [data-template="color"] .pg .m-txt em { color: var(--on-acc); opacity: 0.82; }
 [data-template="color"] .pg .m-txt .dw img { mix-blend-mode: multiply; }
-[data-template="color"][data-dark] .pg .m-txt .dw img { filter: invert(1); mix-blend-mode: screen; }
 [data-template="color"] .cover { background: var(--acc); }
 [data-template="color"] .cover .ph { inset: 46% 0 0 0; height: auto; }
 [data-template="color"] .cover .ph::after { display: none; }

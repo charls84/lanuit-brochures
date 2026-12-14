@@ -74,7 +74,8 @@ export async function importFicha(input: z.input<typeof entrySchema>): Promise<I
     const [existing] = await database
       .select({ id: fichas.id, ambiente: fichas.ambientAssetId, dibujo: fichas.dimensionAssetId, producto: fichas.productAssetId })
       .from(fichas)
-      .where(and(sql`lower(${fichas.name}) = lower(${e.name})`, eq(fichas.category, e.category), variant ? sql`lower(${fichas.variant}) = lower(${variant})` : isNull(fichas.variant)))
+      // Misma ficha = mismo nombre, variante, tipo y marca (dos marcas pueden tener un modelo con el mismo nombre).
+      .where(and(sql`lower(${fichas.name}) = lower(${e.name})`, eq(fichas.category, e.category), eq(fichas.brandId, e.brandId), variant ? sql`lower(${fichas.variant}) = lower(${variant})` : isNull(fichas.variant)))
       .limit(1);
     if (existing) {
       const missing = (["ambiente", "dibujo", "producto"] as const).filter((k) => !existing[k]);

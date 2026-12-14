@@ -1,7 +1,7 @@
 import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { connection } from "next/server";
-import { getBrochure, listVersions, type VersionSummary } from "@/features/brochure/data";
+import { getBrochure, getPublishedVersion, listVersions, type VersionSummary } from "@/features/brochure/data";
 import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
 import { listFichas, type AssetView, type FichaView } from "@/features/fichas/data";
 import { db, schema } from "@/lib/db/client";
@@ -37,6 +37,8 @@ export type BuilderData = {
   /** Fotos propias ya subidas para portada, introducción o índice. */
   ownPhotos: AssetView[];
   versions: VersionSummary[];
+  /** Lo que ven los clientes hoy: la última versión publicada, tal como se congeló. */
+  published: BrochureData | null;
 };
 
 export async function getBuilderData(id: string): Promise<BuilderData | null> {
@@ -52,6 +54,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
     database.select().from(brochureItems).where(eq(brochureItems.brochureId, id)).orderBy(asc(brochureItems.position)),
     listVersions(id),
   ]);
+  const published = versions.length ? ((await getPublishedVersion(row.slug))?.data ?? null) : null;
   if (!brochure) return null;
 
   // Fotos de páginas que no son la foto de ambiente de una ficha: son fotos propias del brochure.
@@ -69,6 +72,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
     fichas,
     ownPhotos,
     versions,
+    published,
     initial: {
       items: items.map((i) => ({ fichaId: i.fichaId, featured: i.featured, comingSoon: i.comingSoon })),
       cover: slot(row.coverAssetId, row.coverFraming),
@@ -86,4 +90,23 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
       quoteAuthor: row.quoteAuthor ?? "",
     },
   };
+}
+
+export type BrochureSummary = { meta: BrochureMeta; models: number; publishedVersion: number | null; updatedAt: Date };
+
+/** Lista liviana de brochures para el inicio: sin fotos ni páginas, en dos consultas. */
+export async function listBrochureSummaries(): Promise<BrochureSummary[]> {
+  await connection();
+  const database = db();
+  const [rows, items, versions] = await Promise.all([
+    database.select().from(brochures).orderBy(desc(brochures.updatedAt)),
+    database.select({ id: brochureItems.brochureId }).from(brochureItems),
+    database.select({ id: schema.brochureVersions.brochureId, version: schema.brochureVersions.version }).from(schema.brochureVersions),
+  ]);
+  return rows.map((r) => ({
+    meta: toMeta(r),
+    models: items.filter((i) => i.id === r.id).length,
+    publishedVersion: versions.filter((v) => v.id === r.id).reduce<number | null>((max, v) => (max === null || v.version > max ? v.version : max), null),
+    updatedAt: r.updatedAt,
+  }));
 }

@@ -97,7 +97,7 @@ export async function registerPhoto(input: z.input<typeof registerSchema>): Prom
 
   try {
     const database = db();
-    const [ficha] = await database.select({ id: fichas.id }).from(fichas).where(eq(fichas.id, fichaId)).limit(1);
+    const [ficha] = await database.select({ id: fichas.id, ambient: fichas.ambientAssetId }).from(fichas).where(eq(fichas.id, fichaId)).limit(1);
     if (!ficha) return { ok: false, message: "Esa ficha ya no existe." };
 
     const response = await fetch(url, { cache: "no-store" });
@@ -132,6 +132,16 @@ export async function registerPhoto(input: z.input<typeof registerSchema>): Prom
         updatedAt: new Date(),
       })
       .where(eq(fichas.id, fichaId));
+
+    // Portadas, introducciones e índices que usaban la foto anterior de este modelo pasan a la nueva (con el encuadre al centro).
+    if (kind === "ambiente" && ficha.ambient) {
+      const now = new Date();
+      await database.batch([
+        database.update(brochures).set({ coverAssetId: asset.id, coverFraming: null, updatedAt: now }).where(eq(brochures.coverAssetId, ficha.ambient)),
+        database.update(brochures).set({ introAssetId: asset.id, introFraming: null, updatedAt: now }).where(eq(brochures.introAssetId, ficha.ambient)),
+        database.update(brochures).set({ indexAssetId: asset.id, indexFraming: null, updatedAt: now }).where(eq(brochures.indexAssetId, ficha.ambient)),
+      ]);
+    }
 
     refresh();
     return { ok: true, message: "Foto guardada." };

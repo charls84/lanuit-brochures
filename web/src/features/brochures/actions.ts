@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, inArray, like, max } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
@@ -31,9 +32,14 @@ async function uniqueSlug(base: string): Promise<string> {
   for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
 }
 
+/**
+ * Los brochures para un cliente llevan un final al azar: así el link no se puede adivinar
+ * con el nombre del cliente y el mes.
+ */
 function slugBase(b: { kind: "mensual" | "demanda"; category: string; clientName: string | null; period: string }) {
   const month = `${monthName(b.period)}-${b.period.slice(0, 4)}`;
-  return slugify(b.kind === "mensual" ? `stock ${b.category} ${month}` : `${b.clientName} ${month}`);
+  if (b.kind === "mensual") return slugify(`stock ${b.category} ${month}`);
+  return `${slugify(`${b.clientName} ${month}`)}-${randomBytes(3).toString("hex")}`;
 }
 
 /** Crea un borrador vacío. La fecha de corte arranca en el primer día del mes. */
@@ -72,7 +78,7 @@ export async function saveBrochure(id: string, input: BuilderState): Promise<Bro
     const database = db();
     const [b] = await database.select({ id: brochures.id, status: brochures.status }).from(brochures).where(eq(brochures.id, id)).limit(1);
     if (!b) return { ok: false, message: "Ese brochure ya no existe." };
-    if (b.status === "publicado") return { ok: false, message: "Este brochure ya está publicado. Duplícalo para hacer cambios." };
+    if (b.status === "publicado") return { ok: false, message: "Este brochure está publicado. Pulsa Hacer cambios para editarlo." };
 
     // Solo fichas completas (texto y foto de ambiente) pueden entrar.
     const ids = s.items.map((i) => i.fichaId);
@@ -133,9 +139,12 @@ export async function duplicateBrochure(id: string): Promise<BrochureResult> {
     const period = nextPeriod(b.period);
     const copy = { kind: b.kind, category: b.category, clientName: b.clientName, period };
     const slug = await uniqueSlug(slugBase(copy));
-    const [row] = await database
+    // El brochure y sus modelos se crean juntos: si algo falla, no queda un borrador vacío.
+    const row = { id: randomUUID() };
+    const insertBrochure = database
       .insert(brochures)
       .values({
+        id: row.id,
         ...copy,
         slug,
         stockCutoff: period,
@@ -154,10 +163,14 @@ export async function duplicateBrochure(id: string): Promise<BrochureResult> {
         introFraming: b.introFraming,
         indexAssetId: b.indexAssetId,
         indexFraming: b.indexFraming,
-      })
-      .returning({ id: brochures.id });
+      });
     if (items.length) {
-      await database.insert(brochureItems).values(items.map((i) => ({ brochureId: row.id, fichaId: i.fichaId, position: i.position, featured: i.featured, comingSoon: i.comingSoon })));
+      await database.batch([
+        insertBrochure,
+        database.insert(brochureItems).values(items.map((i) => ({ brochureId: row.id, fichaId: i.fichaId, position: i.position, featured: i.featured, comingSoon: i.comingSoon }))),
+      ]);
+    } else {
+      await insertBrochure;
     }
     refresh();
     return { ok: true, message: `Borrador de ${monthName(period).toLowerCase()} creado.`, id: row.id };

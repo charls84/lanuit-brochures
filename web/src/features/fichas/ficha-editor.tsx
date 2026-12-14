@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { COMBOS, type ComboKey } from "@/features/brochure/fonts";
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import type { BrochureModel } from "@/features/brochure/types";
@@ -75,14 +76,18 @@ export function FichaEditor({
   }
 
   // `initial` sale de lo guardado: después de guardar, el servidor lo actualiza y los cambios quedan en cero.
-  const unsaved = JSON.stringify(draft) !== JSON.stringify(initial);
+  // Se compara como lo guarda el servidor (sin espacios sobrantes, códigos como lista): así el aviso desaparece al guardar.
+  const clean = (d: Draft) => ({
+    ...d,
+    name: d.name.trim(),
+    variant: d.variant.trim(),
+    designer: d.designer.trim(),
+    body: d.body.trim(),
+    codes: d.codes.split(/[\n,;]+/).map((c) => c.trim()).filter(Boolean).join(", "),
+  });
+  const unsaved = JSON.stringify(clean(draft)) !== JSON.stringify(clean(initial));
 
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
+  useUnsavedGuard(unsaved);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));

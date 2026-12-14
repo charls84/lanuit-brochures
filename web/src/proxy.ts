@@ -31,6 +31,11 @@ export async function proxy(request: NextRequest) {
 
   if (authConfigured() && (await hasSession(request))) return NextResponse.next();
 
+  // Acciones del servidor: cada una revisa la sesión y responde con un mensaje claro ("Tu sesión terminó").
+  // Si se cortaran aquí con un 401, la pantalla se rompería y se perdería lo que no se ha guardado.
+  // Una acción que no existe responde 404 sin mostrar la página.
+  if (request.method === "POST" && request.headers.has("next-action")) return NextResponse.next();
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     return NextResponse.json({ error: "Tu sesión terminó. Vuelve a entrar." }, { status: 401 });
   }

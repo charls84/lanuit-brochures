@@ -3,12 +3,13 @@
 /* eslint-disable @next/next/no-img-element -- miniaturas de fotos ya optimizadas en el almacenamiento */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { BrochureFrame, BrochurePages, PageView } from "@/features/brochure/brochure-pages";
 import { COMBOS, TEXT_FONTS, TITLE_FONTS, comboOf, type ComboKey } from "@/features/brochure/fonts";
 import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
 import { buildPages, cutoffLabel } from "@/features/brochure/pages";
-import type { BrochureSettings } from "@/features/brochure/types";
+import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import type { Framing } from "@/lib/db/schema";
 import { CATEGORIES } from "@/lib/db/schema";
@@ -42,6 +43,7 @@ export function BrochureBuilder({
   fichas,
   ownPhotos: initialOwn,
   versions,
+  published,
 }: {
   meta: BrochureMeta;
   title: string;
@@ -51,6 +53,8 @@ export function BrochureBuilder({
   ownPhotos: AssetView[];
   /** Versiones publicadas, de la más reciente a la más antigua. */
   versions: VersionSummary[];
+  /** Última versión publicada, tal como la ven los clientes. */
+  published: BrochureData | null;
 }) {
   const router = useRouter();
   const [s, setS] = useState<BuilderState>(initial);
@@ -80,18 +84,18 @@ export function BrochureBuilder({
     return map;
   }, [fichas, ownPhotos]);
 
-  const brochure = assemble(meta, settings, fichaMap, slotImages, s);
+  // Publicado y sin cambios en curso: se muestra la versión congelada, que es la que ven los clientes
+  // (las fichas pudieron cambiar después de publicar).
+  const brochure = meta.status === "publicado" && published ? published : assemble(meta, settings, fichaMap, slotImages, s);
   const pages = buildPages(brochure);
-  const indexPage = pages.find((p) => p.type === "index");
-  const pageOf = new Map(brochure.models.map((m, i) => [m.fichaId, indexPage?.type === "index" ? indexPage.entries[i]?.page : undefined]));
+  // El índice puede ocupar varias páginas: se juntan sus filas para saber en qué página queda cada modelo.
+  const indexEntries = pages.flatMap((p) => (p.type === "index" ? p.entries : []));
+  const pageOf = new Map(brochure.models.map((m, i) => [m.fichaId, indexEntries[i]?.page]));
 
-  const unsaved = JSON.stringify(s) !== JSON.stringify(initial);
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
+  // Se compara como lo guarda el servidor (sin espacios sobrantes): así el aviso desaparece al guardar.
+  const clean = (x: BuilderState) => ({ ...x, quoteText: x.quoteText.trim(), quoteAuthor: x.quoteAuthor.trim() });
+  const unsaved = JSON.stringify(clean(s)) !== JSON.stringify(clean(initial));
+  useUnsavedGuard(unsaved);
 
   const update = (patch: Partial<BuilderState>) => {
     setS((prev) => ({ ...prev, ...patch }));
@@ -553,7 +557,13 @@ export function BrochureBuilder({
                       PDF
                     </a>
                   ) : (
-                    <span className="small muted">PDF sin generar</span>
+i === 0 ? (
+                    <a href={`/api/brochures/${meta.slug}/pdf`} className="small">
+                      Generar PDF
+                    </a>
+                  ) : (
+                    <span className="small muted">Sin PDF</span>
+                  )
                   )}
                 </li>
               ))}
@@ -669,7 +679,7 @@ export function BrochureBuilder({
       <dialog ref={dialog} className="page-dialog pages" aria-label={`Páginas de ${title}`} onClose={() => setBigOpen(false)} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
         {bigOpen && (
           <div className="page-dialog-scroll">
-            <BrochurePages b={brochure} mode="screen" />
+            <BrochurePages b={brochure} mode="screen" anchorPrefix="g-" />
           </div>
         )}
         <button type="button" className="btn" onClick={() => dialog.current?.close()} autoFocus>

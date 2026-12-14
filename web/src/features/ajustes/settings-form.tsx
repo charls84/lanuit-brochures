@@ -1,7 +1,8 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- logo ya optimizado en el almacenamiento */
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { buildPages } from "@/features/brochure/pages";
 import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
@@ -28,14 +29,11 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
   const [logoStatus, setLogoStatus] = useState<string | null>(null);
   const [logoBusy, startLogo] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
-  const unsaved = JSON.stringify(values) !== JSON.stringify(initial);
+  // Se compara sin espacios sobrantes, como lo guarda el servidor.
+  const clean = (v: Values) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()]));
+  const unsaved = JSON.stringify(clean(values)) !== JSON.stringify(clean(initial));
 
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
+  useUnsavedGuard(unsaved);
 
   const settings: BrochureSettings = {
     ...values,

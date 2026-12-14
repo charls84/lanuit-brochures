@@ -154,10 +154,3 @@ export async function listVersions(brochureId: string): Promise<VersionSummary[]
     .orderBy(desc(brochureVersions.version));
   return rows;
 }
-
-export async function listBrochures(): Promise<{ slug: string; category: string; period: string; items: number }[]> {
-  await connection();
-  const rows = await db().select().from(brochures).orderBy(asc(brochures.createdAt));
-  const counts = await db().select({ id: brochureItems.brochureId }).from(brochureItems);
-  return rows.map((r) => ({ slug: r.slug, category: r.category, period: r.period, items: counts.filter((c) => c.id === r.id).length }));
-}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth/session";
+import { NavLinks, NavLinksFallback } from "./nav-links";
 
 /** Quién está dentro y el botón para salir. Lee la cookie, así que va dentro de Suspense. */
 async function UserMenu() {
@@ -33,18 +34,13 @@ export function TopBar() {
   return (
     <header className="top">
       <div className="top-in">
-        <div className="row" style={{ gap: 20 }}>
-          <Link href="/" className="wordmark">
-            LA NUIT
-          </Link>
-          <nav className="nav" aria-label="Secciones">
-            <Link href="/brochures">Brochures</Link>
-            <Link href="/fichas">Fichas</Link>
-            <Link href="/marcas">Marcas</Link>
-            <Link href="/ajustes">Ajustes</Link>
-          </nav>
-        </div>
-        <div className="row" style={{ gap: 14 }}>
+        <Link href="/" className="wordmark">
+          LA NUIT
+        </Link>
+        <Suspense fallback={<NavLinksFallback />}>
+          <NavLinks />
+        </Suspense>
+        <div className="top-right">
           <Suspense fallback={null}>
             <UserMenu />
           </Suspense>

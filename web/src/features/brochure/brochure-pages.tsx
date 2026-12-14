@@ -16,7 +16,7 @@ function src(image: PageImage, mode: ImageMode) {
   return mode === "print" ? image.printUrl : image.screenUrl;
 }
 
-function Photo({ image, framing, mode, missing = "Falta la foto de ambiente" }: { image: PageImage | null; framing?: Framing; mode: ImageMode; missing?: string }) {
+function Photo({ image, framing, mode, alt = "", missing = "Falta la foto de ambiente" }: { image: PageImage | null; framing?: Framing; mode: ImageMode; alt?: string; missing?: string }) {
   if (!image) {
     return (
       <div className="ph none">
@@ -29,7 +29,9 @@ function Photo({ image, framing, mode, missing = "Falta la foto de ambiente" }: 
     <div className="ph">
       <img
         src={src(image, mode)}
-        alt=""
+        alt={alt}
+        // En pantalla las fotos se cargan al acercarse; para el PDF se cargan todas de una vez.
+        loading={mode === "screen" ? "lazy" : undefined}
         style={{ objectPosition: `${f.x}% ${f.y}%`, transform: `scale(${f.zoom})`, transformOrigin: `${f.x}% ${f.y}%` }}
       />
     </div>
@@ -73,12 +75,12 @@ function ModelText({ model, b, mode }: { model: BrochureModel; b: BrochureData; 
         <div className="extra">
           {model.product && (
             <div className="prod">
-              <img src={src(model.product, mode)} alt="" />
+              <img src={src(model.product, mode)} alt={`${model.name}, foto de producto`} loading={mode === "screen" ? "lazy" : undefined} />
             </div>
           )}
           {model.dimension && (
             <div className="dw">
-              <img src={src(model.dimension, mode)} alt={`Dimensiones de ${model.name}`} />
+              <img src={src(model.dimension, mode)} alt={`Dimensiones de ${model.name}`} loading={mode === "screen" ? "lazy" : undefined} />
             </div>
           )}
         </div>
@@ -92,12 +94,12 @@ function Logo({ b, mode }: { b: BrochureData; mode: ImageMode }) {
 }
 
 /** Ancla de cada página numerada: el índice enlaza a ellas (en el link y en el PDF). */
-export function pageAnchor(n: number) {
-  return `p-${n}`;
+export function pageAnchor(n: number, prefix = "") {
+  return `${prefix}p-${n}`;
 }
 
-export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode: ImageMode }) {
-  const anchor = "number" in page ? pageAnchor(page.number) : undefined;
+export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: BrochureData; mode: ImageMode; /** Para mostrar las mismas páginas dos veces en una pantalla sin repetir ids. */ anchorPrefix?: string }) {
+  const anchor = "number" in page ? pageAnchor(page.number, anchorPrefix) : undefined;
   switch (page.type) {
     case "cover":
       return (
@@ -142,7 +144,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
           <div className="x-txt">
             <h4>{indexTitle(b)}</h4>
             {page.entries.map((e) => (
-              <a className="x-row" key={`${e.name}-${e.page}`} href={`#${pageAnchor(e.page)}`}>
+              <a className="x-row" key={`${e.name}-${e.page}`} href={`#${pageAnchor(e.page, anchorPrefix)}`}>
                 <span>{e.name}</span>
                 <span>{e.page}</span>
               </a>
@@ -157,7 +159,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
     case "featured":
       return (
         <div id={anchor} className="pg feat">
-          <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
+          <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
           <div className="ft">
             <div className="kick">
               {page.model.brand} · {KIND_LABEL[page.model.category] ?? page.model.category}
@@ -171,7 +173,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
       return orientation(page.model) === "horizontal" ? (
         <div id={anchor} className="pg lb">
           <div className="m-ph">
-            <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
+            <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
             <Brand model={page.model} mode={mode} />
           </div>
           <ModelText model={page.model} b={b} mode={mode} />
@@ -181,7 +183,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
         <div id={anchor} className="pg la">
           <ModelText model={page.model} b={b} mode={mode} />
           <div className="m-ph">
-            <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
+            <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
             <Brand model={page.model} mode={mode} />
           </div>
           <Foot n={page.number} />
@@ -231,12 +233,12 @@ export function BrochureFrame({ b, className = "", children }: { b: Pick<Brochur
 }
 
 /** Todas las páginas del brochure, con su plantilla, color y tipografía. */
-export function BrochurePages({ b, mode, className = "" }: { b: BrochureData; mode: ImageMode; className?: string }) {
+export function BrochurePages({ b, mode, className = "", anchorPrefix = "" }: { b: BrochureData; mode: ImageMode; className?: string; anchorPrefix?: string }) {
   const pages = buildPages(b);
   return (
     <BrochureFrame b={b} className={className}>
       {pages.map((page, i) => (
-        <PageView key={i} page={page} b={b} mode={mode} />
+        <PageView key={i} page={page} b={b} mode={mode} anchorPrefix={anchorPrefix} />
       ))}
     </BrochureFrame>
   );

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -5,6 +6,8 @@ import { TopBar } from "@/components/top-bar";
 import { coverLine, periodLabel } from "@/features/brochure/pages";
 import { BrochureBuilder } from "@/features/brochures/builder";
 import { getBuilderData } from "@/features/brochures/data";
+
+export const metadata: Metadata = { title: "Armar brochure · Brochures La Nuit" };
 
 // Procesar una foto propia grande puede tardar unos segundos.
 export const maxDuration = 60;
@@ -29,7 +32,7 @@ async function Builder({ params }: { params: PageProps<"/brochures/[id]">["param
           {data.meta.status !== "publicado" && data.versions.length > 0 && <span className="chip warn">Cambios sin publicar · el link muestra la versión {data.versions[0].version}</span>}
         </div>
       </div>
-      <BrochureBuilder meta={data.meta} title={title} initial={data.initial} settings={data.settings} fichas={data.fichas} ownPhotos={data.ownPhotos} versions={data.versions} />
+      <BrochureBuilder meta={data.meta} title={title} initial={data.initial} settings={data.settings} fichas={data.fichas} ownPhotos={data.ownPhotos} versions={data.versions} published={data.published} />
     </>
   );
 }

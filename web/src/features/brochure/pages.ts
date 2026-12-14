@@ -68,6 +68,9 @@ function defaultPhoto(models: BrochureModel[], position: number): PhotoChoice {
   return model?.ambient ? { image: model.ambient, framing: model.framing } : null;
 }
 
+/** Filas del índice que caben en una página sin pisar el pie, en todas las plantillas y tipografías. */
+export const INDEX_ROWS_PER_PAGE = 16;
+
 export function buildPages(b: BrochureData): Page[] {
   const cover = b.cover ?? defaultPhoto(b.models, 0);
   const pages: Page[] = [{ type: "cover", photo: cover }];
@@ -77,7 +80,9 @@ export function buildPages(b: BrochureData): Page[] {
   pages.push({ type: "intro", number: 2, photo: b.intro ?? defaultPhoto(b.models, 1), brands });
 
   // Página de cada modelo: un modelo destacado ocupa dos (foto completa + ficha). El índice apunta a la primera.
-  let next = 4;
+  // El índice ocupa tantas páginas como haga falta; los modelos empiezan después.
+  const indexPages = Math.max(1, Math.ceil(b.models.length / INDEX_ROWS_PER_PAGE));
+  let next = 3 + indexPages;
   const entries: { name: string; page: number }[] = [];
   const modelPages: Page[] = [];
   for (const model of b.models) {
@@ -85,7 +90,16 @@ export function buildPages(b: BrochureData): Page[] {
     if (model.featured) modelPages.push({ type: "featured", number: next++, model });
     modelPages.push({ type: "model", number: next++, model });
   }
-  pages.push({ type: "index", number: 3, photo: b.index ?? defaultPhoto(b.models, 2), entries }, ...modelPages);
+  for (let i = 0; i < indexPages; i++) {
+    pages.push({
+      type: "index",
+      number: 3 + i,
+      // La foto elegida va en la primera página del índice; las siguientes toman la del modelo que sigue.
+      photo: i === 0 ? (b.index ?? defaultPhoto(b.models, 2)) : defaultPhoto(b.models, 2 + i),
+      entries: entries.slice(i * INDEX_ROWS_PER_PAGE, (i + 1) * INDEX_ROWS_PER_PAGE),
+    });
+  }
+  pages.push(...modelPages);
 
   if (b.quote?.text.trim()) pages.push({ type: "quote", number: next++ });
   pages.push({ type: "back", photo: cover });

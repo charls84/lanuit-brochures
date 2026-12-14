@@ -32,33 +32,50 @@ async function store(slug: string, name: string, rendered: { pdf: Buffer; previe
   return { pdfUrl, pdfId: pdf.id, previewId: preview?.id ?? null };
 }
 
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+/** Página sencilla con la marca de La Nuit: quien pulsa "Descargar PDF" nunca ve un mensaje técnico. */
+function messagePage(status: number, title: string, text: string, back?: { href: string; label: string }) {
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} · La Nuit</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#2a2723;color:#fff;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;text-align:center}main{max-width:420px}.m{color:#d3b767;letter-spacing:.2em;font-size:14px}h1{font-size:22px;margin:12px 0}p{color:rgba(255,255,255,.75);margin:0 0 20px}a{display:inline-block;background:#d3b767;color:#171717;font-weight:600;text-decoration:none;padding:10px 16px;border-radius:7px}</style></head>
+<body><main><span class="m">LA NUIT</span><h1>${esc(title)}</h1><p>${esc(text)}</p>${back ? `<a href="${esc(back.href)}">${esc(back.label)}</a>` : ""}</main></body></html>`;
+  return new NextResponse(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+}
+
+const NOT_AVAILABLE = () => messagePage(404, "Este brochure no está disponible", "Puede que todavía no se haya publicado o que el link esté incompleto. Pide el link actualizado a tu asesor de La Nuit.");
+
 /**
  * PDF del brochure.
- * - Por defecto (clientes): el PDF de la última versión publicada. Se genera una vez y se guarda con la versión.
+ * - Por defecto (clientes): el PDF de la última versión publicada. Se prepara al publicar; el público nunca
+ *   lanza la generación (es costosa), solo descarga lo que ya existe.
  * - `?borrador=1` (con sesión): el PDF de lo que hay en el borrador; se reutiliza mientras nada cambie.
  * - `?regenerar=1` (con sesión): fuerza un PDF nuevo.
  */
 export async function GET(request: NextRequest, { params }: RouteContext<"/api/brochures/[slug]/pdf">) {
   const { slug } = await params;
-  if (!/^[a-z0-9-]{1,120}$/.test(slug)) return NextResponse.json({ error: "Dirección no válida." }, { status: 400 });
-  if (!storageConfigured()) return NextResponse.json({ error: "Este ambiente no tiene almacenamiento de archivos." }, { status: 503 });
-
-  const database = db();
-  const [b] = await database.select().from(brochures).where(eq(brochures.slug, slug)).limit(1);
-  if (!b) return NextResponse.json({ error: "No encontramos ese brochure." }, { status: 404 });
+  const admin = !(await adminOrError());
+  // Un brochure que no existe y uno sin publicar responden igual: no se revela qué nombres existen.
+  if (!/^[a-z0-9-]{1,120}$/.test(slug)) return NOT_AVAILABLE();
+  if (!storageConfigured()) return messagePage(503, "El PDF no está disponible", "Este ambiente no tiene almacenamiento de archivos conectado.");
 
   const draft = request.nextUrl.searchParams.get("borrador") === "1";
   const force = request.nextUrl.searchParams.get("regenerar") === "1";
-  // Ver el borrador o forzar un PDF nuevo es solo para quien tiene sesión; el cliente solo descarga lo publicado.
-  if ((draft || force) && (await adminOrError())) return NextResponse.json({ error: "Entra a la plataforma para ver este PDF." }, { status: 401 });
+  // Ver el borrador o forzar un PDF nuevo es solo para quien tiene sesión.
+  if ((draft || force) && !admin) return messagePage(401, "Entra a la plataforma", "Este PDF solo se puede ver con sesión iniciada.", { href: "/entrar", label: "Entrar" });
+
+  const database = db();
+  const [b] = await database.select().from(brochures).where(eq(brochures.slug, slug)).limit(1);
+  if (!b) return NOT_AVAILABLE();
   const origin = request.nextUrl.origin;
   const protectionCookie = request.cookies.get("_vercel_jwt")?.value;
+  const link = { href: `/b/${slug}`, label: "Volver al brochure" };
 
   try {
     if (!draft) {
       const published = await getPublishedVersion(slug);
-      if (!published) return NextResponse.json({ error: "Este brochure todavía no está publicado." }, { status: 404 });
+      if (!published) return NOT_AVAILABLE();
       if (published.pdfUrl && !force) return NextResponse.redirect(getDownloadUrl(published.pdfUrl), 302);
+      if (!admin) return messagePage(503, "El PDF se está preparando", "Vuelve a intentarlo en unos minutos. Mientras tanto puedes ver el brochure completo en el link.", link);
 
       const rendered = await renderBrochure({ origin, slug, versionId: published.id, protectionCookie });
       const name = fileName(published.data).replace(/\.pdf$/, published.version > 1 ? `-v${published.version}.pdf` : ".pdf");
@@ -82,6 +99,6 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/b
     return NextResponse.redirect(getDownloadUrl(saved.pdfUrl), 302);
   } catch (error) {
     console.error("[pdf]", error);
-    return NextResponse.json({ error: "No pudimos generar el PDF. Vuelve a intentarlo en unos segundos." }, { status: 500 });
+    return messagePage(500, "No pudimos generar el PDF", "Vuelve a intentarlo en unos segundos.", draft ? undefined : link);
   }
 }

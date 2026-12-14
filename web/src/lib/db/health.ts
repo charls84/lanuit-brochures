@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "./client";
 
-export const EXPECTED_TABLES = ["assets", "brands", "fichas", "settings", "brochures", "brochure_items"] as const;
+export const EXPECTED_TABLES = ["assets", "brands", "fichas", "settings", "brochures", "brochure_items", "brochure_versions"] as const;
 
 export type DbHealth =
   | { ok: true; tables: { name: string; rows: number }[]; missing: string[] }

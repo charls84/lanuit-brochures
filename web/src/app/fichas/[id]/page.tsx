@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,6 +8,8 @@ import { FichaEditor } from "@/features/fichas/ficha-editor";
 import { PhotoInfo } from "@/features/fichas/photo-info";
 import { PhotoSlot } from "@/features/fichas/photo-slot";
 import { PHOTO_KINDS } from "@/lib/images/sizes";
+
+export const metadata: Metadata = { title: "Editar ficha · Brochures La Nuit" };
 
 // Procesar una foto grande (medidas y dos versiones) puede tardar unos segundos.
 export const maxDuration = 60;

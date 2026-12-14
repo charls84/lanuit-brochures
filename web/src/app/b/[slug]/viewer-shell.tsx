@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type Mode = "lectura" | "pagina";
 
@@ -11,12 +11,42 @@ type Mode = "lectura" | "pagina";
  */
 export function ViewerShell({ title, pdfHref, pages, children }: { title: string; pdfHref: string; pages: number; children: ReactNode }) {
   const [mode, setMode] = useState<Mode>("lectura");
+  const [current, setCurrent] = useState(1);
+  const scroller = useRef<HTMLElement>(null);
+
+  // Página a la vista: la que ocupa más pantalla.
+  useEffect(() => {
+    const els = Array.from(scroller.current?.querySelectorAll<HTMLElement>(".pg") ?? []);
+    if (els.length === 0) return;
+    const visible = new Map<Element, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) visible.set(e.target, e.isIntersecting ? e.intersectionRect.height : 0);
+        let best = -1;
+        let bestHeight = 0;
+        els.forEach((el, i) => {
+          const h = visible.get(el) ?? 0;
+          if (h > bestHeight) {
+            bestHeight = h;
+            best = i;
+          }
+        });
+        if (best >= 0) setCurrent(best + 1);
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [mode]);
 
   return (
     <div className={`viewer${mode === "lectura" ? " is-reading" : ""}`}>
       <header className="viewer-bar">
         <span className="viewer-mark">LA NUIT</span>
-        <span className="viewer-title">{title}</span>
+        <h1 className="viewer-title">{title}</h1>
+        <span className="viewer-count" aria-label={`Página ${current} de ${pages}`}>
+          {current} / {pages}
+        </span>
         <div className="viewer-mode" role="group" aria-label="Forma de ver el brochure">
           <button type="button" aria-pressed={mode === "lectura"} onClick={() => setMode("lectura")}>
             Lectura
@@ -26,10 +56,10 @@ export function ViewerShell({ title, pdfHref, pages, children }: { title: string
           </button>
         </div>
         <a className="viewer-download" href={pdfHref}>
-          Descargar PDF
+          <span className="wide">Descargar </span>PDF
         </a>
       </header>
-      <main className="viewer-scroll" aria-label={`Brochure de ${pages} páginas`}>
+      <main className="viewer-scroll" ref={scroller} aria-label={`Brochure de ${pages} páginas`}>
         {children}
       </main>
     </div>
