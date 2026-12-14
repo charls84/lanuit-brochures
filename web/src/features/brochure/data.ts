@@ -1,6 +1,7 @@
 import "server-only";
 import { asc, eq, inArray } from "drizzle-orm";
 import { connection } from "next/server";
+import { cache } from "react";
 import { db, schema } from "@/lib/db/client";
 import type { Framing } from "@/lib/db/schema";
 import { SEED_SETTINGS } from "@/features/fichas/seed-data";
@@ -10,8 +11,13 @@ const { brochures, brochureItems, fichas, brands, assets, settings } = schema;
 
 const CENTER: Framing = { x: 50, y: 50, zoom: 1 };
 
-/** Lee un brochure completo por su dirección (slug): datos, modelos en orden, fotos y datos de La Nuit. */
-export async function getBrochure(slug: string): Promise<BrochureData | null> {
+/**
+ * Lee un brochure completo por su dirección (slug): datos, modelos en orden, fotos y datos de La Nuit.
+ * `cache` evita consultar dos veces en la misma solicitud (metadatos y página).
+ */
+export const getBrochure = cache(loadBrochure);
+
+async function loadBrochure(slug: string): Promise<BrochureData | null> {
   await connection();
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
   const database = db();
@@ -92,6 +98,18 @@ export async function getBrochure(slug: string): Promise<BrochureData | null> {
       comingSoon: item.comingSoon,
     })),
   };
+}
+
+/** Dirección pública de la imagen de vista previa (portada), si ya se generó con el PDF. */
+export async function getPreviewUrl(slug: string): Promise<string | null> {
+  await connection();
+  const [row] = await db()
+    .select({ url: assets.url })
+    .from(brochures)
+    .innerJoin(assets, eq(brochures.previewAssetId, assets.id))
+    .where(eq(brochures.slug, slug))
+    .limit(1);
+  return row?.url ?? null;
 }
 
 export async function listBrochures(): Promise<{ slug: string; category: string; period: string; items: number }[]> {

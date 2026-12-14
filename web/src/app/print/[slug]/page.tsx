@@ -25,6 +25,14 @@ async function PrintView({ params }: { params: PageProps<"/print/[slug]">["param
             {pageCount(brochure)} páginas A4 · plantilla Galería · tipografía Clásica La Nuit
           </p>
         </div>
+        <div className="row">
+          <Link className="btn ghost" href={`/b/${brochure.slug}`}>
+            Ver link para clientes
+          </Link>
+          <a className="btn" href={`/api/brochures/${brochure.slug}/pdf`}>
+            Descargar PDF
+          </a>
+        </div>
         {missing.length > 0 && (
           <div className="notice-box small" role="status">
             Faltan fotos de ambiente de {missing.join(", ")}. Sus páginas muestran un recuadro de marcador.
