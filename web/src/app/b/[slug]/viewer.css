@@ -20,8 +20,21 @@
 .viewer-pages .pg { width: min(720px, 100%); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
 .viewer-loading { color: #fff; background: #2a2723; min-height: 100svh; margin: 0; padding: 24px; }
 
+/* Selector Lectura / Página: solo en celular. */
+.viewer-mode { display: none; flex: none; background: #2e2b28; border-radius: 8px; padding: 2px; }
+.viewer-mode button {
+  font-family: inherit; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.72);
+  background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer;
+}
+.viewer-mode button[aria-pressed="true"] { background: #fff; color: #171717; }
+.viewer-mode button:focus-visible { outline: 2px solid #d3b767; outline-offset: 1px; }
+
 @media (max-width: 700px) {
   .viewer-title { display: none; }
+  .viewer-bar { gap: 10px; padding-inline: 12px; }
+  .viewer-mode { display: flex; margin-left: auto; }
+  .viewer-download { padding: 8px 10px; font-size: 12px; }
+  .viewer-pages { scroll-padding-top: 0; }
   .viewer-scroll { height: calc(100svh - var(--bar)); overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
   .viewer-pages { gap: 0; padding: 0; }
   .viewer-pages .pg {
@@ -29,4 +42,65 @@
     width: min(calc(100vw - 24px), calc((100svh - var(--bar) - 24px) * 210 / 297));
     margin-block: 12px; scroll-snap-align: center; scroll-snap-stop: always;
   }
+}
+
+/* Lectura en celular: las mismas páginas, reacomodadas para leer sin ampliar.
+   Foto a todo el ancho y texto a tamaño normal. El PDF y la vista en computador no cambian. */
+@media (max-width: 700px) {
+  .is-reading .viewer-scroll { scroll-snap-type: y proximity; }
+  .is-reading .viewer-pages { gap: 0; padding: 0; }
+  .is-reading .viewer-pages .pg {
+    width: 100%; margin: 0; box-shadow: none; aspect-ratio: auto;
+    min-height: calc(100svh - var(--bar)); scroll-snap-align: start; scroll-snap-stop: normal;
+    border-bottom: 1px solid #e3ddd6;
+  }
+
+  /* Portada, contraportada y destacado: foto a pantalla completa. */
+  .is-reading .viewer-pages .pg.cover,
+  .is-reading .viewer-pages .pg.backc,
+  .is-reading .viewer-pages .pg.feat { height: calc(100svh - var(--bar)); border-bottom: 0; }
+  .is-reading .cv .logo { font-size: 34px; }
+  .is-reading .cv .tag { font-size: 10px; }
+  .is-reading .cv .sub { font-size: 15px; margin-top: 18px; }
+  .is-reading .feat .ft .kick { font-size: 11px; }
+  .is-reading .feat .ft h3 { font-size: 38px; }
+
+  /* Páginas con texto: una columna, foto arriba. */
+  .is-reading .pg.la, .is-reading .pg.lb, .is-reading .pg.intro, .is-reading .pg.index, .is-reading .pg.quote {
+    display: flex; flex-direction: column; gap: 22px; padding: 0 20px 56px;
+  }
+  .is-reading .pg .m-txt, .is-reading .pg .m-ph, .is-reading .pg .i-txt, .is-reading .pg .i-ph,
+  .is-reading .pg .note, .is-reading .pg .brands, .is-reading .pg .x-txt, .is-reading .pg .q {
+    position: static; inset: auto; width: auto;
+  }
+  .is-reading .pg .m-ph, .is-reading .pg .i-ph { order: -1; margin: 0 -20px; }
+  .is-reading .pg .m-ph .ph, .is-reading .pg .i-ph .ph { aspect-ratio: 4 / 5; }
+  .is-reading .pg.lb .m-ph .ph { aspect-ratio: 3 / 2; }
+  .is-reading .pg .m-ph .brand { padding: 0 20px; text-align: left; font-size: 13px; margin-top: 10px; }
+  .is-reading .pg .m-ph .brand img { height: 20px; margin-left: 0; }
+  .is-reading .pg.lb .m-txt { display: block; }
+  .is-reading .pg.index .x-txt, .is-reading .pg.quote .q { padding-top: 28px; }
+
+  .is-reading .pg h3 { font-size: 30px; margin-bottom: 12px; }
+  .is-reading .pg h4 { font-size: 26px; margin-bottom: 14px; }
+  .is-reading .pg p { font-size: 17px; line-height: 1.55; }
+  .is-reading .pg .kick { font-size: 11px; margin-bottom: 8px; }
+  .is-reading .pg .cred { font-size: 13px; margin: -4px 0 14px; }
+  .is-reading .pg h3 .var { font-size: 14px; margin-left: 8px; }
+  .is-reading .pg .soon { font-size: 11px; padding: 2px 10px; margin-left: 8px; }
+  .is-reading .pg .extra { margin-top: 22px; gap: 16px; }
+  .is-reading .pg .dw { max-width: none; }
+  .is-reading .pg .ph.none span { font-size: 13px; }
+
+  .is-reading .pg .band, .is-reading .pg .foot { display: none; }
+  .is-reading .pg .num { top: auto; bottom: 18px; right: 20px; font-size: 12px; }
+
+  .is-reading .intro .note { font-size: 13px; }
+  .is-reading .intro .brands { margin: 0 -20px; padding: 16px 20px; gap: 10px 22px; font-size: 13px; }
+  .is-reading .intro .brands img { height: 20px; }
+  .is-reading .index .x-ph { display: none; }
+  .is-reading .index .x-row { font-size: 17px; padding: 14px 0; border-bottom: 1px solid #e3ddd6; }
+  .is-reading .quote .q { flex: 1; gap: 20px; }
+  .is-reading .quote blockquote { font-size: 26px; }
+  .is-reading .quote cite { font-size: 13px; }
 }

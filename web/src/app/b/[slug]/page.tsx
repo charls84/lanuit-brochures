@@ -5,6 +5,7 @@ import "./viewer.css";
 import { BrochurePages, pageCount } from "@/features/brochure/brochure-pages";
 import { getBrochure, getPreviewUrl } from "@/features/brochure/data";
 import { coverLine, periodLabel } from "@/features/brochure/pages";
+import { ViewerShell } from "./viewer-shell";
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -27,20 +28,9 @@ async function Viewer({ params }: { params: PageProps<"/b/[slug]">["params"] }) 
   const pdfHref = `/api/brochures/${brochure.slug}/pdf`;
 
   return (
-    <div className="viewer">
-      <header className="viewer-bar">
-        <span className="viewer-mark">LA NUIT</span>
-        <span className="viewer-title">
-          {coverLine(brochure)} · {periodLabel(brochure.period)}
-        </span>
-        <a className="viewer-download" href={pdfHref}>
-          Descargar PDF
-        </a>
-      </header>
-      <main className="viewer-scroll" aria-label={`Brochure de ${pageCount(brochure)} páginas`}>
-        <BrochurePages b={brochure} mode="screen" className="viewer-pages" />
-      </main>
-    </div>
+    <ViewerShell title={`${coverLine(brochure)} · ${periodLabel(brochure.period)}`} pdfHref={pdfHref} pages={pageCount(brochure)}>
+      <BrochurePages b={brochure} mode="screen" className="viewer-pages" />
+    </ViewerShell>
   );
 }
 

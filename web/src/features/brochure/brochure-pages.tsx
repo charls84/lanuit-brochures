@@ -89,11 +89,17 @@ function Logo({ b, mode }: { b: BrochureData; mode: ImageMode }) {
   return <div className="logo">{b.settings.logo ? <img src={src(b.settings.logo, mode)} alt="La Nuit" /> : "LA NUIT"}</div>;
 }
 
+/** Ancla de cada página numerada: el índice enlaza a ellas (en el link y en el PDF). */
+export function pageAnchor(n: number) {
+  return `p-${n}`;
+}
+
 export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode: ImageMode }) {
+  const anchor = "number" in page ? pageAnchor(page.number) : undefined;
   switch (page.type) {
     case "cover":
       return (
-        <div className="pg cover">
+        <div id={anchor} className="pg cover">
           <ChoicePhoto choice={page.photo} mode={mode} />
           <div className="cv">
             <Logo b={b} mode={mode} />
@@ -108,7 +114,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
       );
     case "intro":
       return (
-        <div className="pg intro">
+        <div id={anchor} className="pg intro">
           <div className="i-txt">
             <h4>{b.settings.introTitle}</h4>
             <p>{b.settings.introText}</p>
@@ -130,14 +136,14 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
       );
     case "index":
       return (
-        <div className="pg index">
+        <div id={anchor} className="pg index">
           <div className="x-txt">
             <h4>{indexTitle(b)}</h4>
             {page.entries.map((e) => (
-              <div className="x-row" key={`${e.name}-${e.page}`}>
+              <a className="x-row" key={`${e.name}-${e.page}`} href={`#${pageAnchor(e.page)}`}>
                 <span>{e.name}</span>
                 <span>{e.page}</span>
-              </div>
+              </a>
             ))}
           </div>
           <div className="x-ph">
@@ -148,7 +154,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
       );
     case "featured":
       return (
-        <div className="pg feat">
+        <div id={anchor} className="pg feat">
           <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
           <div className="ft">
             <div className="kick">
@@ -161,7 +167,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
       );
     case "model":
       return orientation(page.model) === "horizontal" ? (
-        <div className="pg lb">
+        <div id={anchor} className="pg lb">
           <div className="m-ph">
             <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
             <Brand model={page.model} mode={mode} />
@@ -170,7 +176,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
           <Foot n={page.number} />
         </div>
       ) : (
-        <div className="pg la">
+        <div id={anchor} className="pg la">
           <ModelText model={page.model} b={b} mode={mode} />
           <div className="m-ph">
             <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
@@ -181,7 +187,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
       );
     case "quote":
       return (
-        <div className="pg quote">
+        <div id={anchor} className="pg quote">
           <div className="q">
             <blockquote>“{b.quote?.text}”</blockquote>
             {b.quote?.author && <cite>{b.quote.author}</cite>}
@@ -191,7 +197,7 @@ export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode:
       );
     case "back":
       return (
-        <div className="pg backc">
+        <div id={anchor} className="pg backc">
           <ChoicePhoto choice={page.photo} mode={mode} />
           <div className="cv">
             <Logo b={b} mode={mode} />
