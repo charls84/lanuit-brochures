@@ -1,0 +1,225 @@
+/* eslint-disable @next/next/no-img-element -- las páginas se imprimen a PDF: las imágenes ya vienen redimensionadas desde el almacenamiento */
+import "./brochure.css";
+import { brochureFontClasses } from "./fonts";
+import { buildPages, coverLine, cutoffLabel, indexTitle, orientation, periodLabel, type Page } from "./pages";
+import type { BrochureData, BrochureModel, PageImage, PhotoChoice } from "./types";
+import type { Framing } from "@/lib/db/schema";
+
+/** "print" usa la versión para el PDF; "screen" la versión liviana para el link. */
+export type ImageMode = "print" | "screen";
+
+const KIND_LABEL: Record<string, string> = { apliques: "Aplique", piso: "Lámpara de pie", mesa: "Lámpara de mesa", descolgadas: "Suspensión" };
+
+function src(image: PageImage, mode: ImageMode) {
+  return mode === "print" ? image.printUrl : image.screenUrl;
+}
+
+function Photo({ image, framing, mode, missing = "Falta la foto de ambiente" }: { image: PageImage | null; framing?: Framing; mode: ImageMode; missing?: string }) {
+  if (!image) {
+    return (
+      <div className="ph none">
+        <span>{missing}</span>
+      </div>
+    );
+  }
+  const f = framing ?? { x: 50, y: 50, zoom: 1 };
+  return (
+    <div className="ph">
+      <img
+        src={src(image, mode)}
+        alt=""
+        style={{ objectPosition: `${f.x}% ${f.y}%`, transform: `scale(${f.zoom})`, transformOrigin: `${f.x}% ${f.y}%` }}
+      />
+    </div>
+  );
+}
+
+function ChoicePhoto({ choice, mode }: { choice: PhotoChoice; mode: ImageMode }) {
+  return <Photo image={choice?.image ?? null} framing={choice?.framing} mode={mode} missing="Falta una foto" />;
+}
+
+function Foot({ n }: { n: number }) {
+  return (
+    <>
+      <div className="band" />
+      <div className="foot">LA NUIT</div>
+      <div className="num">{n}</div>
+    </>
+  );
+}
+
+function Brand({ model, mode }: { model: BrochureModel; mode: ImageMode }) {
+  return <div className="brand">{model.brandLogo ? <img src={src(model.brandLogo, mode)} alt={model.brand} /> : model.brand}</div>;
+}
+
+function ModelText({ model, b, mode }: { model: BrochureModel; b: BrochureData; mode: ImageMode }) {
+  return (
+    <div className="m-txt">
+      {b.showKicker && (
+        <div className="kick">
+          {model.brand} · {KIND_LABEL[b.category] ?? b.category}
+        </div>
+      )}
+      <h3>
+        {model.name}
+        {model.variant && <small className="var">{model.variant}</small>}
+        {model.comingSoon && <span className="soon">Llega pronto</span>}
+      </h3>
+      {b.showDesigner && model.designer && <div className="cred">Diseño de {model.designer}</div>}
+      <p>{model.body.trim() ? model.body : <em>Falta el texto</em>}</p>
+      {(model.product || model.dimension) && (
+        <div className="extra">
+          {model.product && (
+            <div className="prod">
+              <img src={src(model.product, mode)} alt="" />
+            </div>
+          )}
+          {model.dimension && (
+            <div className="dw">
+              <img src={src(model.dimension, mode)} alt={`Dimensiones de ${model.name}`} />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Logo({ b, mode }: { b: BrochureData; mode: ImageMode }) {
+  return <div className="logo">{b.settings.logo ? <img src={src(b.settings.logo, mode)} alt="La Nuit" /> : "LA NUIT"}</div>;
+}
+
+export function PageView({ page, b, mode }: { page: Page; b: BrochureData; mode: ImageMode }) {
+  switch (page.type) {
+    case "cover":
+      return (
+        <div className="pg cover">
+          <ChoicePhoto choice={page.photo} mode={mode} />
+          <div className="cv">
+            <Logo b={b} mode={mode} />
+            <div className="tag">{b.settings.tagline}</div>
+            <div className="sub">
+              {coverLine(b)}
+              <br />
+              {periodLabel(b.period)}
+            </div>
+          </div>
+        </div>
+      );
+    case "intro":
+      return (
+        <div className="pg intro">
+          <div className="i-txt">
+            <h4>{b.settings.introTitle}</h4>
+            <p>{b.settings.introText}</p>
+          </div>
+          <div className="i-ph">
+            <ChoicePhoto choice={page.photo} mode={mode} />
+          </div>
+          <div className="note">
+            {b.stockCutoff ? `Stock al ${cutoffLabel(b.stockCutoff)}. ` : ""}
+            {b.settings.availabilityNote}
+          </div>
+          <div className="brands">
+            {page.brands.map((brand) => (
+              <span key={brand.name}>{brand.logo ? <img src={src(brand.logo, mode)} alt={brand.name} /> : brand.name}</span>
+            ))}
+          </div>
+          <div className="num">{page.number}</div>
+        </div>
+      );
+    case "index":
+      return (
+        <div className="pg index">
+          <div className="x-txt">
+            <h4>{indexTitle(b)}</h4>
+            {page.entries.map((e) => (
+              <div className="x-row" key={`${e.name}-${e.page}`}>
+                <span>{e.name}</span>
+                <span>{e.page}</span>
+              </div>
+            ))}
+          </div>
+          <div className="x-ph">
+            <ChoicePhoto choice={page.photo} mode={mode} />
+          </div>
+          <Foot n={page.number} />
+        </div>
+      );
+    case "featured":
+      return (
+        <div className="pg feat">
+          <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
+          <div className="ft">
+            <div className="kick">
+              {page.model.brand} · {KIND_LABEL[b.category] ?? b.category}
+            </div>
+            <h3>{page.model.name}</h3>
+          </div>
+          <div className="num">{page.number}</div>
+        </div>
+      );
+    case "model":
+      return orientation(page.model) === "horizontal" ? (
+        <div className="pg lb">
+          <div className="m-ph">
+            <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
+            <Brand model={page.model} mode={mode} />
+          </div>
+          <ModelText model={page.model} b={b} mode={mode} />
+          <Foot n={page.number} />
+        </div>
+      ) : (
+        <div className="pg la">
+          <ModelText model={page.model} b={b} mode={mode} />
+          <div className="m-ph">
+            <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} />
+            <Brand model={page.model} mode={mode} />
+          </div>
+          <Foot n={page.number} />
+        </div>
+      );
+    case "quote":
+      return (
+        <div className="pg quote">
+          <div className="q">
+            <blockquote>“{b.quote?.text}”</blockquote>
+            {b.quote?.author && <cite>{b.quote.author}</cite>}
+          </div>
+          <Foot n={page.number} />
+        </div>
+      );
+    case "back":
+      return (
+        <div className="pg backc">
+          <ChoicePhoto choice={page.photo} mode={mode} />
+          <div className="cv">
+            <Logo b={b} mode={mode} />
+            <div className="sub">
+              {b.settings.web}
+              <br />
+              {b.settings.whatsapp}
+              <br />
+              {b.settings.instagram}
+            </div>
+          </div>
+        </div>
+      );
+  }
+}
+
+/** Todas las páginas del brochure, con las tipografías de la plantilla. */
+export function BrochurePages({ b, mode, className = "" }: { b: BrochureData; mode: ImageMode; className?: string }) {
+  const pages = buildPages(b);
+  return (
+    <div className={`brochure ${brochureFontClasses} ${className}`}>
+      {pages.map((page, i) => (
+        <PageView key={i} page={page} b={b} mode={mode} />
+      ))}
+    </div>
+  );
+}
+
+export function pageCount(b: BrochureData): number {
+  return buildPages(b).length;
+}

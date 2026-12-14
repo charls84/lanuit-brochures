@@ -1,0 +1,58 @@
+import type { Framing } from "@/lib/db/schema";
+
+/** Imagen lista para una página: dirección para el PDF, dirección para el link y medidas. */
+export type PageImage = {
+  printUrl: string;
+  screenUrl: string;
+  width: number | null;
+  height: number | null;
+};
+
+export type BrochureModel = {
+  fichaId: string;
+  name: string;
+  variant: string | null;
+  brand: string;
+  brandLogo: PageImage | null;
+  designer: string | null;
+  body: string;
+  ambient: PageImage | null;
+  framing: Framing;
+  dimension: PageImage | null;
+  product: PageImage | null;
+  featured: boolean;
+  comingSoon: boolean;
+};
+
+export type BrochureSettings = {
+  introTitle: string;
+  introText: string;
+  tagline: string;
+  web: string;
+  whatsapp: string;
+  instagram: string;
+  availabilityNote: string;
+  logo: PageImage | null;
+};
+
+export type PhotoChoice = { image: PageImage; framing: Framing } | null;
+
+export type BrochureData = {
+  id: string;
+  slug: string;
+  kind: "mensual" | "demanda";
+  category: string;
+  clientName: string | null;
+  /** Primer día del mes, AAAA-MM-DD. */
+  period: string;
+  stockCutoff: string | null;
+  showKicker: boolean;
+  showDesigner: boolean;
+  quote: { text: string; author: string | null } | null;
+  settings: BrochureSettings;
+  models: BrochureModel[];
+  /** Fotos elegidas para portada, introducción e índice (null = la del modelo por defecto). */
+  cover: PhotoChoice;
+  intro: PhotoChoice;
+  index: PhotoChoice;
+};

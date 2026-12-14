@@ -80,8 +80,8 @@ export default function Home() {
         <div className="lead">
           <h1>Brochures La Nuit</h1>
           <p className="muted">
-            Primera versión de la aplicación real. Ya puedes cargar los 5 modelos de la fase 1 y subir sus fotos. El brochure de
-            muestra llega en la siguiente etapa.
+            Primera versión de la aplicación real. Ya puedes subir las fotos de los 5 modelos de la fase 1 y ver cómo queda el
+            brochure con el diseño Galería.
           </p>
         </div>
         <div className="grid">
@@ -91,6 +91,18 @@ export default function Home() {
             <div className="row">
               <Link className="btn" href="/fichas">
                 Ir a fichas
+              </Link>
+            </div>
+          </div>
+          <div className="card">
+            <h2>Brochure de muestra</h2>
+            <p className="muted">
+              Stock apliques · Diciembre 2026, armado con los 5 modelos y el diseño Galería. Los modelos sin foto muestran un
+              recuadro de marcador.
+            </p>
+            <div className="row">
+              <Link className="btn" href="/print/stock-apliques-diciembre-2026">
+                Ver las páginas
               </Link>
             </div>
           </div>

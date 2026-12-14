@@ -1,0 +1,81 @@
+import type { BrochureData, BrochureModel, PhotoChoice } from "./types";
+
+/**
+ * Arma la lista de páginas del brochure con su numeración. El índice sale de aquí,
+ * así que siempre coincide con las páginas reales (el brochure de noviembre tenía el índice corrido).
+ */
+export type Page =
+  | { type: "cover"; photo: PhotoChoice }
+  | { type: "intro"; number: number; photo: PhotoChoice; brands: { name: string; logo: BrochureModel["brandLogo"] }[] }
+  | { type: "index"; number: number; photo: PhotoChoice; entries: { name: string; page: number }[] }
+  | { type: "featured"; number: number; model: BrochureModel }
+  | { type: "model"; number: number; model: BrochureModel }
+  | { type: "quote"; number: number }
+  | { type: "back"; photo: PhotoChoice };
+
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+function parseDate(value: string): { y: number; m: number; d: number } {
+  const [y, m, d] = value.split("-").map(Number);
+  return { y, m, d };
+}
+
+/** "Diciembre, 2026" */
+export function periodLabel(period: string): string {
+  const { y, m } = parseDate(period);
+  const month = MONTHS[m - 1];
+  return `${month.charAt(0).toUpperCase()}${month.slice(1)}, ${y}`;
+}
+
+/** "1 de diciembre de 2026" */
+export function cutoffLabel(date: string): string {
+  const { y, m, d } = parseDate(date);
+  return `${d} de ${MONTHS[m - 1]} de ${y}`;
+}
+
+export function coverLine(b: Pick<BrochureData, "kind" | "category" | "clientName">): string {
+  if (b.kind === "demanda") return `Selección para ${b.clientName ?? "el cliente"}`;
+  return b.category === "apliques" ? "Stock apliques decorativos" : `Stock ${b.category}`;
+}
+
+export function indexTitle(b: Pick<BrochureData, "kind" | "category">): string {
+  if (b.kind === "demanda") return "Selección";
+  return `${b.category.charAt(0).toUpperCase()}${b.category.slice(1)}`;
+}
+
+/** Foto por defecto: la del modelo en esa posición (o el último disponible). */
+function defaultPhoto(models: BrochureModel[], position: number): PhotoChoice {
+  const withPhoto = models.filter((m) => m.ambient);
+  const model = withPhoto[Math.min(position, withPhoto.length - 1)];
+  return model?.ambient ? { image: model.ambient, framing: model.framing } : null;
+}
+
+export function buildPages(b: BrochureData): Page[] {
+  const cover = b.cover ?? defaultPhoto(b.models, 0);
+  const pages: Page[] = [{ type: "cover", photo: cover }];
+
+  const brands: { name: string; logo: BrochureModel["brandLogo"] }[] = [];
+  for (const m of b.models) if (!brands.some((x) => x.name === m.brand)) brands.push({ name: m.brand, logo: m.brandLogo });
+  pages.push({ type: "intro", number: 2, photo: b.intro ?? defaultPhoto(b.models, 1), brands });
+
+  // Página de cada modelo: un modelo destacado ocupa dos (foto completa + ficha). El índice apunta a la primera.
+  let next = 4;
+  const entries: { name: string; page: number }[] = [];
+  const modelPages: Page[] = [];
+  for (const model of b.models) {
+    entries.push({ name: model.variant ? `${model.name} ${model.variant}` : model.name, page: next });
+    if (model.featured) modelPages.push({ type: "featured", number: next++, model });
+    modelPages.push({ type: "model", number: next++, model });
+  }
+  pages.push({ type: "index", number: 3, photo: b.index ?? defaultPhoto(b.models, 2), entries }, ...modelPages);
+
+  if (b.quote?.text.trim()) pages.push({ type: "quote", number: next++ });
+  pages.push({ type: "back", photo: cover });
+  return pages;
+}
+
+export function orientation(model: BrochureModel): "vertical" | "horizontal" {
+  const w = model.ambient?.width ?? 0;
+  const h = model.ambient?.height ?? 0;
+  return w > h ? "horizontal" : "vertical";
+}
