@@ -320,9 +320,10 @@ export function FichaEditor({
           <h2 id={fid("vista")}>Así se ve la página</h2>
           {missing.length === 0 ? <span className="chip ok">Completa</span> : <span className="chip warn">Falta {missing.join(" y ")}</span>}
         </div>
-        <button type="button" className="page-button" onClick={() => dialog.current?.showModal()} aria-label="Ver la página en grande">
+        {/* Atajo con el mouse; el botón "Ver en grande" es el acceso con teclado. */}
+        <div className="page-button" onClick={() => dialog.current?.showModal()}>
           <PagePreview model={model} category={draft.category} showExtras={showExtras} />
-        </button>
+        </div>
         <div className="row">
           <button type="button" className="btn ghost" onClick={() => dialog.current?.showModal()}>
             Ver en grande
