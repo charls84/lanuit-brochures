@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { adminOrError } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
 import { processImage } from "@/lib/images/process";
 import { PHOTO_KINDS, type PhotoKind } from "@/lib/images/sizes";
@@ -19,6 +20,8 @@ export type ActionResult = { ok: true; message: string } | { ok: false; message:
  * Se puede correr varias veces: lo que ya existe no se duplica ni se sobrescribe.
  */
 export async function loadSampleModels(): Promise<ActionResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   if (!process.env.DATABASE_URL) {
     return { ok: false, message: "Este ambiente no tiene base de datos conectada. Hazlo desde staging." };
   }
@@ -83,6 +86,8 @@ const COLUMN = { ambiente: "ambientAssetId", dibujo: "dimensionAssetId", product
  * Lee sus medidas, crea la versión para el PDF y la versión para el link, y la asigna a la ficha.
  */
 export async function registerPhoto(input: z.input<typeof registerSchema>): Promise<ActionResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Faltan datos de la foto. Vuelve a subirla." };
   const { fichaId, kind, url } = parsed.data;
@@ -140,6 +145,8 @@ const removeSchema = z.object({ fichaId: z.string().uuid(), kind: z.enum(PHOTO_K
 
 /** Quita la foto de la ficha. El archivo se conserva en el almacenamiento. */
 export async function removePhoto(input: z.input<typeof removeSchema>): Promise<ActionResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   const parsed = removeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "No pudimos identificar la foto." };
   try {
@@ -159,6 +166,8 @@ export type SaveResult = { ok: true; message: string; id: string } | { ok: false
 
 /** Crea o actualiza el texto, los datos y el encuadre de una ficha. Las imágenes se guardan al subirlas. */
 export async function saveFicha(input: FichaFormInput): Promise<SaveResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   const parsed = fichaFormSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -197,6 +206,8 @@ export async function saveFicha(input: FichaFormInput): Promise<SaveResult> {
 
 /** Borra una ficha que no esté en ningún brochure. Sus imágenes se conservan en el almacenamiento. */
 export async function deleteFicha(id: string): Promise<ActionResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   if (!z.string().uuid().safeParse(id).success) return { ok: false, message: "No pudimos identificar la ficha." };
   try {
     const database = db();

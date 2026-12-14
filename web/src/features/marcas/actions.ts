@@ -3,6 +3,7 @@
 import { count, eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { adminOrError } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
 import { processImage } from "@/lib/images/process";
 import { isOwnBlobUrl, putPublic, storageConfigured } from "@/lib/storage/blob";
@@ -15,6 +16,8 @@ const nameSchema = z.string().trim().min(1, "Escribe el nombre de la marca.").ma
 
 /** Agrega una marca. Si ya existe con el mismo nombre (sin importar mayúsculas), devuelve esa. */
 export async function createBrand(rawName: string): Promise<BrandResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   const parsed = nameSchema.safeParse(rawName);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   const name = parsed.data;
@@ -33,6 +36,8 @@ export async function createBrand(rawName: string): Promise<BrandResult> {
 
 /** Borra una marca que no tenga fichas. */
 export async function deleteBrand(id: string): Promise<BrandResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   if (!z.string().uuid().safeParse(id).success) return { ok: false, message: "No pudimos identificar la marca." };
   try {
     const database = db();
@@ -56,6 +61,8 @@ const logoSchema = z.object({ brandId: z.string().uuid(), url: z.string().url() 
 
 /** Se llama después de que el navegador sube el logo original: crea sus versiones y lo asigna a la marca. */
 export async function registerBrandLogo(input: z.input<typeof logoSchema>): Promise<BrandResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   const parsed = logoSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Faltan datos del logo. Vuelve a subirlo." };
   const { brandId, url } = parsed.data;
@@ -93,6 +100,8 @@ export async function registerBrandLogo(input: z.input<typeof logoSchema>): Prom
 
 /** Quita el logo: la marca vuelve a mostrarse con su nombre escrito. */
 export async function removeBrandLogo(brandId: string): Promise<BrandResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   if (!z.string().uuid().safeParse(brandId).success) return { ok: false, message: "No pudimos identificar la marca." };
   try {
     await db().update(brands).set({ logoAssetId: null }).where(eq(brands.id, brandId));

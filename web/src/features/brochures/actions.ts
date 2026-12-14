@@ -3,6 +3,7 @@
 import { eq, inArray, like } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { adminOrError } from "@/lib/auth/session";
 import { monthName, nextPeriod } from "@/features/brochure/pages";
 import { db, schema } from "@/lib/db/client";
 import { CATEGORIES } from "@/lib/db/schema";
@@ -36,6 +37,8 @@ function slugBase(b: { kind: "mensual" | "demanda"; category: string; clientName
 
 /** Crea un borrador vacío. La fecha de corte arranca en el primer día del mes. */
 export async function createBrochure(input: z.input<typeof createSchema>): Promise<BrochureResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   const data = parsed.data;
@@ -56,6 +59,8 @@ export async function createBrochure(input: z.input<typeof createSchema>): Promi
 
 /** Guarda modelos, orden, fotos de las páginas y diseño, todo junto. */
 export async function saveBrochure(id: string, input: BuilderState): Promise<BrochureResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   if (!z.string().uuid().safeParse(id).success) return { ok: false, message: "No pudimos identificar el brochure." };
   const parsed = builderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
@@ -116,6 +121,8 @@ export async function saveBrochure(id: string, input: BuilderState): Promise<Bro
 
 /** Copia un brochure mensual para el mes siguiente: mismos modelos, orden y diseño. Queda como borrador. */
 export async function duplicateBrochure(id: string): Promise<BrochureResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   if (!z.string().uuid().safeParse(id).success) return { ok: false, message: "No pudimos identificar el brochure." };
   try {
     const database = db();
@@ -161,6 +168,8 @@ export async function duplicateBrochure(id: string): Promise<BrochureResult> {
 
 /** Borra un borrador. Los brochures publicados no se borran. */
 export async function deleteBrochure(id: string): Promise<BrochureResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   if (!z.string().uuid().safeParse(id).success) return { ok: false, message: "No pudimos identificar el brochure." };
   try {
     const database = db();
@@ -184,6 +193,8 @@ const slotPhotoSchema = z.object({ brochureId: z.string().uuid(), url: z.string(
 
 /** Foto propia para portada, introducción o índice: crea sus versiones. Se asigna a la página al guardar el borrador. */
 export async function registerSlotPhoto(input: z.input<typeof slotPhotoSchema>): Promise<SlotPhotoResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   const parsed = slotPhotoSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Faltan datos de la foto. Vuelve a subirla." };
   const { brochureId, url } = parsed.data;

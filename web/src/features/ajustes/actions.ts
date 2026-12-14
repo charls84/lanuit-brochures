@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { adminOrError } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
 import { processImage } from "@/lib/images/process";
 import { isOwnBlobUrl, putPublic, storageConfigured } from "@/lib/storage/blob";
@@ -25,6 +26,8 @@ export type SettingsInput = z.input<typeof settingsSchema>;
 
 /** Guarda los datos fijos de La Nuit. Aplican a borradores y brochures nuevos. */
 export async function saveSettings(input: SettingsInput): Promise<SettingsResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -43,6 +46,8 @@ export async function saveSettings(input: SettingsInput): Promise<SettingsResult
 
 /** Logo de La Nuit para la portada y la contraportada. Se llama después de subir el original. */
 export async function registerLaNuitLogo(url: string): Promise<SettingsResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   if (!z.string().url().safeParse(url).success) return { ok: false, message: "Faltan datos del logo. Vuelve a subirlo." };
   if (!storageConfigured()) return { ok: false, message: "Este ambiente no tiene almacenamiento de archivos conectado." };
   if (!isOwnBlobUrl(url, "ajustes/")) return { ok: false, message: "El logo no está en el almacenamiento de este ambiente." };
@@ -79,6 +84,8 @@ export async function registerLaNuitLogo(url: string): Promise<SettingsResult> {
 
 /** Quita el logo: la portada vuelve a mostrar "LA NUIT" escrito. */
 export async function removeLaNuitLogo(): Promise<SettingsResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
   try {
     await db().update(settings).set({ logoAssetId: null, updatedAt: new Date() });
     refresh();

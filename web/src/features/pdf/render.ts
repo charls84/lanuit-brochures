@@ -1,6 +1,7 @@
 import "server-only";
 import puppeteer, { type Browser } from "puppeteer-core";
 import sharp from "sharp";
+import { createPrintToken } from "@/lib/auth/print-token";
 
 /** Chrome instalado en Windows, para probar en el computador. En Vercel se usa @sparticuz/chromium. */
 const LOCAL_CHROME = process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -38,7 +39,10 @@ export async function renderBrochure({ origin, slug, protectionCookie }: { origi
       await browser.setCookie({ name: "_vercel_jwt", value: protectionCookie, domain: hostname, path: "/", secure: true, httpOnly: true, sameSite: "Lax" });
     }
     const page = await browser.newPage();
-    await page.goto(`${origin}/print/${encodeURIComponent(slug)}`, { waitUntil: "networkidle0", timeout: 45_000 });
+    // Permiso interno de pocos minutos: la vista de impresión pide sesión, y el generador no tiene una.
+    const token = createPrintToken(slug);
+    const printUrl = `${origin}/print/${encodeURIComponent(slug)}${token ? `?t=${encodeURIComponent(token)}` : ""}`;
+    await page.goto(printUrl, { waitUntil: "networkidle0", timeout: 45_000 });
 
     // Que no salga el PDF con tipografías de respaldo ni con fotos a medio cargar.
     await page.evaluate(async () => {

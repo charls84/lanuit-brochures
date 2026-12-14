@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db, schema } from "@/lib/db/client";
 import { coverLine, periodLabel } from "@/features/brochure/pages";
 import { renderBrochure } from "@/features/pdf/render";
+import { adminOrError } from "@/lib/auth/session";
 import { putPublic, storageConfigured } from "@/lib/storage/blob";
 
 // Abrir Chromium y armar el PDF puede tardar entre 10 y 30 segundos la primera vez.
@@ -30,7 +31,9 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/b
   const [b] = await database.select().from(brochures).where(eq(brochures.slug, slug)).limit(1);
   if (!b) return NextResponse.json({ error: "No encontramos ese brochure." }, { status: 404 });
 
+  // Forzar un PDF nuevo es solo para quien tiene sesión; el cliente solo descarga.
   const force = request.nextUrl.searchParams.get("regenerar") === "1";
+  if (force && (await adminOrError())) return NextResponse.json({ error: "Entra a la plataforma para generar un PDF nuevo." }, { status: 401 });
   if (b.pdfAssetId && !force) {
     const [pdf] = await database.select().from(assets).where(eq(assets.id, b.pdfAssetId)).limit(1);
     const items = await database.select({ id: brochureItems.fichaId }).from(brochureItems).where(eq(brochureItems.brochureId, b.id));

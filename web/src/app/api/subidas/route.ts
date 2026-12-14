@@ -3,6 +3,7 @@ import { handleUploadPresigned, type HandleUploadPresignedBody } from "@vercel/b
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAdmin } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
 import { PHOTO_KINDS, type PhotoKind } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from "@/lib/storage/upload-client";
@@ -38,10 +39,14 @@ async function folderFor(payload: z.infer<typeof payloadSchema>): Promise<string
  * sin pasar por el servidor (que acepta como máximo 4,5 MB por solicitud).
  * El permiso solo vale para la carpeta de esa ficha o marca, para imágenes, y por 10 minutos.
  *
- * Staging: cualquiera que pueda abrir staging puede subir imágenes (staging pide sesión de Vercel).
- * Antes de producción hay que exigir inicio de sesión aquí.
+ * Exige sesión de administrador (en staging sin configurar, la protección de Vercel).
  */
 export async function POST(request: Request) {
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "Tu sesión terminó. Vuelve a entrar." }, { status: 401 });
+  }
   const body = (await request.json()) as HandleUploadPresignedBody;
 
   try {
