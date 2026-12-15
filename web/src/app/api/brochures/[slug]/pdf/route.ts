@@ -6,6 +6,7 @@ import { coverLine, periodLabel } from "@/features/brochure/pages";
 import { getPublishedVersion } from "@/features/brochure/data";
 import { renderBrochure } from "@/features/pdf/render";
 import { adminOrError } from "@/lib/auth/session";
+import { logoSvg } from "@/lib/marca/logo";
 import { putPublic, storageConfigured } from "@/lib/storage/blob";
 
 // Abrir Chromium y armar el PDF puede tardar entre 10 y 30 segundos la primera vez.
@@ -37,8 +38,8 @@ const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /** Página sencilla con la marca de La Nuit: quien pulsa "Descargar PDF" nunca ve un mensaje técnico. */
 function messagePage(status: number, title: string, text: string, back?: { href: string; label: string }) {
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} · La Nuit</title>
-<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#2a2723;color:#fff;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;text-align:center}main{max-width:420px}.m{color:#d3b767;letter-spacing:.2em;font-size:14px}h1{font-size:22px;margin:12px 0}p{color:rgba(255,255,255,.75);margin:0 0 20px}a{display:inline-block;background:#d3b767;color:#171717;font-weight:600;text-decoration:none;padding:10px 16px;border-radius:7px}</style></head>
-<body><main><span class="m">LA NUIT</span><h1>${esc(title)}</h1><p>${esc(text)}</p>${back ? `<a href="${esc(back.href)}">${esc(back.label)}</a>` : ""}</main></body></html>`;
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#2a2723;color:#fff;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;text-align:center}main{max-width:420px}h1{font-size:22px;margin:20px 0 12px}p{color:rgba(255,255,255,.75);margin:0 0 20px}a{display:inline-block;background:#d3b767;color:#171717;font-weight:600;text-decoration:none;padding:10px 16px;border-radius:7px}</style></head>
+<body><main>${logoSvg("oscuro", true, 200)}<h1>${esc(title)}</h1><p>${esc(text)}</p>${back ? `<a href="${esc(back.href)}">${esc(back.label)}</a>` : ""}</main></body></html>`;
   return new NextResponse(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
 

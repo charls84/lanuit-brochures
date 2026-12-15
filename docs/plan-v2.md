@@ -221,3 +221,10 @@ Pendiente:
 - El inicio muestra en grande el último brochure trabajado que tenga modelos (inclinación al pasar el mouse; Hojear, Editar, Copiar link, Descargar PDF) y debajo dos estanterías, Publicados y En borrador, con las portadas reales. El resumen de fichas queda en una franja abajo.
 - Hojear: lector de a dos páginas (una en el celular) con giro de página; flechas, teclado, deslizar y saltos desde el índice. Sin animación si el equipo pide reducir movimiento.
 - Solo interno: los clientes siguen viendo únicamente su link `/b/...`.
+
+## 13. Logo oficial (15 dic 2026)
+
+- Logo redibujado en vector a partir de los archivos del cliente (versión para fondo claro y para fondo oscuro) y comparado con el original. Vive en `web/src/lib/marca/logo.ts`; copias sueltas en `docs/marca/`.
+- Brochures: dorado para fondo oscuro sobre fotos (Galería, Nocturna y todas las contraportadas), dorado para fondo claro en la portada de Revista, un solo color en la portada de Color y en los pies de página. La foto lleva una sombra suave detrás del logo.
+- El lema viene dentro del logo. Si en Ajustes se escribe otro lema, la portada muestra solo las letras y el lema nuevo debajo. En Ajustes se puede subir otro logo y volver al oficial.
+- Plataforma: barra superior, entrar, mensajes de error, link de clientes y mensajes del PDF. Ícono de la pestaña con las letras L y N del logo (propuesta, por confirmar con el cliente).

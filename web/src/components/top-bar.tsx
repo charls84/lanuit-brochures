@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth/session";
+import { LaNuitLogo } from "./la-nuit-logo";
 import { NavLinks, NavLinksFallback } from "./nav-links";
 
 /** Quién está dentro y el botón para salir. Lee la cookie, así que va dentro de Suspense. */
@@ -34,8 +35,8 @@ export function TopBar() {
   return (
     <header className="top">
       <div className="top-in">
-        <Link href="/" className="wordmark">
-          LA NUIT
+        <Link href="/" className="wordmark" aria-label="La Nuit, ir al inicio">
+          <LaNuitLogo variant="oscuro" tagline={false} />
         </Link>
         <Suspense fallback={<NavLinksFallback />}>
           <NavLinks />

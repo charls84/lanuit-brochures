@@ -82,14 +82,14 @@ export async function registerLaNuitLogo(url: string): Promise<SettingsResult> {
   }
 }
 
-/** Quita el logo: la portada vuelve a mostrar "LA NUIT" escrito. */
+/** Quita el logo subido: los brochures vuelven al logo oficial. */
 export async function removeLaNuitLogo(): Promise<SettingsResult> {
   const denied = await adminOrError();
   if (denied) return denied;
   try {
     await db().update(settings).set({ logoAssetId: null, updatedAt: new Date() });
     refresh();
-    return { ok: true, message: "Logo quitado. La portada muestra LA NUIT escrito." };
+    return { ok: true, message: "Listo: los brochures usan el logo oficial." };
   } catch (error) {
     console.error("[quitar logo La Nuit]", error);
     return { ok: false, message: "No pudimos quitar el logo. Vuelve a intentarlo." };

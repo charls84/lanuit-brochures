@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { LaNuitLogo } from "@/components/la-nuit-logo";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
@@ -10,7 +11,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   return (
     <main className="signin">
       <div className="card signin-card">
-        <span className="wordmark on-light">LA NUIT</span>
+        <LaNuitLogo variant="claro" className="signin-logo" />
         <h1>Algo falló al cargar esta pantalla</h1>
         <p className="muted">Vuelve a intentarlo. Si sigue fallando, puede que tu sesión haya terminado: vuelve a entrar.</p>
         <div className="row">

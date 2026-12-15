@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LaNuitLogo } from "@/components/la-nuit-logo";
 
 type Mode = "lectura" | "pagina";
 
@@ -42,7 +43,7 @@ export function ViewerShell({ title, pdfHref, pages, children }: { title: string
   return (
     <div className={`viewer${mode === "lectura" ? " is-reading" : ""}`}>
       <header className="viewer-bar">
-        <span className="viewer-mark">LA NUIT</span>
+        <LaNuitLogo variant="oscuro" tagline={false} className="viewer-mark" />
         <h1 className="viewer-title">{title}</h1>
         <span className="viewer-count" aria-label={`Página ${current} de ${pages}`}>
           {current} / {pages}

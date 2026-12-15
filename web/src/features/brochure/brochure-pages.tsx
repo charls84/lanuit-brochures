@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- las páginas se imprimen a PDF: las imágenes ya vienen redimensionadas desde el almacenamiento */
 import "./brochure.css";
 import type { ReactNode } from "react";
+import { LaNuitLogo } from "@/components/la-nuit-logo";
+import { isLogoTagline } from "@/lib/marca/logo";
 import { brochureFontClasses, typographyStyle } from "./fonts";
 import { lookAttributes } from "./look";
 import { buildPages, coverLine, cutoffLabel, indexTitle, orientation, periodLabel, type Page } from "./pages";
@@ -46,7 +48,9 @@ function Foot({ n }: { n: number }) {
   return (
     <>
       <div className="band" />
-      <div className="foot">LA NUIT</div>
+      <div className="foot">
+        <LaNuitLogo variant="mono" tagline={false} />
+      </div>
       <div className="num">{n}</div>
     </>
   );
@@ -89,8 +93,20 @@ function ModelText({ model, b, mode }: { model: BrochureModel; b: BrochureData; 
   );
 }
 
-function Logo({ b, mode }: { b: BrochureData; mode: ImageMode }) {
-  return <div className="logo">{b.settings.logo ? <img src={src(b.settings.logo, mode)} alt="La Nuit" /> : "LA NUIT"}</div>;
+/**
+ * Logo de portada y contraportada: el oficial, o el que se haya subido en Ajustes.
+ * Cada plantilla lo lleva en la versión que se lee sobre su fondo: foto, panel blanco (Revista) o color del mes (Color).
+ */
+function Logo({ b, mode, place }: { b: BrochureData; mode: ImageMode; place: "cover" | "back" }) {
+  const own = b.settings.logo;
+  const withTagline = !own && isLogoTagline(b.settings.tagline);
+  const variant = place === "back" ? "oscuro" : b.template === "revista" ? "claro" : b.template === "color" ? "mono" : "oscuro";
+  return (
+    <>
+      <div className="logo">{own ? <img src={src(own, mode)} alt="La Nuit" /> : <LaNuitLogo variant={variant} tagline={withTagline} />}</div>
+      {place === "cover" && !withTagline && <div className="tag">{b.settings.tagline}</div>}
+    </>
+  );
 }
 
 /** Ancla de cada página numerada: el índice enlaza a ellas (en el link y en el PDF). */
@@ -106,8 +122,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
         <div id={anchor} className="pg cover">
           <ChoicePhoto choice={page.photo} mode={mode} />
           <div className="cv">
-            <Logo b={b} mode={mode} />
-            <div className="tag">{b.settings.tagline}</div>
+            <Logo b={b} mode={mode} place="cover" />
             <div className="sub">
               {coverLine(b)}
               <br />
@@ -204,7 +219,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
         <div id={anchor} className="pg backc">
           <ChoicePhoto choice={page.photo} mode={mode} />
           <div className="cv">
-            <Logo b={b} mode={mode} />
+            <Logo b={b} mode={mode} place="back" />
             <div className="sub">
               {b.settings.web}
               <br />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LaNuitLogo } from "@/components/la-nuit-logo";
 import { authConfigured } from "@/lib/auth/config";
 
 export const metadata: Metadata = { title: "Entrar · Brochures La Nuit" };
@@ -51,7 +52,7 @@ export default function SignInPage({ searchParams }: PageProps<"/entrar">) {
   return (
     <main className="signin">
       <div className="card signin-card">
-        <span className="wordmark on-light">LA NUIT</span>
+        <LaNuitLogo variant="claro" className="signin-logo" />
         <h1>Brochures</h1>
         <p className="muted">Entra con tu cuenta de Google para armar y publicar los brochures.</p>
         <Suspense fallback={null}>

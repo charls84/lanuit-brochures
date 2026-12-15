@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- logo ya optimizado en el almacenamiento */
 import { useRef, useState, useTransition } from "react";
+import { LaNuitLogo } from "@/components/la-nuit-logo";
 import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { buildPages } from "@/features/brochure/pages";
@@ -91,14 +92,14 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
         <section className="card" aria-labelledby="aj-logo">
           <h2 id="aj-logo">Logo de La Nuit</h2>
           <div className="row">
-            <div className="brand-logo dark">{logo ? <img src={logo.screenUrl} alt="Logo de La Nuit" /> : <span className="small">Sin logo: la portada dice LA NUIT</span>}</div>
+            <div className="brand-logo dark">{logo ? <img src={logo.screenUrl} alt="Logo de La Nuit" /> : <LaNuitLogo variant="oscuro" />}</div>
             <input ref={fileInput} type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} hidden onChange={(e) => onLogo(e.target.files?.[0])} aria-label="Logo de La Nuit" />
             <button type="button" className="btn ghost" disabled={logoBusy} onClick={() => fileInput.current?.click()}>
-              {logo ? "Cambiar logo" : "Subir logo"}
+              {logo ? "Cambiar logo" : "Usar otro logo"}
             </button>
             {logo && (
               <button type="button" className="btn ghost" disabled={logoBusy} onClick={() => startLogo(async () => setLogoStatus((await removeLaNuitLogo()).message))}>
-                Quitar logo
+                Volver al logo oficial
               </button>
             )}
           </div>
@@ -107,7 +108,7 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
               {logoStatus}
             </span>
           )}
-          <p className="help">Va sobre la foto de la portada y de la contraportada: mejor PNG con fondo transparente en dorado o blanco, de al menos 800 px de ancho.</p>
+          <p className="help">Los brochures usan el logo oficial y cada plantilla lo ajusta a su fondo. Sube otro solo si lo necesitas, por ejemplo una versión de temporada: PNG con fondo transparente, en dorado o blanco, de al menos 800 px de ancho.</p>
         </section>
       </div>
 

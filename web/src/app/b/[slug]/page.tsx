@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./viewer.css";
+import { LaNuitLogo } from "@/components/la-nuit-logo";
 import { BrochurePages, pageCount } from "@/features/brochure/brochure-pages";
 import { getPublished } from "@/features/brochure/data";
 import { coverLine, periodLabel } from "@/features/brochure/pages";
@@ -40,7 +41,7 @@ function NotPublished() {
   return (
     <main className="viewer viewer-empty">
       <div>
-        <span className="viewer-mark">LA NUIT</span>
+        <LaNuitLogo variant="oscuro" className="viewer-mark" />
         <h1>Este brochure no está disponible</h1>
         <p>Puede que todavía no se haya publicado o que el link esté incompleto. Pide el link actualizado a tu asesor de La Nuit.</p>
       </div>

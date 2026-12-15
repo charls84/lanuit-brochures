@@ -7,7 +7,8 @@
   padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
   background: #171717; color: #fff;
 }
-.viewer-mark { color: #d3b767; letter-spacing: 0.2em; font-weight: 500; font-size: 14px; flex: none; }
+.viewer-mark { width: 78px; height: auto; flex: none; display: block; }
+.viewer-empty .viewer-mark { width: 200px; margin-bottom: 8px; }
 .viewer-title { flex: 1; min-width: 0; margin: 0; font-weight: 400; letter-spacing: 0; font-size: 13px; color: rgba(255, 255, 255, 0.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .viewer-download {
   flex: none; text-decoration: none; background: #d3b767; color: #171717; font-weight: 600; font-size: 13px;
@@ -65,7 +66,7 @@
   .viewer.is-reading .viewer-pages .pg.cover,
   .viewer.is-reading .viewer-pages .pg.backc,
   .viewer.is-reading .viewer-pages .pg.feat { height: calc(100svh - var(--bar)); border-bottom: 0; }
-  .viewer.is-reading .brochure .cv .logo { font-size: 34px; }
+  .viewer.is-reading .brochure .cv .logo svg, .viewer.is-reading .brochure .cv .logo img { width: min(230px, 62vw); }
   .viewer.is-reading .brochure .cv .tag { font-size: 10px; }
   .viewer.is-reading .brochure .cv .sub { font-size: 15px; margin-top: 18px; }
   .viewer.is-reading .brochure .feat .ft .kick { font-size: 11px; }
