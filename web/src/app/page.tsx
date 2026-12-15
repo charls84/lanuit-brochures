@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TopBar } from "@/components/top-bar";
+import { brochureFontClasses } from "@/features/brochure/fonts";
 import { coverLine, periodLabel } from "@/features/brochure/pages";
 import { listBrochuresAdmin } from "@/features/brochures/data";
 import { listFichas } from "@/features/fichas/data";
@@ -46,8 +47,9 @@ async function Home() {
     status: publishedVersion === null ? "borrador" : meta.status === "publicado" ? "publicado" : "cambios",
     data,
   }));
-  // Destacado: el último que se tocó, no el del mes más reciente.
-  const latest = [...brochures].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
+  // Destacado: el último que se tocó (no el del mes más reciente), y que ya tenga modelos.
+  const byEdit = [...brochures].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  const latest = byEdit.find((b) => b.data.models.length > 0) ?? byEdit[0];
 
   return (
     <Kiosk
@@ -62,7 +64,7 @@ export default function HomePage() {
   return (
     <>
       <TopBar />
-      <main className="kiosk-page">
+      <main className={`kiosk-page ${brochureFontClasses}`}>
         <div className="kiosk-wrap">
           <Suspense
             fallback={
