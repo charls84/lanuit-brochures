@@ -1,0 +1,203 @@
+/* Inicio estilo kiosco de revistas: fondo oscuro con el dorado de La Nuit para que las portadas resalten. */
+.kiosk-page {
+  --kz-bg: #12100e;
+  --kz-ink: #f3efe8;
+  --kz-muted: #a79f93;
+  --kz-line: rgba(243, 239, 232, 0.14);
+  --kz-gold: #d3b767;
+  background:
+    radial-gradient(1100px 560px at 18% -8%, rgba(211, 183, 103, 0.18), transparent 62%),
+    radial-gradient(900px 500px at 100% 30%, rgba(211, 183, 103, 0.07), transparent 60%),
+    var(--kz-bg);
+  color: var(--kz-ink);
+  min-height: calc(100svh - 56px);
+  padding: 40px 0 56px;
+}
+.kiosk-wrap { width: min(1180px, 100% - 40px); margin: 0 auto; display: grid; gap: 44px; }
+.kiosk-page a { color: inherit; }
+.kiosk-page :focus-visible { outline: 2px solid var(--kz-gold); outline-offset: 3px; }
+
+/* Botones */
+.kz-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: inherit; font-size: 14px; font-weight: 600; text-decoration: none;
+  padding: 10px 18px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--kz-line); background: rgba(243, 239, 232, 0.08); color: var(--kz-ink);
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.kz-btn:hover { background: rgba(243, 239, 232, 0.16); }
+.kz-btn.gold { background: var(--kz-gold); border-color: var(--kz-gold); color: #1c1a17; }
+.kz-btn.gold:hover { background: #e2c97f; }
+.kz-btn.ghost { background: transparent; }
+.kz-btn.ghost:hover { border-color: rgba(243, 239, 232, 0.4); }
+
+/* Portada destacada */
+.kz-hero { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 56px; align-items: center; }
+.kz-hero.empty { grid-template-columns: 1fr; min-height: 300px; }
+.kz-hero-book { perspective: 1400px; padding: 8px 0 18px; animation: kz-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.kz-book {
+  position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 2px 6px 6px 2px; overflow: hidden;
+  transform-style: preserve-3d; transition: transform 0.25s ease-out, box-shadow 0.25s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 28px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+.kz-book:hover { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 40px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(211, 183, 103, 0.12); }
+/* Lomo y brillo: hacen que la portada se lea como una revista y no como una imagen plana. */
+.kz-book::before, .kz-cover::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0, rgba(255, 255, 255, 0.14) 1.4%, rgba(0, 0, 0, 0.1) 3%, transparent 6%),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.1), transparent 38%);
+}
+.kz-hero-text { display: grid; gap: 10px; justify-items: start; animation: kz-fade 0.7s 0.1s both; }
+.kz-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--kz-gold); }
+.kz-hero h1 { font-family: var(--font-playfair), "Playfair Display", Georgia, serif; font-weight: 500; font-size: clamp(32px, 4.4vw, 54px); line-height: 1.05; margin: 0; letter-spacing: 0.005em; }
+.kz-period { font-family: var(--font-playfair), "Playfair Display", Georgia, serif; font-style: italic; font-size: clamp(18px, 2vw, 24px); margin: 0; color: var(--kz-muted); }
+.kz-meta { margin: 4px 0 0; color: var(--kz-muted); font-size: 14px; }
+.kz-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+/* Cinta de estado */
+.kz-ribbon {
+  position: absolute; z-index: 3; top: 10px; left: 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  padding: 4px 9px; border-radius: 999px;
+  background: rgba(18, 16, 14, 0.78); color: var(--kz-ink); backdrop-filter: blur(6px);
+}
+.kz-ribbon.ok { background: var(--kz-gold); color: #1c1a17; }
+.kz-ribbon.warn { background: #f0c66e; color: #3d2a00; }
+.kz-ribbon.inline { position: static; margin-top: 6px; }
+
+/* Estanterías */
+.kz-shelf { display: grid; gap: 16px; animation: kz-fade 0.6s 0.2s both; }
+.kz-shelf-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--kz-line); padding-bottom: 10px; }
+.kz-shelf-head h2 { margin: 0; font-family: var(--font-playfair), "Playfair Display", Georgia, serif; font-weight: 500; font-size: 26px; }
+.kz-shelf-head h2 span { font-family: inherit; font-size: 15px; color: var(--kz-muted); margin-left: 6px; }
+.kz-shelf-arrows { display: flex; gap: 8px; }
+.kz-shelf-arrows button {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--kz-line); background: transparent; color: var(--kz-ink);
+  font-size: 20px; line-height: 1; cursor: pointer;
+}
+.kz-shelf-arrows button:hover { background: rgba(243, 239, 232, 0.1); }
+.kz-row {
+  list-style: none; margin: 0; padding: 14px 4px 18px; display: grid; grid-auto-flow: column; grid-auto-columns: 184px; gap: 26px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 4px; scrollbar-width: thin; scrollbar-color: var(--kz-line) transparent;
+}
+.kz-card { display: grid; gap: 6px; align-content: start; scroll-snap-align: start; }
+.kz-cover {
+  position: relative; display: block; width: 100%; aspect-ratio: 210 / 297; padding: 0; border: 0; background: #1d1a17; cursor: pointer;
+  border-radius: 2px 5px 5px 2px; overflow: hidden;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4), 0 14px 30px rgba(0, 0, 0, 0.45);
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.22s;
+}
+.kz-cover:hover, .kz-cover:focus-visible { transform: translateY(-8px) rotate(-0.6deg); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4), 0 26px 44px rgba(0, 0, 0, 0.6); }
+.kz-new {
+  display: grid; place-content: center; justify-items: center; gap: 8px; text-decoration: none;
+  border: 1.5px dashed rgba(211, 183, 103, 0.55); background: rgba(211, 183, 103, 0.06); box-shadow: none;
+  color: var(--kz-gold); font-weight: 600; font-size: 14px;
+}
+.kz-new::before { display: none; }
+.kz-new span { font-size: 44px; font-weight: 300; line-height: 1; }
+.kz-new:hover { background: rgba(211, 183, 103, 0.12); box-shadow: none; }
+.kz-card-title { font-weight: 600; font-size: 14px; line-height: 1.3; text-decoration: none; margin-top: 6px; }
+.kz-card-title:hover { color: var(--kz-gold); }
+.kz-card-sub { font-size: 12.5px; color: var(--kz-muted); }
+
+/* Franja de fichas */
+.kz-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 18px 22px;
+  border: 1px solid var(--kz-line); border-radius: 14px; background: rgba(243, 239, 232, 0.04); font-size: 14px; color: var(--kz-muted);
+}
+.kz-strip strong { color: var(--kz-ink); font-size: 18px; margin-right: 4px; }
+.kz-strip a { text-decoration: none; }
+.kz-strip a:hover { color: var(--kz-gold); }
+.kz-strip-links { margin-left: auto; display: flex; gap: 18px; }
+.kz-strip-links a { color: var(--kz-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--kz-line); }
+
+.kz-skeleton { width: min(400px, 70vw); aspect-ratio: 210 / 297; border-radius: 6px; background: linear-gradient(100deg, #1d1a17 30%, #2a2622 50%, #1d1a17 70%) 0 0 / 200% 100%; animation: kz-shimmer 1.4s linear infinite; }
+
+@keyframes kz-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes kz-fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes kz-shimmer { to { background-position: -200% 0; } }
+
+/* Lector: hojear de a dos páginas */
+.reader {
+  --pw: min(calc((100vw - 170px) / 2), calc((100svh - 150px) * 210 / 297));
+  width: 100vw; height: 100svh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: radial-gradient(1200px 700px at 50% 40%, #2a2520, #0d0b0a 75%); color: #f3efe8;
+  display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+}
+.reader:not([open]) { display: none; }
+.reader::backdrop { background: #0d0b0a; }
+.reader.single { --pw: min(calc(100vw - 32px), calc((100svh - 160px) * 210 / 297)); }
+.reader-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; }
+.reader-title { display: grid; gap: 2px; min-width: 0; }
+.reader-title strong { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-title span { font-size: 13px; color: #a79f93; }
+.reader-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.reader .kz-btn { padding: 8px 14px; font-size: 13px; color: #f3efe8; }
+.reader-stage { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 0; }
+.reader-arrow {
+  width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(243, 239, 232, 0.2); background: rgba(243, 239, 232, 0.06);
+  color: #f3efe8; font-size: 26px; line-height: 1; cursor: pointer;
+}
+.reader-arrow:hover:not(:disabled) { background: rgba(243, 239, 232, 0.16); }
+.reader-arrow:disabled { opacity: 0.25; cursor: default; }
+.reader-count { text-align: center; margin: 0; padding: 12px; font-size: 13px; color: #a79f93; }
+
+.spread {
+  position: relative; display: grid; grid-template-columns: var(--pw) var(--pw); perspective: 2600px; cursor: pointer;
+  touch-action: pan-y; user-select: none; filter: drop-shadow(0 30px 50px rgba(0, 0, 0, 0.55));
+}
+.reader.single .spread { grid-template-columns: var(--pw); }
+.reader.single .slot.left { display: none; }
+.spread .slot { position: relative; width: var(--pw); aspect-ratio: 210 / 297; }
+/* Sombra del lomo: oscurece el borde de cada página que da al centro. */
+.spread .slot.left::after, .face.left::after, .spread .slot.right::after, .face.right::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+}
+.spread .slot.left::after, .face.left::after { background: linear-gradient(270deg, rgba(0, 0, 0, 0.22), transparent 9%); }
+.spread .slot.right::after, .face.right::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 9%); }
+.reader.single .spread .slot.right::after, .reader.single .face.right::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0.12), transparent 5%); }
+.spread .slot:empty::after { display: none; }
+
+.leaf { position: absolute; top: 0; z-index: 4; width: var(--pw); aspect-ratio: 210 / 297; transform-style: preserve-3d; }
+.leaf.right { left: var(--pw); transform-origin: left center; }
+.reader.single .leaf.right { left: 0; }
+.leaf.left { left: 0; transform-origin: right center; }
+.face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #f7f5f2; }
+.face:empty { background: transparent; }
+.face.back { transform: rotateY(180deg); }
+.leaf.out-right { animation: kz-turn-right 0.75s cubic-bezier(0.45, 0.05, 0.3, 1) forwards; }
+.leaf.out-left { animation: kz-turn-left 0.75s cubic-bezier(0.45, 0.05, 0.3, 1) forwards; }
+.leaf.in-right { animation: kz-turn-back 0.75s cubic-bezier(0.45, 0.05, 0.3, 1) forwards; }
+/* Luz sobre la hoja mientras gira. */
+.leaf .face::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; animation: kz-leaf-light 0.75s ease-in-out forwards; }
+@keyframes kz-turn-right { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes kz-turn-left { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+@keyframes kz-turn-back { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
+@keyframes kz-leaf-light { 0%, 100% { background: transparent; } 50% { background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), rgba(255, 255, 255, 0.08) 60%, rgba(0, 0, 0, 0.18)); } }
+
+.prefetch { position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none; overflow: hidden; }
+.prefetch .slot { position: absolute; inset: 0; }
+
+@media (max-width: 860px) {
+  .kz-hero { grid-template-columns: 1fr; gap: 28px; justify-items: center; text-align: center; }
+  .kz-hero-book { width: min(330px, 72vw); }
+  .kz-hero-text { justify-items: center; }
+  .kz-actions { justify-content: center; }
+  .kz-row { grid-auto-columns: 42vw; gap: 18px; }
+  .kz-strip-links { margin-left: 0; }
+}
+@media (max-width: 760px) {
+  .kiosk-page { padding-top: 24px; }
+  .reader-bar { padding: 10px 12px; }
+  .reader-actions .ghost { display: none; }
+  .reader-arrow { display: none; }
+}
+@media (pointer: coarse) {
+  .kz-shelf-arrows { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kz-hero-book, .kz-hero-text, .kz-shelf { animation: none; }
+  .kz-cover, .kz-book { transition: none; }
+  .kz-cover:hover, .kz-cover:focus-visible { transform: none; }
+}
