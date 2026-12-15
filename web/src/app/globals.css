@@ -408,6 +408,12 @@ input[type="date"] { font: inherit; border: 1px solid #cfcac1; border-radius: 7p
 .page-picker button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .titles-grid { display: grid; grid-template-columns: auto minmax(0, 1.6fr) minmax(0, 1fr); gap: 8px 12px; align-items: center; font-size: 13.5px; }
 .form h3 { margin: 8px 0 0; font-size: 14px; }
+@media (max-width: 640px) {
+  /* En celular el tipo va en su propio renglón, encima de sus dos títulos. */
+  .titles-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 4px 8px; }
+  .titles-grid > span:first-child { display: none; }
+  .titles-grid > span:nth-child(n + 4) { grid-column: 1 / -1; font-weight: 500; margin-top: 6px; }
+}
 .lib-title { font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; margin: 0 -6px; background: transparent; width: calc(100% + 12px); }
 .lib-title:hover, .lib-title:focus { border-color: #cfcac1; background: #fff; }
 .lib-preview { display: grid; gap: 12px; margin-bottom: 12px; }
