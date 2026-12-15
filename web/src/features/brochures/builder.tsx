@@ -22,11 +22,12 @@ import { InfoForm } from "./info-form";
 import { SLOTS, SLOT_LABELS, assemble, type BrochureMeta, type BuilderState, type Slot } from "./model";
 import type { MonthOption } from "./months";
 
-const STEPS: { key: StepKey; label: string }[] = [
-  { key: "modelos", label: "Modelos" },
-  { key: "diseno", label: "Diseño" },
-  { key: "fotos", label: "Fotos y textos" },
-  { key: "publicar", label: "Revisar y publicar" },
+/** `short` es el nombre en el celular. */
+const STEPS: { key: StepKey; label: string; short: string }[] = [
+  { key: "modelos", label: "Modelos", short: "Modelos" },
+  { key: "diseno", label: "Diseño", short: "Diseño" },
+  { key: "fotos", label: "Fotos y textos", short: "Fotos" },
+  { key: "publicar", label: "Revisar y publicar", short: "Publicar" },
 ];
 
 type Notice = { ok: boolean; text: string; undo?: BuilderState };
@@ -254,7 +255,10 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
                 <span className="step-n" aria-hidden>
                   {i + 1}
                 </span>
-                <span className="step-label">{x.label}</span>
+                <span className="step-label">
+                  <span className="wide-only">{x.label}</span>
+                  <span className="narrow-only">{x.short}</span>
+                </span>
                 {x.key === "modelos" && s.items.length > 0 && <span className="step-count">{s.items.length}</span>}
               </button>
             ))}

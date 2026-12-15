@@ -228,3 +228,17 @@ Pendiente:
 - Brochures: dorado para fondo oscuro sobre fotos (Galería, Nocturna y todas las contraportadas), dorado para fondo claro en la portada de Revista, un solo color en la portada de Color y en los pies de página. La foto lleva una sombra suave detrás del logo.
 - El lema viene dentro del logo. Si en Ajustes se escribe otro lema, la portada muestra solo las letras y el lema nuevo debajo. En Ajustes se puede subir otro logo y volver al oficial.
 - Plataforma: barra superior, entrar, mensajes de error, link de clientes y mensajes del PDF. Ícono de la pestaña con las letras L y N del logo (confirmado por Carlos el 15 dic 2026).
+
+## 14. Flujo para crear un brochure (15 dic 2026)
+
+Se recorrió el flujo completo en staging y se rehízo el armado.
+
+- **Cuatro pasos:** Modelos, Diseño, Fotos y textos, Revisar y publicar. Se puede ir a cualquiera en cualquier orden. La vista previa va al lado y salta a la página que se está cambiando; en el celular se abre con un botón fijo.
+- **Guardado automático** (0,7 s después del último cambio y al salir por cualquier camino). Si el brochure cambió en otra pestaña, avisa y no lo pisa. Una ficha incompleta no impide guardar; impide publicar.
+- **Modelos:** buscador, agregar todos, orden arrastrando o con las flechas del teclado. Al quitar un modelo, las páginas que usaban su foto vuelven a la automática y se puede deshacer.
+- **Revisión antes de publicar:** lo que falta impide publicar; los avisos (fotos pequeñas, foto de un modelo que no está, cita vacía, sin fecha de corte) no. Cada punto lleva a donde se corrige.
+- **Acciones nuevas:** descartar cambios (vuelve a la versión publicada), retirar (el link dice "no disponible" y el PDF responde 404; se puede publicar otra vez o borrar), corregir cliente o mes, duplicar brochures de cliente.
+- **Link al corregir datos:** si el brochure ya se publicó alguna vez, el link se conserva; si no, se ajusta al dato nuevo.
+- **Al crear o duplicar** se avisa si ya hay uno del mismo tipo (o cliente) y mes.
+- Migración 0003: `brochures.retired_at`.
+- Código: `web/src/features/brochures/builder.tsx` y `web/src/features/brochures/armado/`.
