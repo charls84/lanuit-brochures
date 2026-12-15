@@ -104,6 +104,8 @@ export async function saveBrochure(id: string, input: BuilderState): Promise<Bro
           introFraming: s.intro?.framing ?? null,
           indexAssetId: s.index?.assetId ?? null,
           indexFraming: s.index?.framing ?? null,
+          backAssetId: s.back?.assetId ?? null,
+          backFraming: s.back?.framing ?? null,
           stockCutoff: s.stockCutoff || null,
           template: s.template,
           accent: s.accent,
@@ -163,6 +165,8 @@ export async function duplicateBrochure(id: string): Promise<BrochureResult> {
         introFraming: b.introFraming,
         indexAssetId: b.indexAssetId,
         indexFraming: b.indexFraming,
+        backAssetId: b.backAssetId,
+        backFraming: b.backFraming,
       });
     if (items.length) {
       await database.batch([

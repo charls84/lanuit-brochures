@@ -13,6 +13,7 @@ const payloadSchema = z.union([
   z.object({ brandId: z.string().uuid(), kind: z.literal("logo") }),
   z.object({ brochureId: z.string().uuid(), kind: z.literal("portada") }),
   z.object({ target: z.literal("lanuit"), kind: z.literal("logo") }),
+  z.object({ target: z.literal("biblioteca"), kind: z.literal("portada") }),
 ]);
 
 /** Carpeta permitida y verificación de que el dueño (ficha, marca o brochure) existe. El logo de La Nuit va en ajustes/. */
@@ -23,7 +24,7 @@ async function folderFor(payload: z.infer<typeof payloadSchema>): Promise<string
     if (!row) throw new Error("La ficha no existe.");
     return `fichas/${payload.fichaId}/${payload.kind}-`;
   }
-  if ("target" in payload) return "ajustes/logo-";
+  if ("target" in payload) return payload.target === "biblioteca" ? "biblioteca/foto-" : "ajustes/logo-";
   if ("brochureId" in payload) {
     const [row] = await database.select({ id: schema.brochures.id }).from(schema.brochures).where(eq(schema.brochures.id, payload.brochureId)).limit(1);
     if (!row) throw new Error("El brochure no existe.");

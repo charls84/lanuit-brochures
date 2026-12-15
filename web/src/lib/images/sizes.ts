@@ -33,6 +33,9 @@ export const MIN_SIZE = {
   logo: { width: 400, height: 120 },
   /** Fotos propias del brochure. Portada y contraportada: página completa. */
   portada: { width: 1250, height: 1760 },
+  /** La portada de Revista usa la foto en el 63 % de arriba; la de Color, en el 54 % de abajo. */
+  portadaRevista: { width: 1240, height: 1100 },
+  portadaColor: { width: 1240, height: 950 },
   introduccion: { width: 410, height: 650 },
   indice: { width: 425, height: 800 },
 } satisfies Record<string, Size>;
@@ -61,6 +64,25 @@ export function isLargeEnough(size: Size, box: Size, zoom = 1): boolean {
 export function ambientMinimum(template: string, size: Size): Size {
   if (template === "revista") return orientationOf(size) === "horizontal" ? MIN_SIZE.revistaHorizontal : MIN_SIZE.revistaVertical;
   return minimumFor("ambiente", size);
+}
+
+/** Páginas del brochure que llevan una foto elegida. */
+export type PageSlot = "cover" | "back" | "intro" | "index";
+
+/** Medida mínima de la foto de una página según la plantilla (a 150 ppp, plan §8c). */
+export function slotMinimum(slot: PageSlot, template: string): Size {
+  if (slot === "cover") return template === "revista" ? MIN_SIZE.portadaRevista : template === "color" ? MIN_SIZE.portadaColor : MIN_SIZE.portada;
+  if (slot === "back") return MIN_SIZE.portada;
+  return slot === "intro" ? MIN_SIZE.introduccion : MIN_SIZE.indice;
+}
+
+/** Para qué páginas alcanza una foto (sin acercar). */
+export function photoFits(size: Size): { pagina: boolean; portadaParcial: boolean; interior: boolean } {
+  return {
+    pagina: isLargeEnough(size, MIN_SIZE.portada),
+    portadaParcial: isLargeEnough(size, MIN_SIZE.portadaColor),
+    interior: isLargeEnough(size, MIN_SIZE.introduccion) && isLargeEnough(size, MIN_SIZE.indice),
+  };
 }
 
 export function formatSize(size: Size): string {

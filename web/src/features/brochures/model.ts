@@ -7,9 +7,9 @@ import { TEXT_FONTS, TITLE_FONTS, type TextFont, type TitleFont } from "@/featur
 import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
 
 /** Páginas a las que se les elige foto. La contraportada repite la de la portada. */
-export const SLOTS = ["cover", "intro", "index"] as const;
+export const SLOTS = ["cover", "back", "intro", "index"] as const;
 export type Slot = (typeof SLOTS)[number];
-export const SLOT_LABELS: Record<Slot, string> = { cover: "Portada", intro: "Introducción", index: "Índice" };
+export const SLOT_LABELS: Record<Slot, string> = { cover: "Portada", back: "Contraportada", intro: "Introducción", index: "Índice" };
 
 /** Foto elegida para una página: null = la automática (la del 1.º, 2.º o 3.º modelo). */
 export type SlotChoice = { assetId: string; framing: Framing } | null;
@@ -18,6 +18,7 @@ export type SlotChoice = { assetId: string; framing: Framing } | null;
 export type BuilderState = {
   items: { fichaId: string; featured: boolean; comingSoon: boolean }[];
   cover: SlotChoice;
+  back: SlotChoice;
   intro: SlotChoice;
   index: SlotChoice;
   stockCutoff: string;
@@ -50,6 +51,7 @@ export const builderSchema = z.object({
     .max(80, "Un brochure puede tener hasta 80 modelos.")
     .refine((items) => new Set(items.map((i) => i.fichaId)).size === items.length, "Hay un modelo repetido."),
   cover: slotSchema,
+  back: slotSchema,
   intro: slotSchema,
   index: slotSchema,
   stockCutoff: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Revisa la fecha de corte.")]),
@@ -122,6 +124,7 @@ export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas:
     settings,
     models,
     cover: choice(s.cover),
+    back: choice(s.back),
     intro: choice(s.intro),
     index: choice(s.index),
   };

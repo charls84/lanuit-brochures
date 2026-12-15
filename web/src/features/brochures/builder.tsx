@@ -14,19 +14,21 @@ import type { AssetView, FichaView } from "@/features/fichas/data";
 import type { Framing } from "@/lib/db/schema";
 import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS, missingForBrochure } from "@/lib/db/validation";
-import { MIN_SIZE, ambientMinimum, formatSize, isLargeEnough, type Size } from "@/lib/images/sizes";
+import { MIN_SIZE, ambientMinimum, formatSize, isLargeEnough, slotMinimum, type Size } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 import type { VersionSummary } from "@/features/brochure/data";
-import { deleteBrochure, publishBrochure, registerSlotPhoto, saveBrochure, startChanges } from "./actions";
+import { registerLibraryPhoto } from "@/features/biblioteca/actions";
+import { deleteBrochure, publishBrochure, saveBrochure, startChanges } from "./actions";
+import type { LibraryChoice } from "./data";
 
 const dateFormat = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Bogota" });
 import { SLOTS, SLOT_LABELS, assemble, isComplete, type BrochureMeta, type BuilderState, type Slot } from "./model";
 
 type Category = (typeof CATEGORIES)[number];
 const CENTER: Framing = { x: 50, y: 50, zoom: 1 };
-const SLOT_MIN: Record<Slot, Size> = { cover: MIN_SIZE.portada, intro: MIN_SIZE.introduccion, index: MIN_SIZE.indice };
 const SLOT_HELP: Record<Slot, string> = {
-  cover: "La contraportada usa la misma foto.",
+  cover: "Si la contraportada queda en automática, repite esta foto.",
+  back: "Va detrás de los datos de contacto, a página completa.",
   intro: "Va junto al texto de introducción.",
   index: "Va junto a la lista de modelos.",
 };
@@ -42,6 +44,7 @@ export function BrochureBuilder({
   settings,
   fichas,
   ownPhotos: initialOwn,
+  library: initialLibrary,
   versions,
   published,
 }: {
@@ -51,6 +54,7 @@ export function BrochureBuilder({
   settings: BrochureSettings;
   fichas: FichaView[];
   ownPhotos: AssetView[];
+  library: LibraryChoice[];
   /** Versiones publicadas, de la más reciente a la más antigua. */
   versions: VersionSummary[];
   /** Última versión publicada, tal como la ven los clientes. */
@@ -58,7 +62,8 @@ export function BrochureBuilder({
 }) {
   const router = useRouter();
   const [s, setS] = useState<BuilderState>(initial);
-  const [ownPhotos, setOwnPhotos] = useState<AssetView[]>(initialOwn);
+  const [ownPhotos] = useState<AssetView[]>(initialOwn);
+  const [library, setLibrary] = useState<LibraryChoice[]>(initialLibrary);
   const [slot, setSlot] = useState<Slot>("cover");
   const [filter, setFilter] = useState<Category | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
@@ -81,8 +86,9 @@ export function BrochureBuilder({
     const map = new Map<string, AssetView>();
     for (const f of fichas) if (f.photos.ambiente) map.set(f.photos.ambiente.id, f.photos.ambiente);
     for (const p of ownPhotos) map.set(p.id, p);
+    for (const p of library) map.set(p.id, p);
     return map;
-  }, [fichas, ownPhotos]);
+  }, [fichas, ownPhotos, library]);
 
   // Publicado y sin cambios en curso: se muestra la versión congelada, que es la que ven los clientes
   // (las fichas pudieron cambiar después de publicar).
@@ -123,6 +129,8 @@ export function BrochureBuilder({
   const autoImage = autoPage && "photo" in autoPage ? autoPage.photo : null;
   const currentAsset = current ? slotImages.get(current.assetId) : null;
   const currentFicha = current ? fichas.find((f) => f.photos.ambiente?.id === current.assetId) : null;
+  const currentLibrary = current ? library.find((p) => p.id === current.assetId) : null;
+  const slotMin = slotMinimum(slot, s.template);
   const shownSize = currentAsset ? sizeOf(currentAsset) : autoImage?.image.width && autoImage.image.height ? { width: autoImage.image.width, height: autoImage.image.height } : null;
 
   function chooseSlot(assetId: string | null) {
@@ -140,13 +148,15 @@ export function BrochureBuilder({
     if (problem) return setUpload(problem);
     try {
       setUpload("Subiendo foto… 0 %");
-      const url = await uploadImage({ file, folder: `brochures/${meta.id}/portada`, payload: { brochureId: meta.id, kind: "portada" }, onProgress: (p) => setUpload(`Subiendo foto… ${p} %`) });
+      const url = await uploadImage({ file, folder: "biblioteca/foto", payload: { target: "biblioteca", kind: "portada" }, onProgress: (p) => setUpload(`Subiendo foto… ${p} %`) });
       setUpload("Preparando la foto…");
-      const result = await registerSlotPhoto({ brochureId: meta.id, url });
+      const title = file.name.replace(/.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+      const result = await registerLibraryPhoto({ url, title: title ? title.charAt(0).toUpperCase() + title.slice(1) : undefined });
       if (!result.ok) return setUpload(result.message);
-      setOwnPhotos((prev) => [...prev, result.asset]);
-      update({ [slot]: { assetId: result.asset.id, framing: CENTER } } as Partial<BuilderState>);
-      setUpload(result.message);
+      const { assetId, title: savedTitle, ...rest } = result.photo;
+      setLibrary((prev) => [{ ...rest, id: assetId, title: savedTitle }, ...prev]);
+      update({ [slot]: { assetId, framing: CENTER } } as Partial<BuilderState>);
+      setUpload("Foto agregada a la biblioteca y elegida para esta página.");
     } catch (error) {
       console.error(error);
       setUpload("No pudimos subir la foto. Revisa tu conexión y vuelve a intentarlo.");
@@ -225,13 +235,24 @@ export function BrochureBuilder({
     update({ template: t, titleFont: suggested.title, textFont: suggested.text });
     setCustomFonts(false);
   }
-  const slotChoices = [
+  type Choice = { id: string; label: string; src: string; small?: boolean };
+  const modelChoices: Choice[] = [
     ...s.items.flatMap((i) => {
       const f = fichaMap.get(i.fichaId);
       return f?.photos.ambiente ? [{ id: f.photos.ambiente.id, label: `foto de ${f.name}`, src: f.photos.ambiente.screenUrl }] : [];
     }),
     ...ownPhotos.map((p, n) => ({ id: p.id, label: `foto propia ${n + 1}`, src: p.screenUrl })),
   ];
+  // Biblioteca: primero las que alcanzan para esta página en esta plantilla.
+  const libraryChoices: Choice[] = library
+    .map((p) => { const size = sizeOf(p); return { p, small: !size || !isLargeEnough(size, slotMin) }; })
+    .sort((a, b) => Number(a.small) - Number(b.small))
+    .map(({ p, small }) => ({ id: p.id, label: `foto ${p.title ? `«${p.title}»` : "sin nombre"} de la biblioteca${small ? " (pequeña para esta página)" : ""}`, src: p.screenUrl, small }));
+  const renderChoice = (c: Choice) => (
+    <button key={c.id} type="button" className={`choice${c.small ? " small-photo" : ""}`} aria-pressed={current?.assetId === c.id} onClick={() => chooseSlot(c.id)} aria-label={`Usar la ${c.label}`} title={`Usar la ${c.label}`}>
+      <img src={c.src} alt="" />
+    </button>
+  );
 
   return (
     <div className="editor builder">
@@ -456,16 +477,23 @@ export function BrochureBuilder({
                 </button>
               ))}
             </div>
-            <div className="choices" role="group" aria-label={`Foto de ${SLOT_LABELS[slot].toLowerCase()}`}>
+            <span className="choices-label">Fotos de los modelos</span>
+            <div className="choices" role="group" aria-label={`Fotos de los modelos para ${SLOT_LABELS[slot].toLowerCase()}`}>
               <button type="button" className="choice auto" aria-pressed={!current} onClick={() => chooseSlot(null)}>
-                Automática
+                {slot === "back" ? "Igual a la portada" : "Automática"}
               </button>
-              {slotChoices.map((c) => (
-                <button key={c.id} type="button" className="choice" aria-pressed={current?.assetId === c.id} onClick={() => chooseSlot(c.id)} aria-label={`Usar la ${c.label}`} title={`Usar la ${c.label}`}>
-                  <img src={c.src} alt="" />
-                </button>
-              ))}
+              {modelChoices.map(renderChoice)}
             </div>
+            <span className="choices-label">
+              Biblioteca <Link href="/biblioteca" className="muted">Abrir biblioteca</Link>
+            </span>
+            {libraryChoices.length ? (
+              <div className="choices" role="group" aria-label={`Fotos de la biblioteca para ${SLOT_LABELS[slot].toLowerCase()}`}>
+                {libraryChoices.map(renderChoice)}
+              </div>
+            ) : (
+              <span className="help">La biblioteca está vacía. Las fotos que subas aquí quedan guardadas para otros brochures.</span>
+            )}
             <div className="row">
               <input ref={fileInput} type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} hidden onChange={(e) => onSlotFile(e.target.files?.[0])} aria-label="Subir otra foto" />
               <button type="button" className="btn ghost" onClick={() => fileInput.current?.click()}>
@@ -479,15 +507,19 @@ export function BrochureBuilder({
             </div>
             <span className="help">
               {!current
-                ? `Automática: la foto del ${slot === "cover" ? "primer" : slot === "intro" ? "segundo" : "tercer"} modelo con foto. Elige una foto para ajustar su encuadre solo en esta página.`
+                ? slot === "back"
+                  ? "Repite la foto de la portada. Elige otra para que la contraportada tenga la suya."
+                  : `Automática: la foto del ${slot === "cover" ? "primer" : slot === "intro" ? "segundo" : "tercer"} modelo con foto. Elige una foto para ajustar su encuadre solo en esta página.`
                 : currentFicha
                   ? `Usas la foto de ${currentFicha.name}.`
-                  : "Usas una foto propia."}{" "}
+                  : currentLibrary
+                    ? `Usas la foto ${currentLibrary.title ? `«${currentLibrary.title}»` : "sin nombre"} de la biblioteca.`
+                    : "Usas una foto propia."}{" "}
               {SLOT_HELP[slot]}
             </span>
-            {shownSize && !isLargeEnough(shownSize, SLOT_MIN[slot], current?.framing.zoom ?? 1) && (
+            {shownSize && !isLargeEnough(shownSize, slotMin, current?.framing.zoom ?? 1) && (
               <div className="notice-box small" role="status">
-                <strong>La foto es pequeña para esta página.</strong> Mide {formatSize(shownSize)}; se recomienda al menos {formatSize(SLOT_MIN[slot])}.
+                <strong>La foto es pequeña para esta página.</strong> Mide {formatSize(shownSize)}; se recomienda al menos {formatSize(slotMin)}.
               </div>
             )}
             {current && (

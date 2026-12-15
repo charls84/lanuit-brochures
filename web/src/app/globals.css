@@ -218,6 +218,10 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, .btn:focus-vi
 .choice img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .choice[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--gold); }
 .choice.auto { color: var(--muted); }
+.choice.small-photo { opacity: 0.55; }
+.choice.small-photo[aria-pressed="true"] { opacity: 1; }
+.choices-label { font-size: 13px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+.choices-label a { font-weight: 400; font-size: 12px; }
 .framing-inline { display: grid; gap: 6px; }
 .framing-inline label { font-size: 13px; font-weight: 500; }
 .framing-inline input[type="range"] { width: 100%; accent-color: var(--ink); }
@@ -289,3 +293,19 @@ input[type="date"] { font: inherit; border: 1px solid #cfcac1; border-radius: 7p
   .builder { padding-bottom: 150px; }
   .builder .save-card { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; border-radius: 12px 12px 0 0; border-width: 1px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12); }
 }
+
+/* Biblioteca */
+.library { display: grid; gap: 16px; }
+.dropzone { border-style: dashed; border-width: 2px; }
+.dropzone.over { border-color: var(--ink); background: var(--neutral-bg); }
+.lib-search { font: inherit; border: 1px solid #cfcac1; border-radius: 7px; padding: 7px 10px; background: #fff; min-width: 220px; }
+.lib-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.lib-card { gap: 8px; padding: 12px; align-content: start; }
+.lib-thumb { display: block; padding: 0; border: 0; border-radius: 6px; overflow: hidden; aspect-ratio: 3 / 4; background: var(--neutral-bg); cursor: zoom-in; }
+.lib-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lib-title { font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; margin: 0 -6px; background: transparent; width: calc(100% + 12px); }
+.lib-title:hover, .lib-title:focus { border-color: #cfcac1; background: #fff; }
+.lib-preview { display: grid; gap: 12px; margin-bottom: 12px; }
+.lib-preview .filter button { background: rgba(255, 255, 255, 0.92); }
+.lib-preview-pages .brochure { display: grid; grid-template-columns: repeat(2, min(36vw, calc((100svh - 220px) * 210 / 297))); gap: 12px; }
+.lib-preview-note { color: rgba(255, 255, 255, 0.85); }

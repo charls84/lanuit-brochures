@@ -15,6 +15,13 @@
       "when": 1797274944104,
       "tag": "0001_versiones_publicadas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797297371569,
+      "tag": "0002_biblioteca_y_contraportada",
+      "breakpoints": true
     }
   ]
 }

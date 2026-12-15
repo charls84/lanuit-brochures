@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 export const SECTIONS = [
   { href: "/brochures", label: "Brochures" },
   { href: "/fichas", label: "Fichas" },
+  { href: "/biblioteca", label: "Biblioteca" },
   { href: "/marcas", label: "Marcas" },
   { href: "/ajustes", label: "Ajustes" },
 ] as const;

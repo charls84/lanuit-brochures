@@ -102,7 +102,7 @@ export function buildPages(b: BrochureData): Page[] {
   pages.push(...modelPages);
 
   if (b.quote?.text.trim()) pages.push({ type: "quote", number: next++ });
-  pages.push({ type: "back", photo: cover });
+  pages.push({ type: "back", photo: b.back ?? cover });
   return pages;
 }
 

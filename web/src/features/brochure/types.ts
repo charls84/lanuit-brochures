@@ -60,6 +60,8 @@ export type BrochureData = {
   models: BrochureModel[];
   /** Fotos elegidas para portada, introducción e índice (null = la del modelo por defecto). */
   cover: PhotoChoice;
+  /** Contraportada: si no se elige, repite la portada. Opcional porque las versiones publicadas antes no la tienen. */
+  back?: PhotoChoice;
   intro: PhotoChoice;
   index: PhotoChoice;
 };

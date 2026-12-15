@@ -40,6 +40,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
     b.coverAssetId,
     b.introAssetId,
     b.indexAssetId,
+    b.backAssetId,
     settingsRow?.logoAssetId ?? null,
   ].filter((id): id is string => Boolean(id));
 
@@ -86,6 +87,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
     cover: choice(b.coverAssetId, b.coverFraming),
     intro: choice(b.introAssetId, b.introFraming),
     index: choice(b.indexAssetId, b.indexFraming),
+    back: choice(b.backAssetId, b.backFraming),
     models: rows.map(({ item, ficha, brandName, brandLogoId }) => ({
       fichaId: ficha.id,
       name: ficha.name,
@@ -153,4 +155,22 @@ export async function listVersions(brochureId: string): Promise<VersionSummary[]
     .where(eq(brochureVersions.brochureId, brochureId))
     .orderBy(desc(brochureVersions.version));
   return rows;
+}
+
+/** Datos fijos de La Nuit vigentes (para vistas previas fuera de un brochure). */
+export async function getLaNuitSettings(): Promise<BrochureSettings> {
+  await connection();
+  const database = db();
+  const [row] = await database.select().from(settings).where(eq(settings.id, 1)).limit(1);
+  const [logo] = row?.logoAssetId ? await database.select().from(assets).where(eq(assets.id, row.logoAssetId)).limit(1) : [];
+  return {
+    introTitle: row?.introTitle ?? SEED_SETTINGS.introTitle,
+    introText: row?.introText ?? SEED_SETTINGS.introText,
+    tagline: row?.tagline ?? SEED_SETTINGS.tagline,
+    web: row?.web ?? SEED_SETTINGS.web,
+    whatsapp: row?.whatsapp ?? SEED_SETTINGS.whatsapp,
+    instagram: row?.instagram ?? SEED_SETTINGS.instagram,
+    availabilityNote: row?.availabilityNote ?? SEED_SETTINGS.availabilityNote,
+    logo: logo ? { printUrl: logo.variants.screen ?? logo.url, screenUrl: logo.variants.screen ?? logo.url, width: logo.width, height: logo.height } : null,
+  };
 }

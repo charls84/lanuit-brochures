@@ -121,6 +121,9 @@ export const brochures = pgTable(
     introFraming: jsonb("intro_framing").$type<Framing>(),
     indexAssetId: uuid("index_asset_id").references(() => assets.id),
     indexFraming: jsonb("index_framing").$type<Framing>(),
+    /** Contraportada: si está vacía, repite la foto de la portada. */
+    backAssetId: uuid("back_asset_id").references(() => assets.id),
+    backFraming: jsonb("back_framing").$type<Framing>(),
     /** Copia de los datos fijos al publicar: un brochure publicado no cambia. */
     settingsSnapshot: jsonb("settings_snapshot"),
     pdfAssetId: uuid("pdf_asset_id").references(() => assets.id),
@@ -175,3 +178,18 @@ export const brochureVersions = pgTable(
   },
   (t) => [unique("brochure_versions_number").on(t.brochureId, t.version)],
 );
+
+/**
+ * Biblioteca de fotos para portada, contraportada, introducción e índice.
+ * Se suben una vez y sirven para cualquier brochure. Quitar una foto de la biblioteca no borra el archivo:
+ * las versiones publicadas que la usaron siguen intactas.
+ */
+export const libraryPhotos = pgTable("library_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  assetId: uuid("asset_id")
+    .notNull()
+    .unique()
+    .references(() => assets.id),
+  title: text("title"),
+  createdAt: createdAt(),
+});

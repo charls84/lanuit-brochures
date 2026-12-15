@@ -8,7 +8,10 @@ import { db, schema } from "@/lib/db/client";
 import type { Framing } from "@/lib/db/schema";
 import type { BrochureMeta, BuilderState } from "./model";
 
-const { brochures, brochureItems, assets } = schema;
+const { brochures, brochureItems, assets, libraryPhotos } = schema;
+
+/** Foto de la biblioteca tal como la usa el armado. */
+export type LibraryChoice = AssetView & { title: string | null };
 
 export type BrochureListItem = { meta: BrochureMeta; data: BrochureData; updatedAt: Date; publishedVersion: number | null };
 
@@ -34,8 +37,10 @@ export type BuilderData = {
   initial: BuilderState;
   settings: BrochureSettings;
   fichas: FichaView[];
-  /** Fotos propias ya subidas para portada, introducción o índice. */
+  /** Fotos subidas solo para este brochure antes de existir la biblioteca. */
   ownPhotos: AssetView[];
+  /** Fotos de la biblioteca, de la más reciente a la más antigua. */
+  library: LibraryChoice[];
   versions: VersionSummary[];
   /** Lo que ven los clientes hoy: la última versión publicada, tal como se congeló. */
   published: BrochureData | null;
@@ -48,20 +53,23 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
   const [row] = await database.select().from(brochures).where(eq(brochures.id, id)).limit(1);
   if (!row) return null;
 
-  const [brochure, fichas, items, versions] = await Promise.all([
+  const [brochure, fichas, items, versions, libraryRows] = await Promise.all([
     getBrochure(row.slug),
     listFichas(),
     database.select().from(brochureItems).where(eq(brochureItems.brochureId, id)).orderBy(asc(brochureItems.position)),
     listVersions(id),
+    database.select({ title: libraryPhotos.title, asset: assets }).from(libraryPhotos).innerJoin(assets, eq(libraryPhotos.assetId, assets.id)).orderBy(desc(libraryPhotos.createdAt)),
   ]);
+  const toView = (a: typeof assets.$inferSelect): AssetView => ({ id: a.id, url: a.url, printUrl: a.variants.print ?? a.url, screenUrl: a.variants.screen ?? a.url, width: a.width, height: a.height });
+  const library: LibraryChoice[] = libraryRows.map((r) => ({ ...toView(r.asset), title: r.title }));
   const published = versions.length ? ((await getPublishedVersion(row.slug))?.data ?? null) : null;
   if (!brochure) return null;
 
-  // Fotos de páginas que no son la foto de ambiente de una ficha: son fotos propias del brochure.
-  const ambientIds = new Set(fichas.flatMap((f) => (f.photos.ambiente ? [f.photos.ambiente.id] : [])));
-  const slotIds = [row.coverAssetId, row.introAssetId, row.indexAssetId].filter((x): x is string => x !== null && !ambientIds.has(x));
+  // Fotos de páginas que no son de una ficha ni de la biblioteca: fotos propias subidas antes de la biblioteca.
+  const knownIds = new Set([...fichas.flatMap((f) => (f.photos.ambiente ? [f.photos.ambiente.id] : [])), ...library.map((p) => p.id)]);
+  const slotIds = [row.coverAssetId, row.backAssetId, row.introAssetId, row.indexAssetId].filter((x): x is string => x !== null && !knownIds.has(x));
   const ownRows = slotIds.length ? await database.select().from(assets).where(inArray(assets.id, slotIds)) : [];
-  const ownPhotos: AssetView[] = ownRows.map((a) => ({ id: a.id, url: a.url, printUrl: a.variants.print ?? a.url, screenUrl: a.variants.screen ?? a.url, width: a.width, height: a.height }));
+  const ownPhotos: AssetView[] = ownRows.map(toView);
 
   const slot = (assetId: string | null, framing: Framing | null) =>
     assetId ? { assetId, framing: framing ?? { x: 50, y: 50, zoom: 1 } } : null;
@@ -71,11 +79,13 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
     settings: brochure.settings,
     fichas,
     ownPhotos,
+    library,
     versions,
     published,
     initial: {
       items: items.map((i) => ({ fichaId: i.fichaId, featured: i.featured, comingSoon: i.comingSoon })),
       cover: slot(row.coverAssetId, row.coverFraming),
+      back: slot(row.backAssetId, row.backFraming),
       intro: slot(row.introAssetId, row.introFraming),
       index: slot(row.indexAssetId, row.indexFraming),
       stockCutoff: row.stockCutoff ?? "",
