@@ -8,6 +8,11 @@
   --f-title: var(--font-playfair), "Playfair Display", Georgia, serif;
   --f-text: var(--font-source-serif), "Source Serif 4", Georgia, serif;
   --f-label: var(--font-jost), "Jost", "Inter", sans-serif;
+  /* Sombras sobre las fotos. Son imágenes y no linear-gradient: en el PDF, un degradado transparente
+     se ve rosado en algunos lectores (pdf.js, el de Firefox). */
+  --sh-cover: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAIACAYAAACl/81BAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAB0ElEQVRo3u3Wx1JUURRAUb7BoUN/wZwQFTGDKKKCARURLZWgApZgQAUxB4IRxYB+prVH7qp3ql7b1f3s6rqDPVnje885DatWrljtGhIkSJAgQYIECRIkSJAgwT/DGlcpWOtKg3WuNFjvQtjgQtjoQtjkQtjsQtjigK0uhEYHbHMhNDlguwthhwN2OqDZhbDLAS0O2O2APQ7Y60LY54D9DjjggIMOaHVAmwMOOaDdAYcdcMQBHQ446oBOBxxzwHEHnHBAlwO6HXDSAacccNoBZxzQ44CzDjjngPMO6HXABQf0OeCiA/odcMkBlx1wxQFXHXDNAQMOGHTAkAOGHXDdATcccNMBIw4YdcCYA2454LYDxh0w4YA7DrjrgHsOuO+ASQc8cMBDBzxywJQDph3w2AEzDnjigKcOeOaA5y6EFw546YBXDnjtgDcOeOuAWRfCnAPmHbDggHcuhPcO+OCAjy6ETw747EJYdMAXF8JXByy5EL65EL67EH640uCnC2HZlQa/XJnw2yWob6jEg6kVKOO/FAP5X70YKGNKVQLyx2dVIH+uVwXyF05VILP4ioH8jVwJyBwCxUD+hVIMZE6n/wT5R16tQOY+rSfIXOMJ/vYHzqmllLX+704AAAAASUVORK5CYII=");
+  --sh-back: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAIACAYAAACl/81BAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACeUlEQVRo3u3ZNY4dYRBF4VmDQ4deipmZmZmZxszMzLxM62ZHOr9UrdYbB54OTvKl87q7qmZs2tQp09nYAAMMMMDkhBlswmAm6wazWDeYzbrBHNaEuawJ81gT5rMmLGCBhawJi1gTFrPAEtaEpSywjAWWsyasYIGVLLCKNWE1C6xhgbUssI4F1rMmbGCBjSywiQU2s8AWFtjKAttYYDsL7GBN2MkCu1hgNwvsYYG9LLCPBfazwAEWOMgCh1jgMAscYYGjLHCMBY6zwAkWOMkCp1jgNAucYYGzLHCOBc6zwAUWuMgC4yxwiQUus8AVFrjKAtdY4DoL3GCBmyxwiwVus8AdFrjLAvdYE+6zwAMWeMgCj1jgMQs8YYGnLPCMNeE5C7xggZcs8Io14TULvGGBt6wJ71jgPQt8YE34yAKfWBM+syZ8YYGvrAnfWBO+syb8YN3gJ2vCL9YNfrOe8IcN0AdG8WeoocfvQ1D/CntAj6dBUD9zNdRPdg31+6MGvZRGAfW7cEKgfkn/16CP1iig/lYK9L2tQd9sQf3dF2h2EGjcENQji6YczUECjU4CTVsa0ASa6TT1CTQoapQUaPrUfFqPtJqCNSdrkhZo+NZ4rgFeI76WAIH2Bm0W2j20nWh/0YYj0FKktUmLlVYvLWda37TgCbQTamvUXqnNU7uptlftt9qAtSMLtFZr8dZqruVd670OADoR6Igg0N1BpwodM3Tu0EFEJxOBriy6w+hSUx93dA/SxUg3JV2dBDpU6bYl0DlMBzPd2AQ6y9WXPB3/BLoX1jdHnSkF9amzPpfWJ9f6bNvjFtzj4tzjri34Nxf44f8eAwwwwGSHv3MExuinw4SqAAAAAElFTkSuQmCC");
+  --sh-low: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAEACAYAAACUF9fcAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABkklEQVRYw93IWTMVcADG4WMtOjjqkKVkL0uyhojKkl32pVJJpZBdaNFHN+/d7+K9+I85Y4yL5+aJxGPRCEWuciTR5UUyJSpS6IKRSmGRRmGRTmFxg8LiJoVFBtnIJBu3KCyiZCOLbGSTjRyyESMbuWTjNtm4Q4o42cgjG/lk4y4pCshGIdkoIkUx2bhHNu6TooRsPCBFKdkoI0U52aggRSXZqCJFNSkeko1HpKghG7WkqCMb9aR4TIoGsvGEFI2kaCIbzaRoIRutpGgjxVOy0U6KDlJ0ko1npOgiRTfZeE6KHlL0ko0XpHhJildko48U/aQYIBuDpHhNiiGyMUyKEVKMko0xUoyTYoJsTJLiDdmYIsU0KWbIxiwp5sjGPCkWSLFINpZIsUw23pLiHdl4T4oVsvGBFB/JxidSrJKNz6RYIxtfSPGVbHwjG+uk+E42fpCNDbKxSYotsvGTbGyTjR2ysUs29sjGPtk4IBuHFBZHZOMXhcUx2TihsDilsPhNYfGHLhh/KVHxjxIVZ3Td4j+dA1juvwhFJVgjAAAAAElFTkSuQmCC");
 }
 
 .pg {
@@ -73,8 +78,8 @@
 /* Portada y contraportada. */
 .cover .ph, .backc .ph, .feat .ph { position: absolute; inset: 0; height: 100%; }
 /* Sombra más fuerte solo detrás del logo y los datos: el dorado se lee aunque la foto sea clara. */
-.cover .ph::after, .backc .ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(34, 26, 18, 0.2) 38%, rgba(34, 26, 18, 0.66) 70%, rgba(34, 26, 18, 0.6)); }
-.backc .ph::after { background: linear-gradient(rgba(34, 26, 18, 0.26) 14%, rgba(34, 26, 18, 0.66) 44%, rgba(34, 26, 18, 0.62) 56%, rgba(34, 26, 18, 0.26) 86%); }
+.cover .ph::after, .backc .ph::after { content: ""; position: absolute; inset: 0; background: var(--sh-cover) 0 0 / 100% 100% no-repeat; }
+.backc .ph::after { background-image: var(--sh-back); }
 .cv { position: absolute; left: 0; right: 0; top: 64%; text-align: center; color: #fff; }
 .cv .logo { line-height: 0; }
 .cv .logo svg, .cv .logo img { width: 46cqw; height: auto; display: inline-block; }
@@ -127,7 +132,7 @@
 [data-template="revista"] .lb .m-txt { left: 9%; width: 82%; top: 54%; }
 [data-template="revista"] .lb .num, [data-template="revista"] .feat .num { color: rgba(255, 255, 255, 0.9); }
 /* Sombra suave bajo la foto: el logo blanco se lee aunque la foto sea clara. */
-[data-template="revista"] .la .m-ph .ph::after, [data-template="revista"] .lb .m-ph .ph::after { content: ""; position: absolute; inset: auto 0 0 0; height: 24%; background: linear-gradient(transparent, rgba(20, 16, 12, 0.5)); }
+[data-template="revista"] .la .m-ph .ph::after, [data-template="revista"] .lb .m-ph .ph::after { content: ""; position: absolute; inset: auto 0 0 0; height: 24%; background: var(--sh-low) 0 0 / 100% 100% no-repeat; }
 [data-template="revista"] .la .brand img, [data-template="revista"] .lb .brand img { filter: brightness(0) invert(1); mix-blend-mode: normal; }
 [data-template="revista"] .cover .ph { inset: 0 0 auto 0; height: 63%; }
 [data-template="revista"] .cover .ph::after { display: none; }
