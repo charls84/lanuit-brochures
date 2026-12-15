@@ -120,6 +120,7 @@
 
 /* Lector: hojear de a dos páginas */
 .reader {
+  --kz-ink: #f3efe8; --kz-line: rgba(243, 239, 232, 0.14); --kz-gold: #d3b767;
   --pw: min(calc((100vw - 170px) / 2), calc((100svh - 150px) * 210 / 297));
   width: 100vw; height: 100svh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
   background: radial-gradient(1200px 700px at 50% 40%, #2a2520, #0d0b0a 75%); color: #f3efe8;

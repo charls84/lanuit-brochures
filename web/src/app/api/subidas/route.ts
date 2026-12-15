@@ -11,12 +11,11 @@ import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from "@/lib/storage/upload-clie
 const payloadSchema = z.union([
   z.object({ fichaId: z.string().uuid(), kind: z.enum(PHOTO_KINDS as [PhotoKind, ...PhotoKind[]]) }),
   z.object({ brandId: z.string().uuid(), kind: z.literal("logo") }),
-  z.object({ brochureId: z.string().uuid(), kind: z.literal("portada") }),
   z.object({ target: z.literal("lanuit"), kind: z.literal("logo") }),
   z.object({ target: z.literal("biblioteca"), kind: z.literal("portada") }),
 ]);
 
-/** Carpeta permitida y verificación de que el dueño (ficha, marca o brochure) existe. El logo de La Nuit va en ajustes/. */
+/** Carpeta permitida y verificación de que el dueño (ficha o marca) existe. El logo de La Nuit va en ajustes/. */
 async function folderFor(payload: z.infer<typeof payloadSchema>): Promise<string> {
   const database = db();
   if ("fichaId" in payload) {
@@ -25,11 +24,6 @@ async function folderFor(payload: z.infer<typeof payloadSchema>): Promise<string
     return `fichas/${payload.fichaId}/${payload.kind}-`;
   }
   if ("target" in payload) return payload.target === "biblioteca" ? "biblioteca/foto-" : "ajustes/logo-";
-  if ("brochureId" in payload) {
-    const [row] = await database.select({ id: schema.brochures.id }).from(schema.brochures).where(eq(schema.brochures.id, payload.brochureId)).limit(1);
-    if (!row) throw new Error("El brochure no existe.");
-    return `brochures/${payload.brochureId}/portada-`;
-  }
   const [row] = await database.select({ id: schema.brands.id }).from(schema.brands).where(eq(schema.brands.id, payload.brandId)).limit(1);
   if (!row) throw new Error("La marca no existe.");
   return `marcas/${payload.brandId}/logo-`;

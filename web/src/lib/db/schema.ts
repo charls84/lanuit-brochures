@@ -131,6 +131,8 @@ export const brochures = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** Con fecha: el link y el PDF dejaron de estar disponibles. Publicar de nuevo lo borra. */
+    retiredAt: timestamp("retired_at", { withTimezone: true }),
   },
   (t) => [
     check("brochures_kind_check", sql`${t.kind} in ('mensual','demanda')`),

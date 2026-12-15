@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { buildPages } from "@/features/brochure/pages";
-import type { KioskItem } from "./types";
+import { isLive, type KioskItem } from "./types";
+import "./kiosco.css";
 
 /** Par de páginas abiertas: [izquierda, derecha]. La portada va sola a la derecha, como una revista cerrada. */
 type Spread = [number | null, number | null];
@@ -30,7 +31,15 @@ function useMedia(query: string): boolean {
 }
 
 /** Hojear un brochure de a dos páginas (una en el celular), con giro de página. */
-export function Reader({ item, onClose }: { item: KioskItem; onClose: () => void }) {
+type Props = {
+  item: Pick<KioskItem, "id" | "slug" | "title" | "periodLabel" | "status" | "data">;
+  /** Página (posición, desde 0) en la que abre. */
+  startPage?: number;
+  editLink?: boolean;
+  onClose: () => void;
+};
+
+export function Reader({ item, startPage = 0, editLink = true, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const b = item.data;
   const pages = useMemo(() => buildPages(b), [b]);
@@ -39,7 +48,7 @@ export function Reader({ item, onClose }: { item: KioskItem; onClose: () => void
   const spreads = useMemo(() => spreadsFor(pages.length, single), [pages.length, single]);
 
   // Se guarda la página, no el par: así al girar el celular se sigue en la misma página.
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(startPage);
   const [turn, setTurn] = useState<Turn | null>(null);
   const [copied, setCopied] = useState(false);
   const touchX = useRef<number | null>(null);
@@ -137,10 +146,12 @@ export function Reader({ item, onClose }: { item: KioskItem; onClose: () => void
           <span>{item.periodLabel}</span>
         </div>
         <div className="reader-actions">
-          <Link href={`/brochures/${item.id}`} className="kz-btn ghost">
-            Editar
-          </Link>
-          {item.status !== "borrador" && (
+          {editLink && (
+            <Link href={`/brochures/${item.id}`} className="kz-btn ghost">
+              Editar
+            </Link>
+          )}
+          {isLive(item.status) && (
             <button type="button" className="kz-btn ghost" onClick={copyLink}>
               {copied ? "Link copiado" : "Copiar link"}
             </button>

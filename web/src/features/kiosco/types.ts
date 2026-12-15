@@ -9,9 +9,12 @@ export type KioskItem = {
   /** "Editado el 14 de diciembre", calculado en el servidor (hora de Colombia). */
   edited: string;
   models: number;
-  /** publicado: los clientes ven lo último guardado; cambios: hay cambios que aún no ven; borrador: nunca publicado. */
-  status: "publicado" | "cambios" | "borrador";
+  /** publicado: los clientes ven lo último; cambios: hay cambios que aún no ven; borrador: nunca publicado; retirado: su link ya no muestra nada. */
+  status: "publicado" | "cambios" | "borrador" | "retirado";
   data: BrochureData;
 };
+
+/** El link para clientes funciona. */
+export const isLive = (status: KioskItem["status"]) => status === "publicado" || status === "cambios";
 
 export type FichasSummary = { total: number; incomplete: number; small: number };

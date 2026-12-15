@@ -6,13 +6,14 @@ import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import { buildPages } from "@/features/brochure/pages";
 import { Reader } from "./reader";
-import type { FichasSummary, KioskItem } from "./types";
+import { isLive, type FichasSummary, type KioskItem } from "./types";
 import "./kiosco.css";
 
 const RIBBON: Record<KioskItem["status"], { label: string; tone: string }> = {
   publicado: { label: "Publicado", tone: "ok" },
   cambios: { label: "Cambios sin publicar", tone: "warn" },
   borrador: { label: "Borrador", tone: "" },
+  retirado: { label: "Retirado", tone: "" },
 };
 
 function Cover({ item, prefix }: { item: KioskItem; prefix: string }) {
@@ -70,7 +71,7 @@ function Featured({ item, onRead }: { item: KioskItem; onRead: () => void }) {
           <Link href={`/brochures/${item.id}`} className="kz-btn">
             Editar
           </Link>
-          {item.status !== "borrador" && (
+          {isLive(item.status) && (
             <>
               <button type="button" className="kz-btn ghost" onClick={copyLink}>
                 {copied ? "Link copiado" : "Copiar link"}
@@ -108,7 +109,7 @@ function Shelf({ id, title, items, onRead, withNew = false }: { id: string; titl
       <ul className="kz-row" ref={row}>
         {withNew && (
           <li className="kz-card">
-            <Link href="/brochures#nb-title" className="kz-cover kz-new">
+            <Link href="/brochures?crear=1" className="kz-cover kz-new">
               <span aria-hidden>+</span>
               Nuevo brochure
             </Link>
@@ -140,8 +141,8 @@ function Shelf({ id, title, items, onRead, withNew = false }: { id: string; titl
 export function Kiosk({ items, featuredId, fichas }: { items: KioskItem[]; featuredId: string | null; fichas: FichasSummary }) {
   const [reading, setReading] = useState<KioskItem | null>(null);
   const featured = items.find((i) => i.id === featuredId) ?? items[0];
-  const published = items.filter((i) => i.status !== "borrador");
-  const drafts = items.filter((i) => i.status === "borrador");
+  const published = items.filter((i) => isLive(i.status));
+  const drafts = items.filter((i) => !isLive(i.status));
 
   return (
     <>
@@ -154,7 +155,7 @@ export function Kiosk({ items, featuredId, fichas }: { items: KioskItem[]; featu
             <h1 id="kz-hero-title">Todavía no hay brochures</h1>
             <p className="kz-meta">Arma el del mes o uno para un cliente con las fichas completas.</p>
             <div className="kz-actions">
-              <Link href="/brochures#nb-title" className="kz-btn gold">
+              <Link href="/brochures?crear=1" className="kz-btn gold">
                 Crear brochure
               </Link>
             </div>

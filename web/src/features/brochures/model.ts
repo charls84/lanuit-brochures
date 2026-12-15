@@ -6,7 +6,7 @@ import type { Framing } from "@/lib/db/schema";
 import { TEXT_FONTS, TITLE_FONTS, type TextFont, type TitleFont } from "@/features/brochure/fonts";
 import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
 
-/** Páginas a las que se les elige foto. La contraportada repite la de la portada. */
+/** Páginas a las que se les elige foto. Sin elegir, la contraportada repite la de la portada. */
 export const SLOTS = ["cover", "back", "intro", "index"] as const;
 export type Slot = (typeof SLOTS)[number];
 export const SLOT_LABELS: Record<Slot, string> = { cover: "Portada", back: "Contraportada", intro: "Introducción", index: "Índice" };
@@ -14,7 +14,7 @@ export const SLOT_LABELS: Record<Slot, string> = { cover: "Portada", back: "Cont
 /** Foto elegida para una página: null = la automática (la del 1.º, 2.º o 3.º modelo). */
 export type SlotChoice = { assetId: string; framing: Framing } | null;
 
-/** Lo que Sofía cambia en el armado. Se guarda todo junto con "Guardar borrador". */
+/** Lo que Sofía cambia en el armado. Se guarda solo, todo junto. */
 export type BuilderState = {
   items: { fichaId: string; featured: boolean; comingSoon: boolean }[];
   cover: SlotChoice;
@@ -41,6 +41,10 @@ export type BrochureMeta = {
   clientName: string | null;
   period: string;
   status: string;
+  /** Momento del último guardado (ISO): evita que dos pestañas se pisen los cambios. */
+  updatedAt: string;
+  /** Se publicó y después se retiró: el link ya no muestra nada. */
+  retired: boolean;
 };
 
 const slotSchema = z.object({ assetId: z.string().uuid(), framing: framingSchema }).nullable();

@@ -44,7 +44,7 @@ async function Home() {
     periodLabel: periodLabel(data.period),
     edited: `editado el ${editedFormat.format(updatedAt)}`,
     models: data.models.length,
-    status: publishedVersion === null ? "borrador" : meta.status === "publicado" ? "publicado" : "cambios",
+    status: meta.retired ? "retirado" : publishedVersion === null ? "borrador" : meta.status === "publicado" ? "publicado" : "cambios",
     data,
   }));
   // Destacado: el último que se tocó (no el del mes más reciente), y que ya tenga modelos.

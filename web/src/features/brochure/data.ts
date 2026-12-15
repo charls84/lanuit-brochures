@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { connection } from "next/server";
 import { cache } from "react";
 import { db, schema } from "@/lib/db/client";
@@ -116,7 +116,10 @@ export type PublishedVersion = {
   previewUrl: string | null;
 };
 
-/** Última versión publicada de un brochure (lo que ve el cliente), o una versión puntual por su id. */
+/**
+ * Última versión publicada de un brochure (lo que ve el cliente), o una versión puntual por su id.
+ * Un brochure retirado no tiene versión para el cliente.
+ */
 export async function getPublishedVersion(slug: string, versionId?: string): Promise<PublishedVersion | null> {
   await connection();
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
@@ -126,7 +129,7 @@ export async function getPublishedVersion(slug: string, versionId?: string): Pro
     .select({ v: brochureVersions })
     .from(brochureVersions)
     .innerJoin(brochures, eq(brochureVersions.brochureId, brochures.id))
-    .where(versionId ? and(eq(brochures.slug, slug), eq(brochureVersions.id, versionId)) : eq(brochures.slug, slug))
+    .where(versionId ? and(eq(brochures.slug, slug), eq(brochureVersions.id, versionId)) : and(eq(brochures.slug, slug), isNull(brochures.retiredAt)))
     .orderBy(desc(brochureVersions.version))
     .limit(1);
   if (!row) return null;

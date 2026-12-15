@@ -4,19 +4,22 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS } from "@/lib/db/validation";
-import { createBrochure } from "./actions";
+import { createBrochure, type ExistingBrochure } from "./actions";
+import { ExistingNotice } from "./existing-notice";
+import type { MonthOption } from "./months";
 
 type Category = (typeof CATEGORIES)[number];
 
 /** Formulario para crear un borrador. `months` llega del servidor: este mes y los dos siguientes. */
-export function NewBrochureForm({ months }: { months: { value: string; label: string }[] }) {
+export function NewBrochureForm({ months, startOpen = false }: { months: MonthOption[]; /** Llegó desde "Nuevo brochure": el formulario ya está abierto. */ startOpen?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [kind, setKind] = useState<"mensual" | "demanda">("mensual");
   const [category, setCategory] = useState<Category>("apliques");
   const [clientName, setClientName] = useState("");
   const [period, setPeriod] = useState(months[0]?.value ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [existing, setExisting] = useState<ExistingBrochure | null>(null);
   const [pending, start] = useTransition();
 
   if (!open) {
@@ -29,16 +32,34 @@ export function NewBrochureForm({ months }: { months: { value: string; label: st
     );
   }
 
-  function onCreate() {
+  /** Cambió algo del formulario: lo que se dijo antes ya no aplica. */
+  function reset() {
+    setError(null);
+    setExisting(null);
+  }
+
+  function onCreate(force = false) {
+    setError(null);
     start(async () => {
-      const result = await createBrochure(kind === "mensual" ? { kind, category, period } : { kind, clientName, period });
-      if (result.ok) router.push(`/brochures/${result.id}`);
+      const result = await createBrochure(kind === "mensual" ? { kind, category, period } : { kind, clientName, period }, force);
+      if (result.ok) {
+        setOpen(false);
+        router.push(`/brochures/${result.id}`);
+      } else if (result.existing) setExisting(result.existing);
       else setError(result.message);
     });
   }
 
   return (
-    <section className="card form new-brochure" aria-labelledby="nb-title">
+    <form
+      className="card form new-brochure"
+      aria-labelledby="nb-title"
+      onChange={reset}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onCreate();
+      }}
+    >
       <h2 id="nb-title">Crear brochure</h2>
       <fieldset className="field">
         <legend>Tipo de brochure</legend>
@@ -63,7 +84,7 @@ export function NewBrochureForm({ months }: { months: { value: string; label: st
       ) : (
         <div className="field">
           <label htmlFor="nb-client">Nombre del cliente o proyecto</label>
-          <input id="nb-client" value={clientName} onChange={(e) => setClientName(e.target.value)} aria-describedby="nb-client-help" />
+          <input id="nb-client" value={clientName} maxLength={80} autoFocus onChange={(e) => setClientName(e.target.value)} aria-describedby="nb-client-help" />
           <span className="help" id="nb-client-help">
             Aparece en la portada: &quot;Selección para {clientName.trim() || "…"}&quot;. Puedes elegir modelos de cualquier tipo.
           </span>
@@ -79,9 +100,10 @@ export function NewBrochureForm({ months }: { months: { value: string; label: st
           ))}
         </select>
       </div>
-      <div className="row">
-        <button type="button" className="btn" disabled={pending} onClick={onCreate}>
-          {pending ? "Creando…" : "Crear borrador"}
+      {existing && <ExistingNotice existing={existing} pending={pending} onForce={() => onCreate(true)} onCancel={() => setExisting(null)} />}
+      <div className="row" hidden={existing !== null}>
+        <button type="submit" className="btn" disabled={pending}>
+          {pending ? "Creando…" : "Crear y elegir modelos"}
         </button>
         <button type="button" className="btn ghost" disabled={pending} onClick={() => setOpen(false)}>
           Cancelar
@@ -92,6 +114,6 @@ export function NewBrochureForm({ months }: { months: { value: string; label: st
           </span>
         )}
       </div>
-    </section>
+    </form>
   );
 }

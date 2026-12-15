@@ -22,14 +22,14 @@ export async function listBrochuresAdmin(): Promise<BrochureListItem[]> {
   const items = await Promise.all(
     rows.map(async (r): Promise<BrochureListItem | null> => {
       const [data, versions] = await Promise.all([getBrochure(r.slug), listVersions(r.id)]);
-      return data ? { meta: toMeta(r), data, updatedAt: r.updatedAt, publishedVersion: versions[0]?.version ?? null } : null;
+      return data ? { meta: toMeta(r), data, updatedAt: r.updatedAt, publishedVersion: r.retiredAt ? null : (versions[0]?.version ?? null) } : null;
     }),
   );
   return items.filter((i): i is BrochureListItem => i !== null);
 }
 
 function toMeta(r: typeof brochures.$inferSelect): BrochureMeta {
-  return { id: r.id, slug: r.slug, kind: r.kind, category: r.category, clientName: r.clientName, period: r.period, status: r.status };
+  return { id: r.id, slug: r.slug, kind: r.kind, category: r.category, clientName: r.clientName, period: r.period, status: r.status, updatedAt: r.updatedAt.toISOString(), retired: r.retiredAt !== null };
 }
 
 export type BuilderData = {
@@ -100,23 +100,4 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
       quoteAuthor: row.quoteAuthor ?? "",
     },
   };
-}
-
-export type BrochureSummary = { meta: BrochureMeta; models: number; publishedVersion: number | null; updatedAt: Date };
-
-/** Lista liviana de brochures para el inicio: sin fotos ni páginas, en dos consultas. */
-export async function listBrochureSummaries(): Promise<BrochureSummary[]> {
-  await connection();
-  const database = db();
-  const [rows, items, versions] = await Promise.all([
-    database.select().from(brochures).orderBy(desc(brochures.updatedAt)),
-    database.select({ id: brochureItems.brochureId }).from(brochureItems),
-    database.select({ id: schema.brochureVersions.brochureId, version: schema.brochureVersions.version }).from(schema.brochureVersions),
-  ]);
-  return rows.map((r) => ({
-    meta: toMeta(r),
-    models: items.filter((i) => i.id === r.id).length,
-    publishedVersion: versions.filter((v) => v.id === r.id).reduce<number | null>((max, v) => (max === null || v.version > max ? v.version : max), null),
-    updatedAt: r.updatedAt,
-  }));
 }
