@@ -83,6 +83,7 @@ export function BrochuresBrowser({ rows, months }: { rows: BrochureRow[]; months
                     {brochureName(data)}
                   </Link>
                   <span className="small muted">
+                    {meta.clientName && `Cliente: ${meta.clientName} · `}
                     {data.models.length} {data.models.length === 1 ? "modelo" : "modelos"} · {pages.length} páginas · editado el {r.edited}
                   </span>
                   <span className="chips">

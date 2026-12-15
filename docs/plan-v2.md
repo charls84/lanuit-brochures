@@ -242,3 +242,14 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - **Al crear o duplicar** se avisa si ya hay uno del mismo tipo (o cliente) y mes.
 - Migración 0003: `brochures.retired_at`.
 - Código: `web/src/features/brochures/builder.tsx` y `web/src/features/brochures/armado/`.
+
+## 15. Textos, biblioteca por página y filtros (15 dic 2026)
+
+- **Textos por brochure:** en el paso Fotos y textos hay una pestaña por página (Portada, Introducción, Índice, Contraportada y Cita) con su foto y sus textos. Parten de los predeterminados; lo que se cambia aplica solo a ese brochure y se puede volver al predeterminado. Vacío no se muestra, salvo los títulos, que vuelven al predeterminado. Frase de cierre nueva y opcional en la contraportada.
+- **Largos:** cada texto avisa cuando pasa de lo que cabe, medido en las cuatro plantillas (por ejemplo, título de introducción 50 letras y texto 250).
+- **Predeterminados en Ajustes:** títulos de portada e índice por tipo de brochure, con `{cliente}` para los de cliente. Al cambiarlos, cambian los borradores que no ajustaron ese texto; lo publicado no cambia.
+- **Al duplicar o corregir datos** pasan los textos ajustados, menos la línea del mes si cambia el mes, y menos los que nombren a un cliente que ya no es.
+- **Nombre del brochure** en listas, link y PDF: el título de su portada.
+- **Biblioteca por página:** cada foto se clasifica para una o varias páginas. Las que se suben desde el armado quedan clasificadas solas. Al elegir foto aparecen primero las de esa página.
+- **Filtros** que se combinan y muestran cantidades: marca, tipo y estado en Fichas y Modelos; estado, tipo, mes y texto (cliente, título o modelo) en Brochures. En Fichas quedan en la dirección.
+- Migración 0004. Código: `web/src/features/brochure/texts.ts`.

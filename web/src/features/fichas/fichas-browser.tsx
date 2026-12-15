@@ -35,9 +35,12 @@ export function FichasBrowser({ rows }: { rows: FichaRow[] }) {
   const urlQ = get("q");
   const [q, setQ] = useState(urlQ);
   const [seenQ, setSeenQ] = useState(urlQ);
+  const [writtenQ, setWrittenQ] = useState<string | null>(null);
   if (urlQ !== seenQ) {
     setSeenQ(urlQ);
-    if (!urlQ) setQ("");
+    // Si el cambio no lo escribió este campo (volver atrás, pulsar el menú), manda la dirección.
+    if (urlQ === writtenQ) setWrittenQ(null);
+    else setQ(urlQ);
   }
   const filters: Filters = { tipo, marca, ver, q };
 
@@ -49,7 +52,9 @@ export function FichasBrowser({ rows }: { rows: FichaRow[] }) {
   useEffect(() => {
     if (q.trim() === urlQ) return;
     const timer = setTimeout(() => {
+      if (window.location.pathname !== "/fichas") return;
       const sp = new URLSearchParams(window.location.search);
+      setWrittenQ(q.trim());
       if (q.trim()) sp.set("q", q.trim());
       else sp.delete("q");
       window.history.replaceState(null, "", sp.size ? `/fichas?${sp}` : "/fichas");

@@ -3,6 +3,7 @@ import type { Page } from "@/features/brochure/pages";
 import { TEXT_INFO, TEXT_KEYS } from "@/features/brochure/texts";
 import type { PageTexts } from "@/features/brochure/types";
 import type { FichaView } from "@/features/fichas/data";
+import { fullName } from "@/features/fichas/status";
 import { missingForBrochure } from "@/lib/db/validation";
 import { MIN_SIZE, ambientMinimum, formatSize, isLargeEnough, slotMinimum, type Size } from "@/lib/images/sizes";
 import { SLOTS, SLOT_LABELS, isComplete, type BuilderState, type PageTab, type Slot } from "../model";
@@ -35,12 +36,12 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
   checks.push({ level: "listo", text: `${chosen.length} ${chosen.length === 1 ? "modelo" : "modelos"} en ${pages.length} páginas. El índice y la numeración se arman solos.` });
 
   for (const { f } of chosen.filter(({ f }) => !isComplete(f))) {
-    checks.push({ level: "falta", text: `A ${f.name} le falta ${missingForBrochure({ body: f.body, ambientAssetId: f.photos.ambiente?.id ?? null }).join(" y ")}.`, fix: { label: "Completar ficha", href: `/fichas/${f.id}` } });
+    checks.push({ level: "falta", text: `A ${fullName(f)} le falta ${missingForBrochure({ body: f.body, ambientAssetId: f.photos.ambiente?.id ?? null }).join(" y ")}.`, fix: { label: "Completar ficha", href: `/fichas/${f.id}` } });
   }
 
   for (const slot of SLOTS) {
     const stranger = strangerIn(slot, s, fichas);
-    if (stranger) checks.push({ level: "aviso", text: `${SLOT_LABELS[slot]}: la foto es de ${stranger.name}, que no está en este brochure.`, fix: { label: "Cambiar foto", step: "fotos", slot } });
+    if (stranger) checks.push({ level: "aviso", text: `${SLOT_LABELS[slot]}: la foto es de ${fullName(stranger)}, que no está en este brochure.`, fix: { label: "Cambiar foto", step: "fotos", slot } });
   }
   if (s.quoteEnabled && !s.quoteText.trim()) checks.push({ level: "aviso", text: "La página de cita está activada pero no tiene texto, así que no va a salir.", fix: { label: "Escribir la cita", step: "fotos", slot: "quote" } });
   for (const key of TEXT_KEYS) {
@@ -65,7 +66,7 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
   if (small.length) {
     checks.push({
       level: "aviso",
-      text: `${small.length === 1 ? "Un modelo tiene" : `${small.length} modelos tienen`} la foto pequeña para la plantilla ${TEMPLATES[s.template as TemplateKey]?.name ?? s.template}: ${listNames(small.map(({ f }) => f.name))}.`,
+      text: `${small.length === 1 ? "Un modelo tiene" : `${small.length} modelos tienen`} la foto pequeña para la plantilla ${TEMPLATES[s.template as TemplateKey]?.name ?? s.template}: ${listNames(small.map(({ f }) => fullName(f)))}.`,
       fix: small.length === 1 ? { label: "Abrir ficha", href: `/fichas/${small[0].f.id}` } : { label: "Ver fichas con foto pequeña", href: "/fichas?ver=foto" },
     });
   }

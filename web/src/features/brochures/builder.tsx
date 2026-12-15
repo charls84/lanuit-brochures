@@ -210,6 +210,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
           <h1>{title}</h1>
           <div className="row">
             <span className={`chip ${locked ? "ok" : ""}`}>{locked ? "Publicado" : meta.retired ? "Retirado" : "Borrador"}</span>
+            {meta.clientName && <span className="small muted">Cliente: {meta.clientName}</span>}
             {!locked && live && <span className="chip warn">Cambios sin publicar · el link muestra la versión {live.version}</span>}
             {!locked && !editingInfo && (
               <button type="button" className="text-btn" onClick={() => setEditingInfo(true)}>
