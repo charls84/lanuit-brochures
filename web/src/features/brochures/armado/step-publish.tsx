@@ -9,7 +9,10 @@ import type { Check, StepKey } from "./checks";
 const dateFormat = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Bogota" });
 export const when = (d: Date) => dateFormat.format(new Date(d));
 
-/** Acción que pide confirmación en el mismo lugar antes de hacerse. */
+/**
+ * Acción que pide confirmación en el mismo lugar antes de hacerse. Va siempre con `key`: si otra acción toma su lugar
+ * (al retirar, aparece Borrar), su pregunta tiene que empezar cerrada.
+ */
 export function ConfirmAction({ label, question, yes, busyLabel, busy, danger = false, onConfirm }: { label: string; question: ReactNode; yes: string; busyLabel: string; busy: boolean; danger?: boolean; onConfirm: () => void }) {
   const [asking, setAsking] = useState(false);
   if (!asking) {

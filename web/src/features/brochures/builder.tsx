@@ -190,6 +190,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
 
   const retire = (
     <ConfirmAction
+      key="retirar"
       label="Retirar brochure"
       question="¿Retirar? El link dirá que el brochure no está disponible y el PDF no se podrá descargar. Quien ya lo descargó lo conserva. Puedes publicarlo otra vez cuando quieras."
       yes="Sí, retirar"
@@ -223,6 +224,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
           <DuplicateButton meta={meta} months={months} />
           {!locked && live && (
             <ConfirmAction
+              key="descartar"
               label="Descartar cambios"
               question={`¿Descartar? El brochure vuelve a quedar como la versión ${live.version}, la que ven los clientes. Lo que cambiaste después se pierde.`}
               yes="Sí, descartar"
@@ -419,7 +421,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
                 <h2 id="b-quitar">{live ? "Retirar" : "Borrar"}</h2>
                 <p className="muted small">{live ? "Para que los clientes dejen de ver este brochure." : "Borra este brochure y su link. Las fichas no se borran."}</p>
                 <div className="row">
-                  {live ? retire : <ConfirmAction label="Borrar brochure" question={`¿Borrar ${title}? No se puede deshacer.`} yes="Sí, borrar" busyLabel="Borrando…" busy={busy} danger onConfirm={remove} />}
+                  {live ? retire : <ConfirmAction key="borrar" label="Borrar brochure" question={`¿Borrar ${title}? No se puede deshacer.`} yes="Sí, borrar" busyLabel="Borrando…" busy={busy} danger onConfirm={remove} />}
                 </div>
               </section>
             </>
