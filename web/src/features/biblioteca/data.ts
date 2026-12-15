@@ -3,6 +3,7 @@ import { desc, eq, or } from "drizzle-orm";
 import { connection } from "next/server";
 import { coverLine, periodLabel } from "@/features/brochure/pages";
 import { db, schema } from "@/lib/db/client";
+import type { PageSlot } from "@/lib/images/sizes";
 
 const { libraryPhotos, assets, brochures } = schema;
 
@@ -16,6 +17,8 @@ export type LibraryPhoto = {
   width: number | null;
   height: number | null;
   createdAt: Date;
+  /** Páginas para las que se clasificó. */
+  pages: PageSlot[];
   /** Brochures que la usan hoy en portada, contraportada, introducción o índice. */
   usedIn: { id: string; title: string }[];
 };
@@ -46,6 +49,7 @@ export async function listLibraryPhotos(): Promise<LibraryPhoto[]> {
       width: asset.width,
       height: asset.height,
       createdAt: photo.createdAt,
+      pages: photo.pages,
       usedIn,
     };
   });

@@ -5,7 +5,8 @@ import { LaNuitLogo } from "@/components/la-nuit-logo";
 import { isLogoTagline } from "@/lib/marca/logo";
 import { brochureFontClasses, typographyStyle } from "./fonts";
 import { lookAttributes } from "./look";
-import { buildPages, coverLine, cutoffLabel, indexTitle, orientation, periodLabel, type Page } from "./pages";
+import { buildPages, cutoffLabel, orientation, type Page } from "./pages";
+import { textsOf } from "./texts";
 import type { BrochureData, BrochureModel, PageImage, PhotoChoice } from "./types";
 import type { Framing } from "@/lib/db/schema";
 
@@ -99,13 +100,25 @@ function ModelText({ model, b, mode }: { model: BrochureModel; b: BrochureData; 
  */
 function Logo({ b, mode, place }: { b: BrochureData; mode: ImageMode; place: "cover" | "back" }) {
   const own = b.settings.logo;
-  const withTagline = !own && isLogoTagline(b.settings.tagline);
+  const { tagline } = textsOf(b);
+  const withTagline = !own && isLogoTagline(tagline);
   const variant = place === "back" ? "oscuro" : b.template === "revista" ? "claro" : b.template === "color" ? "mono" : "oscuro";
   return (
     <>
       <div className="logo">{own ? <img src={src(own, mode)} alt="La Nuit" /> : <LaNuitLogo variant={variant} tagline={withTagline} />}</div>
-      {place === "cover" && !withTagline && <div className="tag">{b.settings.tagline}</div>}
+      {place === "cover" && !withTagline && tagline && <div className="tag">{tagline}</div>}
     </>
+  );
+}
+
+/** Renglones sueltos; los que quedaron vacíos no dejan espacio. */
+function Lines({ lines }: { lines: string[] }) {
+  return (
+    <div className="sub">
+      {lines.filter(Boolean).map((line, i) => (
+        <div key={i}>{line}</div>
+      ))}
+    </div>
   );
 }
 
@@ -116,6 +129,7 @@ export function pageAnchor(n: number, prefix = "") {
 
 export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: BrochureData; mode: ImageMode; /** Para mostrar las mismas páginas dos veces en una pantalla sin repetir ids. */ anchorPrefix?: string }) {
   const anchor = "number" in page ? pageAnchor(page.number, anchorPrefix) : undefined;
+  const t = textsOf(b);
   switch (page.type) {
     case "cover":
       return (
@@ -123,11 +137,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
           <ChoicePhoto choice={page.photo} mode={mode} />
           <div className="cv">
             <Logo b={b} mode={mode} place="cover" />
-            <div className="sub">
-              {coverLine(b)}
-              <br />
-              {periodLabel(b.period)}
-            </div>
+            <Lines lines={[t.coverTitle, t.coverMonth]} />
           </div>
         </div>
       );
@@ -135,15 +145,15 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
       return (
         <div id={anchor} className="pg intro">
           <div className="i-txt">
-            <h4>{b.settings.introTitle}</h4>
-            <p>{b.settings.introText}</p>
+            <h4>{t.introTitle}</h4>
+            {t.introText && <p>{t.introText}</p>}
           </div>
           <div className="i-ph">
             <ChoicePhoto choice={page.photo} mode={mode} />
           </div>
           <div className="note">
             {b.stockCutoff ? `Stock al ${cutoffLabel(b.stockCutoff)}. ` : ""}
-            {b.settings.availabilityNote}
+            {t.availabilityNote}
           </div>
           <div className="brands">
             {page.brands.map((brand) => (
@@ -157,7 +167,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
       return (
         <div id={anchor} className="pg index">
           <div className="x-txt">
-            <h4>{indexTitle(b)}</h4>
+            <h4>{t.indexTitle}</h4>
             {page.entries.map((e) => (
               <a className="x-row" key={`${e.name}-${e.page}`} href={`#${pageAnchor(e.page, anchorPrefix)}`}>
                 <span>{e.name}</span>
@@ -220,13 +230,8 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
           <ChoicePhoto choice={page.photo} mode={mode} />
           <div className="cv">
             <Logo b={b} mode={mode} place="back" />
-            <div className="sub">
-              {b.settings.web}
-              <br />
-              {b.settings.whatsapp}
-              <br />
-              {b.settings.instagram}
-            </div>
+            {t.closing && <p className="closing">{t.closing}</p>}
+            <Lines lines={[t.web, t.whatsapp, t.instagram]} />
           </div>
         </div>
       );

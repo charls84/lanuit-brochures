@@ -7,16 +7,18 @@ import { coverLine, periodLabel } from "@/features/brochure/pages";
 import { adminOrError } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
 import { processImage } from "@/lib/images/process";
+import type { PageSlot } from "@/lib/images/sizes";
 import { isOwnBlobUrl, putPublic, storageConfigured } from "@/lib/storage/blob";
 
 const { libraryPhotos, assets, brochures } = schema;
 
 export type LibraryPhotoResult =
-  | { ok: true; message: string; photo: { id: string; assetId: string; title: string | null; url: string; printUrl: string; screenUrl: string; width: number; height: number } }
+  | { ok: true; message: string; photo: { id: string; assetId: string; title: string | null; url: string; printUrl: string; screenUrl: string; width: number; height: number; pages: PageSlot[] } }
   | { ok: false; message: string };
 
 const titleSchema = z.string().trim().max(80, "El nombre es demasiado largo.");
-const registerSchema = z.object({ url: z.string().url(), title: titleSchema.optional() });
+const pagesSchema = z.array(z.enum(["cover", "back", "intro", "index"])).max(4).transform((p) => [...new Set(p)]);
+const registerSchema = z.object({ url: z.string().url(), title: titleSchema.optional(), pages: pagesSchema.optional() });
 
 /** Se llama después de que el navegador sube la foto original: crea sus versiones y la agrega a la biblioteca. */
 export async function registerLibraryPhoto(input: z.input<typeof registerSchema>): Promise<LibraryPhotoResult> {
@@ -24,7 +26,7 @@ export async function registerLibraryPhoto(input: z.input<typeof registerSchema>
   if (denied) return denied;
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Faltan datos de la foto. Vuelve a subirla." };
-  const { url, title } = parsed.data;
+  const { url, title, pages = [] } = parsed.data;
   if (!storageConfigured()) return { ok: false, message: "Este ambiente no tiene almacenamiento de archivos conectado." };
   if (!isOwnBlobUrl(url, "biblioteca/")) return { ok: false, message: "La foto no está en el almacenamiento de este ambiente." };
   try {
@@ -46,9 +48,9 @@ export async function registerLibraryPhoto(input: z.input<typeof registerSchema>
       .insert(assets)
       .values({ kind: "portada", url, variants: { print: printUrl, screen: screenUrl }, width: image.width, height: image.height, bytes: image.bytes, mime: image.mime })
       .returning({ id: assets.id });
-    const [row] = await database.insert(libraryPhotos).values({ assetId: asset.id, title: title || null }).returning({ id: libraryPhotos.id });
+    const [row] = await database.insert(libraryPhotos).values({ assetId: asset.id, title: title || null, pages }).returning({ id: libraryPhotos.id });
     refresh();
-    return { ok: true, message: "Foto agregada a la biblioteca.", photo: { id: row.id, assetId: asset.id, title: title || null, url, printUrl, screenUrl, width: image.width, height: image.height } };
+    return { ok: true, message: "Foto agregada a la biblioteca.", photo: { id: row.id, assetId: asset.id, title: title || null, url, printUrl, screenUrl, width: image.width, height: image.height, pages } };
   } catch (error) {
     console.error("[biblioteca: subir]", error);
     return { ok: false, message: "No pudimos guardar la foto. Vuelve a intentarlo." };
@@ -72,6 +74,22 @@ export async function renameLibraryPhoto(id: string, title: string): Promise<Sim
   } catch (error) {
     console.error("[biblioteca: nombre]", error);
     return { ok: false, message: "No pudimos guardar el nombre. Vuelve a intentarlo." };
+  }
+}
+
+/** Clasifica una foto: para qué páginas es. Puede ser para varias, o para ninguna. */
+export async function classifyLibraryPhoto(id: string, pages: PageSlot[]): Promise<SimpleResult> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+  const parsed = pagesSchema.safeParse(pages);
+  if (!z.string().uuid().safeParse(id).success || !parsed.success) return { ok: false, message: "No pudimos identificar la foto." };
+  try {
+    await db().update(libraryPhotos).set({ pages: parsed.data }).where(eq(libraryPhotos.id, id));
+    refresh();
+    return { ok: true, message: "Clasificación guardada." };
+  } catch (error) {
+    console.error("[biblioteca: clasificar]", error);
+    return { ok: false, message: "No pudimos guardar la clasificación. Vuelve a intentarlo." };
   }
 }
 

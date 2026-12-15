@@ -45,6 +45,7 @@ export function monthName(period: string): string {
   return `${month.charAt(0).toUpperCase()}${month.slice(1)}`;
 }
 
+/** Nombre corto de un brochure por su tipo o su cliente, sin mirar los textos que se hayan cambiado. */
 export function coverLine(b: Pick<BrochureData, "kind" | "category" | "clientName">): string {
   if (b.kind === "demanda") return `Selección para ${b.clientName ?? "el cliente"}`;
   const line: Record<string, string> = {
@@ -56,11 +57,6 @@ export function coverLine(b: Pick<BrochureData, "kind" | "category" | "clientNam
   return line[b.category] ?? `Stock ${b.category}`;
 }
 
-export function indexTitle(b: Pick<BrochureData, "kind" | "category">): string {
-  if (b.kind === "demanda") return "Selección";
-  return `${b.category.charAt(0).toUpperCase()}${b.category.slice(1)}`;
-}
-
 /** Foto por defecto: la del modelo en esa posición (o el último disponible). */
 function defaultPhoto(models: BrochureModel[], position: number): PhotoChoice {
   const withPhoto = models.filter((m) => m.ambient);
@@ -68,7 +64,7 @@ function defaultPhoto(models: BrochureModel[], position: number): PhotoChoice {
   return model?.ambient ? { image: model.ambient, framing: model.framing } : null;
 }
 
-/** Filas del índice que caben en una página sin pisar el pie, en todas las plantillas y tipografías. */
+/** Filas del índice que caben en una página sin pisar el pie, en todas las plantillas y tipografías, incluso con un título largo. */
 export const INDEX_ROWS_PER_PAGE = 16;
 
 export function buildPages(b: BrochureData): Page[] {

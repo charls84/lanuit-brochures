@@ -1,26 +1,38 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- logo ya optimizado en el almacenamiento */
-import { useRef, useState, useTransition } from "react";
+import { Fragment, useRef, useState, useTransition } from "react";
 import { LaNuitLogo } from "@/components/la-nuit-logo";
 import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { buildPages } from "@/features/brochure/pages";
-import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
+import { TEXT_INFO, TITLE_KINDS, TITLE_KIND_LABELS } from "@/features/brochure/texts";
+import type { BrochureData, BrochureSettings, BrochureTitles } from "@/features/brochure/types";
 import type { AssetView } from "@/features/fichas/data";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
-import { registerLaNuitLogo, removeLaNuitLogo, saveSettings, type SettingsInput } from "./actions";
+import { registerLaNuitLogo, removeLaNuitLogo, saveSettings } from "./actions";
 
-type Values = Required<SettingsInput>;
+type Values = Omit<BrochureSettings, "logo" | "titles" | "closing"> & { closing: string; titles: BrochureTitles };
+type TextField = Exclude<keyof Values, "titles">;
 
-const FIELDS: { key: keyof Values; label: string; help?: string; long?: boolean }[] = [
-  { key: "introTitle", label: "Título de la introducción" },
-  { key: "introText", label: "Texto de la introducción", long: true },
-  { key: "tagline", label: "Lema", help: "Va en la portada, bajo el logo." },
-  { key: "availabilityNote", label: "Nota de disponibilidad", help: 'Va en la introducción, después de "Stock al [fecha]".' },
-  { key: "web", label: "Sitio web" },
-  { key: "whatsapp", label: "WhatsApp" },
-  { key: "instagram", label: "Instagram" },
+const GROUPS: { title: string; fields: { key: TextField; label: string; help?: string; long?: boolean }[] }[] = [
+  {
+    title: "Introducción",
+    fields: [
+      { key: "introTitle", label: "Título" },
+      { key: "introText", label: "Texto", long: true },
+      { key: "availabilityNote", label: "Nota de disponibilidad", help: 'Va después de "Stock al [fecha]".' },
+    ],
+  },
+  {
+    title: "Contraportada",
+    fields: [
+      { key: "closing", label: "Frase de cierre (opcional)", help: "Va entre el logo y los datos de contacto." },
+      { key: "web", label: "Sitio web" },
+      { key: "whatsapp", label: "WhatsApp" },
+      { key: "instagram", label: "Instagram" },
+    ],
+  },
 ];
 
 export function SettingsForm({ initial, logo, base }: { initial: Values; logo: AssetView | null; base: BrochureData }) {
@@ -31,8 +43,8 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
   const [logoBusy, startLogo] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
   // Se compara sin espacios sobrantes, como lo guarda el servidor.
-  const clean = (v: Values) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()]));
-  const unsaved = JSON.stringify(clean(values)) !== JSON.stringify(clean(initial));
+  const clean = (v: Values) => JSON.stringify(v, (_, x) => (typeof x === "string" ? x.trim() : x));
+  const unsaved = clean(values) !== clean(initial);
 
   useUnsavedGuard(unsaved);
 
@@ -40,8 +52,20 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
     ...values,
     logo: logo ? { printUrl: logo.screenUrl, screenUrl: logo.screenUrl, width: logo.width, height: logo.height } : null,
   };
-  const preview: BrochureData = { ...base, settings };
-  const pages = buildPages(preview).filter((p) => p.type === "cover" || p.type === "intro" || p.type === "back");
+  // Sin los textos propios del brochure de muestra: aquí se ven los predeterminados.
+  const preview: BrochureData = { ...base, settings, texts: undefined };
+  const pages = buildPages(preview).filter((p, i, all) => ["cover", "intro", "index", "back"].includes(p.type) && all.findIndex((x) => x.type === p.type) === i);
+
+  const field = ({ key, label, help, long }: (typeof GROUPS)[number]["fields"][number]) => {
+    const common = { id: `aj-${key}`, value: values[key], maxLength: TEXT_INFO[key].max, "aria-invalid": status?.field === key };
+    return (
+      <div className="field" key={key}>
+        <label htmlFor={`aj-${key}`}>{label}</label>
+        {long ? <textarea rows={3} {...common} onChange={(e) => setValues({ ...values, [key]: e.target.value })} /> : <input type="text" {...common} onChange={(e) => setValues({ ...values, [key]: e.target.value })} />}
+        {help && <span className="help">{help}</span>}
+      </div>
+    );
+  };
 
   async function onLogo(file: File | undefined) {
     if (!file) return;
@@ -65,17 +89,35 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
     <div className="editor">
       <div className="editor-main">
         <section className="card form" aria-labelledby="aj-datos">
-          <h2 id="aj-datos">Datos de La Nuit</h2>
-          {FIELDS.map((f) => (
-            <div className="field" key={f.key}>
-              <label htmlFor={`aj-${f.key}`}>{f.label}</label>
-              {f.long ? (
-                <textarea id={`aj-${f.key}`} rows={3} value={values[f.key]} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} aria-invalid={status?.field === f.key} />
-              ) : (
-                <input id={`aj-${f.key}`} value={values[f.key]} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} aria-invalid={status?.field === f.key} />
-              )}
-              {f.help && <span className="help">{f.help}</span>}
-            </div>
+          <h2 id="aj-datos">Textos predeterminados</h2>
+          <h3>Portada e índice</h3>
+          {field({ key: "tagline", label: "Lema", help: "Va en la portada, bajo el logo." })}
+          <div className="titles-grid">
+            <span className="small muted">Tipo</span>
+            <span className="small muted">Título de la portada</span>
+            <span className="small muted">Título del índice</span>
+            {TITLE_KINDS.map((kind) => (
+              <Fragment key={kind}>
+                <span>{TITLE_KIND_LABELS[kind]}</span>
+                {(["cover", "index"] as const).map((where) => (
+                  <input
+                    key={where}
+                    type="text"
+                    value={values.titles[where][kind] ?? ""}
+                    maxLength={TEXT_INFO[where === "cover" ? "coverTitle" : "indexTitle"].max}
+                    aria-label={`Título de ${where === "cover" ? "la portada" : "el índice"}: ${TITLE_KIND_LABELS[kind]}`}
+                    onChange={(e) => setValues({ ...values, titles: { ...values.titles, [where]: { ...values.titles[where], [kind]: e.target.value } } })}
+                  />
+                ))}
+              </Fragment>
+            ))}
+          </div>
+          <span className="help">{"{cliente}"} se reemplaza por el nombre del cliente.</span>
+          {GROUPS.map((g) => (
+            <Fragment key={g.title}>
+              <h3>{g.title}</h3>
+              {g.fields.map(field)}
+            </Fragment>
           ))}
           <div className="row save-row">
             <button type="button" className="btn" disabled={saving || !unsaved} onClick={() => startSave(async () => setStatus(await saveSettings(values)))}>
@@ -86,7 +128,7 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
               {status?.message}
             </span>
           </div>
-          <p className="help">Los cambios aplican a los borradores y a los brochures nuevos. Un brochure publicado conserva los datos con los que se publicó.</p>
+          <p className="help">Los cambios aplican a los brochures nuevos y a los borradores que no hayan ajustado ese texto. Lo publicado no cambia.</p>
         </section>
 
         <section className="card" aria-labelledby="aj-logo">
@@ -121,7 +163,7 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
             ))}
           </BrochureFrame>
         </div>
-        <p className="help">Portada, introducción y contraportada {base.models.length ? "del brochure más reciente" : "de un brochure de muestra"}.</p>
+        <p className="help">Portada, introducción, índice y contraportada {base.models.length ? "del brochure más reciente" : "de un brochure de muestra"}.</p>
       </aside>
     </div>
   );

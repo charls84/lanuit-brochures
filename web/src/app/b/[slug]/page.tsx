@@ -4,7 +4,7 @@ import "./viewer.css";
 import { LaNuitLogo } from "@/components/la-nuit-logo";
 import { BrochurePages, pageCount } from "@/features/brochure/brochure-pages";
 import { getPublished } from "@/features/brochure/data";
-import { coverLine, periodLabel } from "@/features/brochure/pages";
+import { brochureName } from "@/features/brochure/texts";
 import { ViewerShell } from "./viewer-shell";
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Prom
   const published = await getPublished(slug);
   if (!published) return { title: "Brochure no disponible · La Nuit" };
   const brochure = published.data;
-  const title = `${coverLine(brochure)} · ${periodLabel(brochure.period)} · La Nuit`;
+  const title = `${brochureName(brochure)} · La Nuit`;
   const description = "Brochure de La Nuit Iluminación. Ábrelo para ver los modelos disponibles o descarga el PDF.";
   const preview = published.previewUrl;
   return {
@@ -31,7 +31,7 @@ async function Viewer({ params }: { params: PageProps<"/b/[slug]">["params"] }) 
   const pdfHref = `/api/brochures/${brochure.slug}/pdf`;
 
   return (
-    <ViewerShell title={`${coverLine(brochure)} · ${periodLabel(brochure.period)}`} pdfHref={pdfHref} pages={pageCount(brochure)}>
+    <ViewerShell title={brochureName(brochure)} pdfHref={pdfHref} pages={pageCount(brochure)}>
       <BrochurePages b={brochure} mode="screen" className="viewer-pages" />
     </ViewerShell>
   );

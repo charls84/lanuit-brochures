@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- fotos ya optimizadas en el almacenamiento */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { FacetSelect, fold, uniqueOptions } from "@/components/facet-select";
 import type { FichaView } from "@/features/fichas/data";
 import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS, missingForBrochure } from "@/lib/db/validation";
@@ -10,8 +11,6 @@ import { isComplete, type BrochureMeta, type BuilderState } from "../model";
 
 type Category = (typeof CATEGORIES)[number];
 type Item = BuilderState["items"][number];
-
-const fold = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function StepModels({
   meta,
@@ -37,10 +36,14 @@ export function StepModels({
   onShow: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Category | null>(null);
+  const [type, setType] = useState("");
+  const [brand, setBrand] = useState("");
   const selected = new Set(items.map((i) => i.fichaId));
-  const ofKind = fichas.filter((f) => (meta.kind === "mensual" ? f.category === meta.category : !filter || f.category === filter));
-  const pool = ofKind.filter((f) => !query.trim() || fold(`${f.name} ${f.variant ?? ""} ${f.brand}`).includes(fold(query.trim())));
+  const ofKind = fichas.filter((f) => meta.kind === "demanda" || f.category === meta.category);
+  const filterBy = (t: string, b: string) =>
+    ofKind.filter((f) => (!t || f.category === t) && (!b || f.brand === b) && (!query.trim() || fold(`${f.name} ${f.variant ?? ""} ${f.brand}`).includes(fold(query.trim()))));
+  const pool = filterBy(type, brand);
+  const filtered = Boolean(type || brand || query.trim());
   const addable = pool.filter((f) => isComplete(f) && !selected.has(f.id));
 
   return (
@@ -48,9 +51,9 @@ export function StepModels({
       <section className="card" aria-labelledby="b-modelos">
         <div className="row between">
           <h2 id="b-modelos">{meta.kind === "mensual" ? `Fichas de ${CATEGORY_LABELS[meta.category as Category]?.toLowerCase() ?? meta.category}` : "Fichas"}</h2>
-          {addable.length > 1 && (meta.kind === "mensual" || filter || query.trim()) && (
+          {addable.length > 1 && (meta.kind === "mensual" || filtered) && (
             <button type="button" className="text-btn" onClick={() => onAdd(addable.map((f) => f.id))}>
-              Agregar {query.trim() || filter ? `estas ${addable.length}` : `todas (${addable.length})`}
+              Agregar {filtered ? `estas ${addable.length}` : `todas (${addable.length})`}
             </button>
           )}
         </div>
@@ -58,15 +61,12 @@ export function StepModels({
           Buscar modelo o marca
         </label>
         <input id="b-buscar" type="search" className="lib-search" placeholder="Buscar modelo o marca" value={query} onChange={(e) => setQuery(e.target.value)} />
-        {meta.kind === "demanda" && (
-          <div className="filter" role="group" aria-label="Filtrar por tipo de luminaria">
-            {[null, ...CATEGORIES].map((c) => (
-              <button key={c ?? "todas"} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>
-                {c ? CATEGORY_LABELS[c] : "Todas"}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="facets">
+          {meta.kind === "demanda" && (
+            <FacetSelect label="Filtrar por tipo de luminaria" all="Todos los tipos" value={type} options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))} count={(v) => filterBy(v, brand).length} onChange={setType} />
+          )}
+          <FacetSelect label="Filtrar por marca" all="Todas las marcas" value={brand} options={uniqueOptions(ofKind, (f) => f.brand)} count={(v) => filterBy(type, v).length} onChange={setBrand} />
+        </div>
         {pool.length === 0 ? (
           <p className="muted small">
             {ofKind.length === 0 ? "Todavía no hay fichas de este tipo. " : "Ningún modelo coincide con la búsqueda. "}

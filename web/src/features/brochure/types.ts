@@ -26,6 +26,24 @@ export type BrochureModel = {
   comingSoon: boolean;
 };
 
+/** Títulos predeterminados por tipo de luminaria, y "seleccion" para los brochures de cliente. */
+export type BrochureTitles = { cover: Record<string, string>; index: Record<string, string> };
+
+/** Los textos de portada, introducción, índice y contraportada, ya resueltos para un brochure. */
+export type PageTexts = {
+  coverTitle: string;
+  coverMonth: string;
+  tagline: string;
+  introTitle: string;
+  introText: string;
+  availabilityNote: string;
+  indexTitle: string;
+  closing: string;
+  web: string;
+  whatsapp: string;
+  instagram: string;
+};
+
 export type BrochureSettings = {
   introTitle: string;
   introText: string;
@@ -34,6 +52,9 @@ export type BrochureSettings = {
   whatsapp: string;
   instagram: string;
   availabilityNote: string;
+  /** Opcionales porque las versiones publicadas antes no los tienen. */
+  titles?: BrochureTitles;
+  closing?: string;
   logo: PageImage | null;
 };
 
@@ -57,6 +78,8 @@ export type BrochureData = {
   showDesigner: boolean;
   quote: { text: string; author: string | null } | null;
   settings: BrochureSettings;
+  /** Textos de las páginas, con lo que el brochure haya cambiado. Opcional porque las versiones publicadas antes no los tienen. */
+  texts?: PageTexts;
   models: BrochureModel[];
   /** Fotos elegidas para portada, introducción e índice (null = la del modelo por defecto). */
   cover: PhotoChoice;

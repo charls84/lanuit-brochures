@@ -7,6 +7,7 @@ import { z } from "zod";
 import { getBrochure } from "@/features/brochure/data";
 import { adminOrError, requireAdmin } from "@/lib/auth/session";
 import { coverLine, monthName, nextPeriod, periodLabel } from "@/features/brochure/pages";
+import { carryOver, overridesOf } from "@/features/brochure/texts";
 import type { BrochureData, PhotoChoice } from "@/features/brochure/types";
 import { db, schema } from "@/lib/db/client";
 import { CATEGORIES } from "@/lib/db/schema";
@@ -124,6 +125,7 @@ export async function saveBrochure(id: string, input: BuilderState, base: string
           indexFraming: s.index?.framing ?? null,
           backAssetId: s.back?.assetId ?? null,
           backFraming: s.back?.framing ?? null,
+          texts: Object.keys(s.texts).length ? s.texts : null,
           stockCutoff: s.stockCutoff || null,
           template: s.template,
           accent: s.accent,
@@ -195,6 +197,7 @@ export async function duplicateBrochure(id: string, input: z.input<typeof duplic
         indexFraming: b.indexFraming,
         backAssetId: b.backAssetId,
         backFraming: b.backFraming,
+        texts: carryOver(b.texts, b, copy),
       });
     if (items.length) {
       await database.batch([
@@ -327,6 +330,7 @@ export async function discardChanges(id: string): Promise<BrochureResult> {
           status: "publicado",
           clientName: v.clientName,
           period: v.period,
+          texts: overridesOf(v),
           stockCutoff: v.stockCutoff,
           template: v.template,
           accent: v.accent,
@@ -399,7 +403,7 @@ export async function updateBrochureInfo(id: string, input: z.input<typeof infoS
     await database
       .update(brochures)
       // La fecha de corte sigue al mes mientras nadie la haya cambiado.
-      .set({ clientName, period, slug, stockCutoff: b.stockCutoff === b.period ? period : b.stockCutoff, updatedAt: new Date() })
+      .set({ clientName, period, slug, texts: carryOver(b.texts, b, { ...b, clientName, period }), stockCutoff: b.stockCutoff === b.period ? period : b.stockCutoff, updatedAt: new Date() })
       .where(eq(brochures.id, id));
     refresh();
     return { ok: true, message: published ? "Datos corregidos. El link sigue siendo el mismo." : "Datos corregidos.", id };

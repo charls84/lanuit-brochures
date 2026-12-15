@@ -1,14 +1,16 @@
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import type { Page } from "@/features/brochure/pages";
+import { TEXT_INFO, TEXT_KEYS } from "@/features/brochure/texts";
+import type { PageTexts } from "@/features/brochure/types";
 import type { FichaView } from "@/features/fichas/data";
 import { missingForBrochure } from "@/lib/db/validation";
 import { MIN_SIZE, ambientMinimum, formatSize, isLargeEnough, slotMinimum, type Size } from "@/lib/images/sizes";
-import { SLOTS, SLOT_LABELS, isComplete, type BuilderState, type Slot } from "../model";
+import { SLOTS, SLOT_LABELS, isComplete, type BuilderState, type PageTab, type Slot } from "../model";
 
 export type StepKey = "modelos" | "diseno" | "fotos" | "publicar";
 
 /** Un punto de la revisión antes de publicar. "falta" impide publicar; "aviso" no. */
-export type Check = { level: "falta" | "aviso" | "listo"; text: string; fix?: { label: string; step: StepKey; slot?: Slot } | { label: string; href: string } };
+export type Check = { level: "falta" | "aviso" | "listo"; text: string; fix?: { label: string; step: StepKey; slot?: PageTab } | { label: string; href: string } };
 
 const listNames = (names: string[]) => (names.length <= 6 ? names.join(", ") : `${names.slice(0, 5).join(", ")} y ${names.length - 5} más`);
 const sizeOf = (a: { width: number | null; height: number | null } | null | undefined): Size | null => (a?.width && a.height ? { width: a.width, height: a.height } : null);
@@ -21,7 +23,7 @@ export function strangerIn(slot: Slot, s: BuilderState, fichas: FichaView[]): Fi
   return ficha && !s.items.some((i) => i.fichaId === ficha.id) ? ficha : null;
 }
 
-export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView[]): Check[] {
+export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView[], texts: PageTexts): Check[] {
   const checks: Check[] = [];
   const chosen = s.items.flatMap((i) => {
     const f = fichas.find((x) => x.id === i.fichaId);
@@ -40,7 +42,11 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
     const stranger = strangerIn(slot, s, fichas);
     if (stranger) checks.push({ level: "aviso", text: `${SLOT_LABELS[slot]}: la foto es de ${stranger.name}, que no está en este brochure.`, fix: { label: "Cambiar foto", step: "fotos", slot } });
   }
-  if (s.quoteEnabled && !s.quoteText.trim()) checks.push({ level: "aviso", text: "La página de cita está activada pero no tiene texto, así que no va a salir.", fix: { label: "Escribir la cita", step: "fotos" } });
+  if (s.quoteEnabled && !s.quoteText.trim()) checks.push({ level: "aviso", text: "La página de cita está activada pero no tiene texto, así que no va a salir.", fix: { label: "Escribir la cita", step: "fotos", slot: "quote" } });
+  for (const key of TEXT_KEYS) {
+    const { page, label, fits } = TEXT_INFO[key];
+    if (texts[key].length > fits) checks.push({ level: "aviso", text: `${SLOT_LABELS[page]}: "${label}" es largo (${texts[key].length} letras) y puede no caber.`, fix: { label: "Ver el texto", step: "fotos", slot: page } });
+  }
 
   const smallSlots = SLOTS.filter((slot) => slot !== "back" || s.back).flatMap((slot) => {
     const page = pages.find((p) => p.type === slot);
@@ -63,6 +69,6 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
       fix: small.length === 1 ? { label: "Abrir ficha", href: `/fichas/${small[0].f.id}` } : { label: "Ver fichas con foto pequeña", href: "/fichas?ver=foto" },
     });
   }
-  if (!s.stockCutoff) checks.push({ level: "aviso", text: "Sin fecha de corte: la introducción no dice a qué día corresponde el stock.", fix: { label: "Poner fecha", step: "fotos" } });
+  if (!s.stockCutoff) checks.push({ level: "aviso", text: "Sin fecha de corte: la introducción no dice a qué día corresponde el stock.", fix: { label: "Poner fecha", step: "fotos", slot: "intro" } });
   return checks;
 }

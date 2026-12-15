@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import type { VersionSummary } from "@/features/brochure/data";
-import { buildPages, coverLine, periodLabel } from "@/features/brochure/pages";
+import { buildPages, periodLabel } from "@/features/brochure/pages";
+import { brochureName, defaultTexts, textsOf } from "@/features/brochure/texts";
 import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import { Reader } from "@/features/kiosco/reader";
@@ -19,7 +20,7 @@ import { useDraft } from "./armado/use-draft";
 import type { LibraryChoice } from "./data";
 import { DuplicateButton } from "./duplicate-button";
 import { InfoForm } from "./info-form";
-import { SLOTS, SLOT_LABELS, assemble, type BrochureMeta, type BuilderState, type Slot } from "./model";
+import { SLOTS, SLOT_LABELS, assemble, type BrochureMeta, type BuilderState, type PageTab } from "./model";
 import type { MonthOption } from "./months";
 
 /** `short` es el nombre en el celular. */
@@ -56,7 +57,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
   const live = meta.retired ? null : (versions[0] ?? null);
   const { state: s, setState, flush, status, replaceOnNextLoad } = useDraft({ id: meta.id, initial, updatedAt: meta.updatedAt, enabled: !locked });
   const [step, setStep] = useState<StepKey>("modelos");
-  const [slot, setSlot] = useState<Slot>("cover");
+  const [tab, setTab] = useState<PageTab>("cover");
   const [uploaded, setUploaded] = useState<LibraryChoice[]>([]);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -81,9 +82,10 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
   // El índice puede ocupar varias páginas: se juntan sus filas para saber en qué página queda cada modelo.
   const entries = pages.flatMap((p) => (p.type === "index" ? p.entries : []));
   const pageOf = new Map(brochure.models.map((m, i) => [m.fichaId, entries[i]?.page]));
-  const checks = reviewBrochure(s, pages, fichas);
+  const defaults = defaultTexts(meta, settings);
+  const checks = reviewBrochure(s, pages, fichas, textsOf(brochure));
   const blocked = checks.some((c) => c.level === "falta");
-  const title = `${coverLine(meta)} · ${periodLabel(meta.period)}`;
+  const title = brochureName(brochure);
   const stepIndex = STEPS.findIndex((x) => x.key === step);
 
   const show = useCallback((target: Focus["target"]) => setFocus((f) => ({ target, n: (f?.n ?? 0) + 1 })), []);
@@ -107,11 +109,11 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
     [setState],
   );
 
-  function goTo(next: StepKey, nextSlot?: Slot) {
+  function goTo(next: StepKey, nextTab?: PageTab) {
     setStep(next);
     setNotice(null);
-    if (nextSlot) setSlot(nextSlot);
-    show(next === "fotos" ? (nextSlot ?? slot) : "cover");
+    if (nextTab) setTab(nextTab);
+    show(next === "fotos" ? (nextTab ?? tab) : "cover");
     window.scrollTo({ top: 0 });
   }
 
@@ -379,8 +381,9 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
               fichas={fichas}
               ownPhotos={ownPhotos}
               library={library}
-              slot={slot}
-              onSlot={setSlot}
+              defaults={defaults}
+              tab={tab}
+              onTab={setTab}
               onUploaded={(p) => setUploaded((prev) => [p, ...prev])}
               update={update}
               onFocus={show}
@@ -457,7 +460,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
 
       {reading !== null && (
         <Reader
-          item={{ id: meta.id, slug: meta.slug, title: coverLine(brochure), periodLabel: periodLabel(brochure.period), status: "borrador", data: brochure }}
+          item={{ id: meta.id, slug: meta.slug, title: textsOf(brochure).coverTitle, periodLabel: periodLabel(brochure.period), status: "borrador", data: brochure }}
           startPage={reading}
           editLink={false}
           onClose={() => setReading(null)}

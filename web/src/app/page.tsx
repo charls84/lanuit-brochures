@@ -2,7 +2,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { TopBar } from "@/components/top-bar";
 import { brochureFontClasses } from "@/features/brochure/fonts";
-import { coverLine, periodLabel } from "@/features/brochure/pages";
+import { periodLabel } from "@/features/brochure/pages";
+import { textsOf } from "@/features/brochure/texts";
 import { listBrochuresAdmin } from "@/features/brochures/data";
 import { listFichas } from "@/features/fichas/data";
 import { fichaStatus } from "@/features/fichas/status";
@@ -40,7 +41,7 @@ async function Home() {
   const items: KioskItem[] = brochures.map(({ meta, data, publishedVersion, updatedAt }) => ({
     id: meta.id,
     slug: meta.slug,
-    title: coverLine(data),
+    title: textsOf(data).coverTitle,
     periodLabel: periodLabel(data.period),
     edited: `editado el ${editedFormat.format(updatedAt)}`,
     models: data.models.length,

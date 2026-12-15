@@ -88,6 +88,10 @@ export const settings = pgTable(
     whatsapp: text("whatsapp"),
     instagram: text("instagram"),
     availabilityNote: text("availability_note"),
+    /** Títulos predeterminados de portada e índice por tipo de brochure. */
+    titles: jsonb("titles").$type<{ cover: Record<string, string>; index: Record<string, string> }>(),
+    /** Frase de cierre de la contraportada. */
+    closing: text("closing"),
     logoAssetId: uuid("logo_asset_id").references(() => assets.id),
     updatedAt: updatedAt(),
   },
@@ -124,6 +128,8 @@ export const brochures = pgTable(
     /** Contraportada: si está vacía, repite la foto de la portada. */
     backAssetId: uuid("back_asset_id").references(() => assets.id),
     backFraming: jsonb("back_framing").$type<Framing>(),
+    /** Textos de las páginas que este brochure cambió; lo demás usa los predeterminados de Ajustes. */
+    texts: jsonb("texts").$type<Record<string, string>>(),
     /** Copia de los datos fijos al publicar: un brochure publicado no cambia. */
     settingsSnapshot: jsonb("settings_snapshot"),
     pdfAssetId: uuid("pdf_asset_id").references(() => assets.id),
@@ -193,5 +199,7 @@ export const libraryPhotos = pgTable("library_photos", {
     .unique()
     .references(() => assets.id),
   title: text("title"),
+  /** Páginas para las que se clasificó: cover, back, intro, index. Vacío = sin clasificar. */
+  pages: jsonb("pages").$type<("cover" | "back" | "intro" | "index")[]>().notNull().default([]),
   createdAt: createdAt(),
 });

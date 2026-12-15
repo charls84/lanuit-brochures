@@ -5,10 +5,13 @@ import { framingSchema, missingForBrochure } from "@/lib/db/validation";
 import type { Framing } from "@/lib/db/schema";
 import { TEXT_FONTS, TITLE_FONTS, type TextFont, type TitleFont } from "@/features/brochure/fonts";
 import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
+import { TEXT_KEYS, resolveTexts, type TextOverrides } from "@/features/brochure/texts";
 
 /** Páginas a las que se les elige foto. Sin elegir, la contraportada repite la de la portada. */
-export const SLOTS = ["cover", "back", "intro", "index"] as const;
+export const SLOTS = ["cover", "intro", "index", "back"] as const;
 export type Slot = (typeof SLOTS)[number];
+/** Pestañas del paso Fotos y textos: las cuatro páginas fijas y la cita. */
+export type PageTab = Slot | "quote";
 export const SLOT_LABELS: Record<Slot, string> = { cover: "Portada", back: "Contraportada", intro: "Introducción", index: "Índice" };
 
 /** Foto elegida para una página: null = la automática (la del 1.º, 2.º o 3.º modelo). */
@@ -21,6 +24,8 @@ export type BuilderState = {
   back: SlotChoice;
   intro: SlotChoice;
   index: SlotChoice;
+  /** Textos de las páginas que este brochure cambió. */
+  texts: TextOverrides;
   stockCutoff: string;
   template: string;
   accent: string;
@@ -58,6 +63,7 @@ export const builderSchema = z.object({
   back: slotSchema,
   intro: slotSchema,
   index: slotSchema,
+  texts: z.partialRecord(z.enum(TEXT_KEYS), z.string().trim().max(600, "Uno de los textos es demasiado largo.")),
   stockCutoff: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Revisa la fecha de corte.")]),
   template: z.enum(Object.keys(TEMPLATES) as [TemplateKey, ...TemplateKey[]]),
   accent: z.enum(Object.keys(ACCENTS) as [AccentKey, ...AccentKey[]]),
@@ -126,6 +132,7 @@ export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas:
     showDesigner: s.showDesigner,
     quote: s.quoteEnabled && s.quoteText.trim() ? { text: s.quoteText.trim(), author: s.quoteAuthor.trim() || null } : null,
     settings,
+    texts: resolveTexts(meta, settings, s.texts),
     models,
     cover: choice(s.cover),
     back: choice(s.back),

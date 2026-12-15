@@ -29,6 +29,13 @@
       "when": 1797352555121,
       "tag": "0003_retirar_brochures",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797355912452,
+      "tag": "0004_textos_y_tipos_de_foto",
+      "breakpoints": true
     }
   ]
 }

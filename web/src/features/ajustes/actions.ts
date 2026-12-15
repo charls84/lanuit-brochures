@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { TITLE_KINDS } from "@/features/brochure/texts";
 import { adminOrError } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
 import { processImage } from "@/lib/images/process";
@@ -13,6 +14,9 @@ export type SettingsResult = { ok: true; message: string } | { ok: false; messag
 
 const text = (label: string, max: number) => z.string().trim().min(1, `Escribe ${label}.`).max(max, `${label.charAt(0).toUpperCase()}${label.slice(1)} es demasiado largo.`);
 
+/** Un título por tipo de brochure. */
+const titlesSchema = (where: string, max: number) => z.record(z.enum(TITLE_KINDS), text(`todos los títulos ${where}`, max));
+
 const settingsSchema = z.object({
   introTitle: text("el título de la introducción", 90),
   introText: text("el texto de la introducción", 500),
@@ -21,6 +25,8 @@ const settingsSchema = z.object({
   whatsapp: text("el WhatsApp", 30),
   instagram: text("el Instagram", 40),
   availabilityNote: z.string().trim().max(160, "La nota es demasiado larga."),
+  closing: z.string().trim().max(160, "La frase de cierre es demasiado larga."),
+  titles: z.object({ cover: titlesSchema("de la portada", 120), index: titlesSchema("del índice", 60) }),
 });
 export type SettingsInput = z.input<typeof settingsSchema>;
 

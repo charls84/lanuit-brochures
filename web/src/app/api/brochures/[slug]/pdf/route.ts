@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db, schema } from "@/lib/db/client";
 import { coverLine, periodLabel } from "@/features/brochure/pages";
 import { getPublishedVersion } from "@/features/brochure/data";
+import { brochureName } from "@/features/brochure/texts";
 import { renderBrochure } from "@/features/pdf/render";
 import { adminOrError } from "@/lib/auth/session";
 import { logoSvg } from "@/lib/marca/logo";
@@ -14,8 +15,8 @@ export const maxDuration = 60;
 
 const { brochures, brochureItems, brochureVersions, fichas, settings, assets } = schema;
 
-function fileName(b: { kind: "mensual" | "demanda"; category: string; clientName: string | null; period: string }): string {
-  const base = `La Nuit ${coverLine(b)} ${periodLabel(b.period)}`;
+function fileName(name: string): string {
+  const base = `La Nuit ${name}`;
   return `${base.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")}.pdf`;
 }
 
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/b
       if (!admin) return messagePage(503, "El PDF se está preparando", "Vuelve a intentarlo en unos minutos. Mientras tanto puedes ver el brochure completo en el link.", link);
 
       const rendered = await renderBrochure({ origin, slug, versionId: published.id, protectionCookie });
-      const name = fileName(published.data).replace(/\.pdf$/, published.version > 1 ? `-v${published.version}.pdf` : ".pdf");
+      const name = fileName(brochureName(published.data)).replace(/\.pdf$/, published.version > 1 ? `-v${published.version}.pdf` : ".pdf");
       const saved = await store(slug, name, rendered);
       await database.update(brochureVersions).set({ pdfAssetId: saved.pdfId, previewAssetId: saved.previewId }).where(eq(brochureVersions.id, published.id));
       return NextResponse.redirect(getDownloadUrl(saved.pdfUrl), 302);
@@ -94,7 +95,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/b
       if (pdf && pdf.createdAt.getTime() > lastChange) return NextResponse.redirect(getDownloadUrl(pdf.url), 302);
     }
     const rendered = await renderBrochure({ origin, slug, protectionCookie });
-    const saved = await store(slug, fileName(b).replace(/\.pdf$/, "-borrador.pdf"), rendered);
+    const saved = await store(slug, fileName(`${coverLine(b)} ${periodLabel(b.period)}`).replace(/\.pdf$/, "-borrador.pdf"), rendered);
     // No se toca updated_at: generar el PDF no es un cambio del brochure.
     await database.update(brochures).set({ pdfAssetId: saved.pdfId }).where(eq(brochures.id, b.id));
     return NextResponse.redirect(getDownloadUrl(saved.pdfUrl), 302);

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { VersionSummary } from "@/features/brochure/data";
-import type { BrochureMeta, Slot } from "../model";
+import type { BrochureMeta, PageTab } from "../model";
 import type { Check, StepKey } from "./checks";
 
 const dateFormat = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Bogota" });
@@ -36,7 +36,7 @@ export function ConfirmAction({ label, question, yes, busyLabel, busy, danger = 
 
 const MARK = { falta: { icon: "!", label: "Falta" }, aviso: { icon: "i", label: "Aviso" }, listo: { icon: "✓", label: "Listo" } } as const;
 
-export function Review({ checks, onGo }: { checks: Check[]; onGo: (step: StepKey, slot?: Slot) => void }) {
+export function Review({ checks, onGo }: { checks: Check[]; onGo: (step: StepKey, tab?: PageTab) => void }) {
   const blocked = checks.filter((c) => c.level === "falta").length;
   const notes = checks.filter((c) => c.level === "aviso").length;
   return (

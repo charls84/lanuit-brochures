@@ -7,14 +7,27 @@ import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { COMBOS } from "@/features/brochure/fonts";
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import { buildPages } from "@/features/brochure/pages";
-import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
-import { MIN_SIZE, formatSize, orientationOf, photoFits } from "@/lib/images/sizes";
+import type { BrochureData, BrochureSettings, PhotoChoice } from "@/features/brochure/types";
+import { FacetSelect, fold } from "@/components/facet-select";
+import { MIN_SIZE, formatSize, orientationOf, photoFits, type PageSlot } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
-import { registerLibraryPhoto, removeLibraryPhoto, renameLibraryPhoto } from "./actions";
+import { classifyLibraryPhoto, registerLibraryPhoto, removeLibraryPhoto, renameLibraryPhoto } from "./actions";
 import type { LibraryPhoto } from "./data";
 
-type Filter = "todas" | "pagina" | "vertical" | "horizontal";
-const FILTERS: Record<Filter, string> = { todas: "Todas", pagina: "Sirven para página completa", vertical: "Verticales", horizontal: "Horizontales" };
+/** Pestañas: todas, una por página y las que faltan por clasificar. */
+export type LibraryTab = "todas" | PageSlot | "sin";
+const PAGES: { key: PageSlot; label: string }[] = [
+  { key: "cover", label: "Portada" },
+  { key: "back", label: "Contraportada" },
+  { key: "intro", label: "Introducción" },
+  { key: "index", label: "Índice" },
+];
+const TABS: { key: LibraryTab; label: string }[] = [{ key: "todas", label: "Todas" }, ...PAGES, { key: "sin", label: "Sin clasificar" }];
+const SHAPES = [
+  { value: "pagina", label: "Alcanzan para página completa" },
+  { value: "vertical", label: "Verticales" },
+  { value: "horizontal", label: "Horizontales" },
+];
 
 /** Nombre sugerido a partir del archivo: "showroom-bogota_2026.jpg" → "Showroom bogota 2026". */
 function titleFromFile(name: string): string {
@@ -26,10 +39,26 @@ function sizeOf(p: LibraryPhoto) {
   return p.width && p.height ? { width: p.width, height: p.height } : null;
 }
 
-export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings: BrochureSettings }) {
+/** Para qué páginas es una foto: se pueden marcar varias. */
+function PagePicker({ value, onChange, label, disabled = false }: { value: PageSlot[]; onChange: (pages: PageSlot[]) => void; label: string; disabled?: boolean }) {
+  return (
+    <div className="page-picker" role="group" aria-label={label}>
+      {PAGES.map(({ key, label: name }) => (
+        <button key={key} type="button" aria-pressed={value.includes(key)} disabled={disabled} onClick={() => onChange(value.includes(key) ? value.filter((p) => p !== key) : [...value, key])}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Library({ photos, settings, initialTab = "todas" }: { photos: LibraryPhoto[]; settings: BrochureSettings; initialTab?: LibraryTab }) {
   const input = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [filter, setFilter] = useState<Filter>("todas");
+  const [tab, setTab] = useState<LibraryTab>(initialTab);
+  const [shape, setShape] = useState("");
+  // Las fotos nuevas toman el tipo de la pestaña abierta; se puede cambiar antes de subirlas.
+  const [uploadPages, setUploadPages] = useState<PageSlot[]>(initialTab === "todas" || initialTab === "sin" ? [] : [initialTab]);
   const [query, setQuery] = useState("");
   const [upload, setUpload] = useState<{ done: number; total: number; errors: string[] } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -50,7 +79,7 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
       } else {
         try {
           const url = await uploadImage({ file, folder: "biblioteca/foto", payload: { target: "biblioteca", kind: "portada" }, onProgress: () => {} });
-          const result = await registerLibraryPhoto({ url, title: titleFromFile(file.name) });
+          const result = await registerLibraryPhoto({ url, title: titleFromFile(file.name), pages: uploadPages });
           if (!result.ok) errors.push(`${file.name}: ${result.message}`);
         } catch (e) {
           console.error(e);
@@ -70,6 +99,13 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
     });
   }
 
+  function classify(p: LibraryPhoto, pages: PageSlot[]) {
+    start(async () => {
+      const r = await classifyLibraryPhoto(p.id, pages);
+      setMessages((m) => ({ ...m, [p.id]: { ok: r.ok, text: r.message } }));
+    });
+  }
+
   function remove(p: LibraryPhoto) {
     start(async () => {
       const r = await removeLibraryPhoto(p.id);
@@ -82,17 +118,15 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
     requestAnimationFrame(() => dialog.current?.showModal());
   }
 
-  const fold = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const shown = photos.filter((p) => {
+  const inTab = (p: LibraryPhoto, t: LibraryTab) => t === "todas" || (t === "sin" ? p.pages.length === 0 : p.pages.includes(t));
+  const inShape = (p: LibraryPhoto, v: string) => {
     const size = sizeOf(p);
-    if (query && !fold(p.title ?? "").includes(fold(query))) return false;
-    if (filter === "pagina") return size ? photoFits(size).pagina : false;
-    if (filter === "vertical") return size ? orientationOf(size) === "vertical" : false;
-    if (filter === "horizontal") return size ? orientationOf(size) === "horizontal" : false;
-    return true;
-  });
-  const count = (f: Filter) =>
-    f === "todas" ? photos.length : photos.filter((p) => { const s = sizeOf(p); return s && (f === "pagina" ? photoFits(s).pagina : orientationOf(s) === f); }).length;
+    return !v || (size !== null && (v === "pagina" ? photoFits(size).pagina : orientationOf(size) === v));
+  };
+  const named = (p: LibraryPhoto) => !query.trim() || fold(p.title ?? "").includes(fold(query.trim()));
+  const list = (t: LibraryTab, v: string) => photos.filter((p) => inTab(p, t) && inShape(p, v) && named(p));
+  const shown = list(tab, shape);
+  const samePhoto = (photo: PhotoChoice) => ({ cover: photo, back: photo, intro: photo, index: photo });
 
   // Portada de muestra con la foto elegida, en la plantilla elegida.
   const combo = COMBOS[TEMPLATES[previewTemplate].combo];
@@ -100,11 +134,13 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
     ? {
         id: "muestra", slug: "muestra", kind: "mensual", category: "apliques", clientName: null, period: new Date().toISOString().slice(0, 8) + "01",
         stockCutoff: null, template: previewTemplate, accent: "dorado", titleFont: combo.title, textFont: combo.text, showKicker: false, showDesigner: false, quote: null,
-        settings, models: [], intro: null, index: null,
-        cover: { image: { printUrl: preview.screenUrl, screenUrl: preview.screenUrl, width: preview.width, height: preview.height }, framing: { x: 50, y: 50, zoom: 1 } },
+        settings, models: [],
+        ...samePhoto({ image: { printUrl: preview.screenUrl, screenUrl: preview.screenUrl, width: preview.width, height: preview.height }, framing: { x: 50, y: 50, zoom: 1 } }),
       }
     : null;
-  const previewPages = previewData ? buildPages(previewData) : [];
+  // Se muestran las páginas para las que está clasificada; sin clasificar, portada y contraportada.
+  const wanted = preview?.pages.length ? preview.pages : ["cover", "back"];
+  const previewPages = previewData ? buildPages(previewData).filter((p) => wanted.includes(p.type)) : [];
 
   return (
     <div className="library">
@@ -119,6 +155,11 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
         <p className="muted small">
           Arrastra aquí una o varias fotos, o elígelas. Para portada y contraportada a página completa: al menos {formatSize(MIN_SIZE.portada)}, vertical. JPG, PNG o WebP, hasta 30 MB.
         </p>
+        <div className="field">
+          <span className="choices-label">¿Para qué página son?</span>
+          <PagePicker value={uploadPages} onChange={setUploadPages} label="Página de las fotos nuevas" />
+          <span className="help">{uploadPages.length ? "Puedes marcar varias." : "Sin marcar, quedan en Sin clasificar y las ordenas después."}</span>
+        </div>
         <div className="row">
           <input ref={input} type="file" multiple hidden accept={ALLOWED_IMAGE_TYPES.join(",")} onChange={(e) => onFiles(e.target.files)} aria-label="Fotos para la biblioteca" />
           <button type="button" className="btn" disabled={!!upload && upload.done < upload.total} onClick={() => input.current?.click()}>
@@ -140,23 +181,34 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
       </section>
 
       <div className="filters">
-        <nav className="filter" aria-label="Filtrar fotos">
-          {(Object.keys(FILTERS) as Filter[]).map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {FILTERS[f]} <span className="muted">{count(f)}</span>
+        <div className="filter" role="group" aria-label="Fotos por página">
+          {TABS.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={tab === key}
+              onClick={() => {
+                setTab(key);
+                setUploadPages(key === "todas" || key === "sin" ? [] : [key]);
+              }}
+            >
+              {label} <span className="muted">{list(key, shape).length}</span>
             </button>
           ))}
-        </nav>
-        <label className="sr-only" htmlFor="lib-buscar">
-          Buscar por nombre
-        </label>
-        <input id="lib-buscar" type="search" className="lib-search" placeholder="Buscar por nombre" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        <div className="search">
+          <label className="sr-only" htmlFor="lib-buscar">
+            Buscar por nombre
+          </label>
+          <input id="lib-buscar" type="search" placeholder="Buscar por nombre" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <FacetSelect label="Filtrar por forma y tamaño" all="Cualquier forma" value={shape} options={SHAPES} count={(v) => list(tab, v).length} onChange={setShape} />
+        </div>
       </div>
 
       {photos.length === 0 ? (
         <p className="card muted">Todavía no hay fotos en la biblioteca. Sube las que quieras usar en portadas, contraportadas, introducciones e índices.</p>
       ) : shown.length === 0 ? (
-        <p className="card muted">Ninguna foto coincide con el filtro.</p>
+        <p className="card muted">{tab !== "todas" && !query && !shape ? "Todavía no hay fotos de este tipo. Súbelas aquí, o marca la página en una foto que ya tengas." : "Ninguna foto coincide con el filtro."}</p>
       ) : (
         <ul className="lib-grid">
           {shown.map((p) => {
@@ -165,7 +217,7 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
             const msg = messages[p.id];
             return (
               <li key={p.id} className="card lib-card">
-                <button type="button" className="lib-thumb" onClick={() => openPreview(p)} aria-label={`Ver ${p.title ?? "foto"} como portada`}>
+                <button type="button" className="lib-thumb" onClick={() => openPreview(p)} aria-label={`Ver ${p.title ?? "foto"} en la página`}>
                   <img src={p.screenUrl} alt="" loading="lazy" />
                 </button>
                 <input
@@ -188,6 +240,7 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
                     {fits.interior ? <span className="chip ok">Introducción e índice</span> : <span className="chip warn">Pequeña para introducción</span>}
                   </span>
                 )}
+                <PagePicker value={p.pages} onChange={(pages) => classify(p, pages)} label={`Páginas de ${p.title ?? "la foto"}`} disabled={pending} />
                 {p.usedIn.length > 0 && (
                   <span className="small muted">
                     Se usa en:{" "}
@@ -201,7 +254,7 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
                 )}
                 <div className="row">
                   <button type="button" className="btn ghost small-btn" onClick={() => openPreview(p)}>
-                    Ver como portada
+                    Ver en la página
                   </button>
                   <button type="button" className="btn ghost small-btn" disabled={pending} onClick={() => remove(p)}>
                     Quitar
@@ -218,7 +271,7 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
         </ul>
       )}
 
-      <dialog ref={dialog} className="page-dialog" aria-label="Foto como portada" onClose={() => setPreview(null)} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
+      <dialog ref={dialog} className="page-dialog" aria-label="Foto en la página" onClose={() => setPreview(null)} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
         {preview && previewData && (
           <div className="lib-preview">
             <div className="filter" role="group" aria-label="Plantilla">
@@ -230,11 +283,12 @@ export function Library({ photos, settings }: { photos: LibraryPhoto[]; settings
             </div>
             <div className="lib-preview-pages">
               <BrochureFrame b={previewData}>
-                <PageView page={previewPages[0]} b={previewData} mode="screen" />
-                <PageView page={previewPages[previewPages.length - 1]} b={previewData} mode="screen" />
+                {previewPages.map((p) => (
+                  <PageView key={p.type} page={p} b={previewData} mode="screen" />
+                ))}
               </BrochureFrame>
             </div>
-            <p className="small lib-preview-note">Portada y contraportada con esta foto. El encuadre se ajusta en cada brochure.</p>
+            <p className="small lib-preview-note">Así se ve en las páginas para las que está clasificada. El encuadre se ajusta en cada brochure.</p>
           </div>
         )}
         <button type="button" className="btn" onClick={() => dialog.current?.close()} autoFocus>

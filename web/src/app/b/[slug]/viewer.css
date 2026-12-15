@@ -69,6 +69,7 @@
   .viewer.is-reading .brochure .cv .logo svg, .viewer.is-reading .brochure .cv .logo img { width: min(230px, 62vw); }
   .viewer.is-reading .brochure .cv .tag { font-size: 10px; }
   .viewer.is-reading .brochure .cv .sub { font-size: 15px; margin-top: 18px; }
+  .viewer.is-reading .brochure .pg.backc .closing { font-size: 20px; margin-top: 22px; }
   .viewer.is-reading .brochure .feat .ft .kick { font-size: 11px; }
   .viewer.is-reading .brochure .feat .ft h3 { font-size: 38px; }
 

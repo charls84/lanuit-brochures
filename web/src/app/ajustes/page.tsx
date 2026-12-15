@@ -4,9 +4,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { TopBar } from "@/components/top-bar";
 import { SettingsForm } from "@/features/ajustes/settings-form";
+import { settingsFrom } from "@/features/brochure/texts";
 import type { BrochureData } from "@/features/brochure/types";
 import { listBrochuresAdmin } from "@/features/brochures/data";
-import { SEED_SETTINGS } from "@/features/fichas/seed-data";
 import type { AssetView } from "@/features/fichas/data";
 import { db, schema } from "@/lib/db/client";
 
@@ -26,15 +26,7 @@ async function Settings() {
     ? { id: logoRow.id, url: logoRow.url, printUrl: logoRow.variants.print ?? logoRow.url, screenUrl: logoRow.variants.screen ?? logoRow.url, width: logoRow.width, height: logoRow.height }
     : null;
 
-  const initial = {
-    introTitle: row?.introTitle ?? SEED_SETTINGS.introTitle,
-    introText: row?.introText ?? SEED_SETTINGS.introText,
-    tagline: row?.tagline ?? SEED_SETTINGS.tagline,
-    web: row?.web ?? SEED_SETTINGS.web,
-    whatsapp: row?.whatsapp ?? SEED_SETTINGS.whatsapp,
-    instagram: row?.instagram ?? SEED_SETTINGS.instagram,
-    availabilityNote: row?.availabilityNote ?? SEED_SETTINGS.availabilityNote,
-  };
+  const initial = settingsFrom(row);
 
   // Vista previa sobre el brochure más reciente; si no hay, uno vacío.
   const base: BrochureData = brochures[0]?.data ?? {
@@ -69,7 +61,7 @@ export default function SettingsPage() {
       <main className="wrap wide">
         <div className="lead">
           <h1>Ajustes</h1>
-          <p className="muted">Los datos fijos de La Nuit que aparecen en todos los brochures: introducción, lema, contactos y logo.</p>
+          <p className="muted">Los textos predeterminados y el logo de todos los brochures. En cada brochure se pueden cambiar sin tocar los demás.</p>
         </div>
         <Suspense fallback={<div className="card skeleton" aria-busy="true" />}>
           <Settings />

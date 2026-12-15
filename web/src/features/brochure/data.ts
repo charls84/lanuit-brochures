@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { db, schema } from "@/lib/db/client";
 import type { Framing } from "@/lib/db/schema";
-import { SEED_SETTINGS } from "@/features/fichas/seed-data";
+import { resolveTexts, settingsFrom } from "./texts";
 import type { BrochureData, BrochureSettings, PageImage, PhotoChoice } from "./types";
 
 const { brochures, brochureItems, brochureVersions, fichas, brands, assets, settings } = schema;
@@ -54,19 +54,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
     return image ? { image, framing: framing ?? CENTER } : null;
   };
 
-  // Un brochure publicado usa la copia de los datos con los que se publicó.
-  const snapshot = b.settingsSnapshot as Partial<BrochureSettings> | null;
-  const s = snapshot ?? settingsRow ?? null;
-  const settingsView: BrochureSettings = {
-    introTitle: s?.introTitle ?? SEED_SETTINGS.introTitle,
-    introText: s?.introText ?? SEED_SETTINGS.introText,
-    tagline: s?.tagline ?? SEED_SETTINGS.tagline,
-    web: s?.web ?? SEED_SETTINGS.web,
-    whatsapp: s?.whatsapp ?? SEED_SETTINGS.whatsapp,
-    instagram: s?.instagram ?? SEED_SETTINGS.instagram,
-    availabilityNote: s?.availabilityNote ?? SEED_SETTINGS.availabilityNote,
-    logo: img(settingsRow?.logoAssetId ?? null),
-  };
+  const settingsView: BrochureSettings = { ...settingsFrom(settingsRow), logo: img(settingsRow?.logoAssetId ?? null) };
 
   return {
     id: b.id,
@@ -84,6 +72,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
     showDesigner: b.showDesigner,
     quote: b.quoteEnabled && b.quoteText ? { text: b.quoteText, author: b.quoteAuthor } : null,
     settings: settingsView,
+    texts: resolveTexts(b, settingsView, b.texts),
     cover: choice(b.coverAssetId, b.coverFraming),
     intro: choice(b.introAssetId, b.introFraming),
     index: choice(b.indexAssetId, b.indexFraming),
@@ -167,13 +156,7 @@ export async function getLaNuitSettings(): Promise<BrochureSettings> {
   const [row] = await database.select().from(settings).where(eq(settings.id, 1)).limit(1);
   const [logo] = row?.logoAssetId ? await database.select().from(assets).where(eq(assets.id, row.logoAssetId)).limit(1) : [];
   return {
-    introTitle: row?.introTitle ?? SEED_SETTINGS.introTitle,
-    introText: row?.introText ?? SEED_SETTINGS.introText,
-    tagline: row?.tagline ?? SEED_SETTINGS.tagline,
-    web: row?.web ?? SEED_SETTINGS.web,
-    whatsapp: row?.whatsapp ?? SEED_SETTINGS.whatsapp,
-    instagram: row?.instagram ?? SEED_SETTINGS.instagram,
-    availabilityNote: row?.availabilityNote ?? SEED_SETTINGS.availabilityNote,
+    ...settingsFrom(row),
     logo: logo ? { printUrl: logo.variants.screen ?? logo.url, screenUrl: logo.variants.screen ?? logo.url, width: logo.width, height: logo.height } : null,
   };
 }

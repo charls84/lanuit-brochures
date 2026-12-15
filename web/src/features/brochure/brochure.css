@@ -86,7 +86,9 @@
 .cv .logo svg, .cv .logo img { width: 46cqw; height: auto; display: inline-block; }
 .cv .tag { margin-top: 1.6cqw; font: 500 1.5cqw var(--ui); letter-spacing: 0.32em; color: #dcb963; }
 .cv .sub { font: 2.4cqw/1.5 var(--ui); margin-top: 4cqw; }
+.cover .cv .sub { padding: 0 10%; text-wrap: balance; }
 .backc .cv { top: 40%; }
+.pg.backc .closing { font: italic 3cqw/1.35 var(--display); padding: 0 16%; margin-top: 4.4cqw; text-wrap: balance; }
 
 /* Introducción. */
 .intro .i-txt { position: absolute; left: 11%; top: 27%; width: 37%; }
@@ -140,7 +142,7 @@
 [data-template="revista"] .cover .cv { top: 68%; left: 9%; right: 9%; text-align: left; color: #1f1d1a; }
 [data-template="revista"] .cover .logo svg, [data-template="revista"] .cover .logo img { width: 40cqw; }
 [data-template="revista"] .cover .tag { color: var(--acc, var(--gold)); }
-[data-template="revista"] .cover .sub { font-family: var(--display); font-size: calc(4.4cqw * var(--s-title, 1)); line-height: 1.2; margin-top: 4.6cqw; }
+[data-template="revista"] .cover .sub { font-family: var(--display); font-size: calc(4.4cqw * var(--s-title, 1)); line-height: 1.2; margin-top: 4.6cqw; padding: 0; }
 [data-template="revista"] .intro .brands { background: none; border-top: 1px solid #1f1d1a; border-bottom: 1px solid #1f1d1a; }
 [data-template="revista"] .index .x-txt { top: 20%; }
 
@@ -173,6 +175,7 @@
 [data-template="color"] .cover .ph::after { display: none; }
 [data-template="color"] .cover .cv { top: 11%; left: 9%; right: 9%; text-align: left; color: var(--on-acc); }
 [data-template="color"] .cover .logo, [data-template="color"] .cover .tag { color: var(--on-acc); }
+[data-template="color"] .cover .cv .sub { padding: 0; }
 [data-template="color"] .cover .logo svg, [data-template="color"] .cover .logo img { width: 40cqw; }
 [data-template="color"] .intro .brands { background: var(--acc); color: var(--on-acc); }
 [data-template="color"][data-dark] .intro .brands img { filter: invert(1); mix-blend-mode: screen; }

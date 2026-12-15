@@ -6,12 +6,13 @@ import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
 import { listFichas, type AssetView, type FichaView } from "@/features/fichas/data";
 import { db, schema } from "@/lib/db/client";
 import type { Framing } from "@/lib/db/schema";
+import type { PageSlot } from "@/lib/images/sizes";
 import type { BrochureMeta, BuilderState } from "./model";
 
 const { brochures, brochureItems, assets, libraryPhotos } = schema;
 
 /** Foto de la biblioteca tal como la usa el armado. */
-export type LibraryChoice = AssetView & { title: string | null };
+export type LibraryChoice = AssetView & { title: string | null; /** Páginas para las que se clasificó. */ pages: PageSlot[] };
 
 export type BrochureListItem = { meta: BrochureMeta; data: BrochureData; updatedAt: Date; publishedVersion: number | null };
 
@@ -58,10 +59,10 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
     listFichas(),
     database.select().from(brochureItems).where(eq(brochureItems.brochureId, id)).orderBy(asc(brochureItems.position)),
     listVersions(id),
-    database.select({ title: libraryPhotos.title, asset: assets }).from(libraryPhotos).innerJoin(assets, eq(libraryPhotos.assetId, assets.id)).orderBy(desc(libraryPhotos.createdAt)),
+    database.select({ title: libraryPhotos.title, pages: libraryPhotos.pages, asset: assets }).from(libraryPhotos).innerJoin(assets, eq(libraryPhotos.assetId, assets.id)).orderBy(desc(libraryPhotos.createdAt)),
   ]);
   const toView = (a: typeof assets.$inferSelect): AssetView => ({ id: a.id, url: a.url, printUrl: a.variants.print ?? a.url, screenUrl: a.variants.screen ?? a.url, width: a.width, height: a.height });
-  const library: LibraryChoice[] = libraryRows.map((r) => ({ ...toView(r.asset), title: r.title }));
+  const library: LibraryChoice[] = libraryRows.map((r) => ({ ...toView(r.asset), title: r.title, pages: r.pages }));
   const published = versions.length ? ((await getPublishedVersion(row.slug))?.data ?? null) : null;
   if (!brochure) return null;
 
@@ -88,6 +89,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
       back: slot(row.backAssetId, row.backFraming),
       intro: slot(row.introAssetId, row.introFraming),
       index: slot(row.indexAssetId, row.indexFraming),
+      texts: row.texts ?? {},
       stockCutoff: row.stockCutoff ?? "",
       template: row.template,
       accent: row.accent,
