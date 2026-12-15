@@ -205,6 +205,6 @@ Revisión de configuración, visualización y código (con una auditoría indepe
 
 Pendiente:
 
-- Prototipo público de producción: retirado el 14 dic 2026 pausando el tráfico de producción del proyecto en Vercel (`lanuit-brochures.vercel.app` responde 503). No se borró nada. **Antes de pasar a producción hay que reanudar el proyecto** (Vercel → Settings → Resume, o `unpause_project`).
+- Retirar el prototipo público de producción (`lanuit-brochures.vercel.app`): pendiente. El 14 dic 2026 se probó pausar el proyecto en Vercel y se revirtió: la pausa también bloquea los despliegues nuevos de staging. Opciones que quedan: borrar el despliegue viejo de producción, o publicar la aplicación real cerrada tras el inicio de sesión.
 - Configurar el inicio de sesión con Google antes de producción.
 - Menores: el PDF del borrador puede quedar viejo si se guarda una ficha durante los segundos en que se genera; Ajustes y la lista de brochures hacen varias consultas por brochure (se nota con decenas de brochures).
