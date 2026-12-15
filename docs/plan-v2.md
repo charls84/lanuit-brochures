@@ -215,3 +215,9 @@ Pendiente:
 - **Contraportada con foto propia**; si no se elige, repite la portada (como antes). Las versiones publicadas antes de este cambio siguen igual.
 - En el armado, el selector muestra las fotos de los modelos y la biblioteca, ordenada por las que alcanzan para esa página y plantilla. "Subir otra foto" la guarda en la biblioteca.
 - Cargadas las 4 portadas de Canva como provisionales (apliques, piso, mesa, descolgadas). Todas quedan pequeñas para página completa (la mayor mide 1200 × 1500); se reemplazan cuando lleguen las originales.
+
+## 12. Inicio estilo kiosco (15 dic 2026)
+
+- El inicio muestra en grande el último brochure trabajado que tenga modelos (inclinación al pasar el mouse; Hojear, Editar, Copiar link, Descargar PDF) y debajo dos estanterías, Publicados y En borrador, con las portadas reales. El resumen de fichas queda en una franja abajo.
+- Hojear: lector de a dos páginas (una en el celular) con giro de página; flechas, teclado, deslizar y saltos desde el índice. Sin animación si el equipo pide reducir movimiento.
+- Solo interno: los clientes siguen viendo únicamente su link `/b/...`.
