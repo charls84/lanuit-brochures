@@ -21,6 +21,7 @@ Proyecto de DOUX.WORK.
 | Staging | `staging` | Preview | `lanuit-staging` |
 
 - El trabajo se hace en `staging`. No se sube nada a `main` hasta pasar la aplicación a producción.
+- Producción no tiene nada publicado desde el 14 dic 2026 (se retiró el prototipo): su dirección responde "no encontrado" hasta publicar `main`.
 - No pausar el proyecto en Vercel para sacar producción de línea: la pausa también bloquea los despliegues nuevos de staging.
 - Las claves de Neon viven en Vercel, marcadas como sensibles. No se guardan en el repositorio ni en el computador.
 - Las migraciones se aplican solas antes de cada build (`web/scripts/migrate.mjs`): en los despliegues de la rama `staging` sobre `lanuit-staging`, y en los de producción sobre `lanuit-prod`. En otras ramas y en el computador no corren.
