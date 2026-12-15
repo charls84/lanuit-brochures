@@ -9,10 +9,11 @@ import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import { buildPages } from "@/features/brochure/pages";
 import type { BrochureData, BrochureSettings, PhotoChoice } from "@/features/brochure/types";
 import { FacetSelect, fold } from "@/components/facet-select";
-import { MIN_SIZE, formatSize, orientationOf, photoFits, type PageSlot } from "@/lib/images/sizes";
+import { formatSize, orientationOf, photoFits, type PageSlot } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 import { classifyLibraryPhoto, registerLibraryPhoto, removeLibraryPhoto, renameLibraryPhoto } from "./actions";
 import type { LibraryPhoto } from "./data";
+import { SizeGuide } from "./size-guide";
 
 /** Pestañas: todas, una por página y las que faltan por clasificar. */
 export type LibraryTab = "todas" | PageSlot | "sin";
@@ -153,13 +154,14 @@ export function Library({ photos, settings, initialTab = "todas" }: { photos: Li
       >
         <h2 id="lib-subir">Subir fotos</h2>
         <p className="muted small">
-          Arrastra aquí una o varias fotos, o elígelas. Para portada y contraportada a página completa: al menos {formatSize(MIN_SIZE.portada)}, vertical. JPG, PNG o WebP, hasta 30 MB.
+          Arrastra aquí una o varias fotos, o elígelas.
         </p>
         <div className="field">
           <span className="choices-label">¿Para qué página son?</span>
           <PagePicker value={uploadPages} onChange={setUploadPages} label="Página de las fotos nuevas" />
           <span className="help">{uploadPages.length ? "Puedes marcar varias." : "Sin marcar, quedan en Sin clasificar y las ordenas después."}</span>
         </div>
+        <SizeGuide selected={uploadPages} />
         <div className="row">
           <input ref={input} type="file" multiple hidden accept={ALLOWED_IMAGE_TYPES.join(",")} onChange={(e) => onFiles(e.target.files)} aria-label="Fotos para la biblioteca" />
           <button type="button" className="btn" disabled={!!upload && upload.done < upload.total} onClick={() => input.current?.click()}>

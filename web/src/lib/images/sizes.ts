@@ -85,6 +85,12 @@ export function photoFits(size: Size): { pagina: boolean; portadaParcial: boolea
   };
 }
 
+/** La forma de una medida, en palabras. */
+export function shapeOf(size: Size): string {
+  const ratio = size.width / size.height;
+  return ratio < 0.9 ? "Vertical" : ratio <= 1.15 ? "Casi cuadrada" : "Horizontal";
+}
+
 export function formatSize(size: Size): string {
   return `${size.width} × ${size.height} px`;
 }

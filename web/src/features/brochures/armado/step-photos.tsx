@@ -4,12 +4,13 @@
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { registerLibraryPhoto } from "@/features/biblioteca/actions";
+import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import { cutoffLabel, type Page } from "@/features/brochure/pages";
 import { TEXT_INFO, TEXT_KEYS, type TextKey } from "@/features/brochure/texts";
 import type { PageTexts } from "@/features/brochure/types";
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import type { Framing } from "@/lib/db/schema";
-import { formatSize, isLargeEnough, slotMinimum, type Size } from "@/lib/images/sizes";
+import { formatSize, isLargeEnough, shapeOf, slotMinimum, type Size } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 import type { LibraryChoice } from "../data";
 import { SLOTS, SLOT_LABELS, type BuilderState, type PageTab, type Slot } from "../model";
@@ -255,6 +256,10 @@ function PhotoCard({ s, pages, fichas, ownPhotos, library, slot, onUploaded, upd
           {UPLOAD_LABEL[slot]}
         </button>
       </div>
+      <p className="help size-line">
+        Medida para {SLOT_LABELS[slot].toLowerCase()}
+        {slot === "cover" && ` en la plantilla ${TEMPLATES[s.template as TemplateKey]?.name ?? s.template}`}: <strong>al menos {formatSize(min)}</strong>, {shapeOf(min).toLowerCase()}. JPG, PNG o WebP, hasta 30 MB.
+      </p>
       <span className="small" role="status" aria-live="polite" hidden={!upload}>
         {upload}
       </span>
