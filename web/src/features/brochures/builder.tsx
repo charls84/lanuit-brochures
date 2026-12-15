@@ -94,9 +94,11 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
     [setState],
   );
   const moveItem = useCallback(
-    (from: number, to: number) =>
+    (id: string, to: number) =>
       setState((prev) => {
         const items = [...prev.items];
+        const from = items.findIndex((i) => i.fichaId === id);
+        if (from < 0 || from === to) return prev;
         const [item] = items.splice(from, 1);
         items.splice(to, 0, item);
         return { ...prev, items };
@@ -297,7 +299,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
               <section className="card" aria-labelledby="b-publicado">
                 <h2 id="b-publicado">Los clientes ya pueden verlo</h2>
                 <p className="muted small">
-                  Versión {live.version}, publicada el {when(live.publishedAt)}.
+                  Versión {live.version}, publicada el {when(live.publishedAt)}
                 </p>
                 <div className="row">
                   <button type="button" className="btn" onClick={copyLink}>
@@ -387,7 +389,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
                 <h2 id="b-publicar">Publicar</h2>
                 <p className="muted small">
                   {live
-                    ? `El link muestra la versión ${live.version}, del ${when(live.publishedAt)}. Al publicar, quien lo abra verá esta.`
+                    ? `El link muestra la versión ${live.version} (${when(live.publishedAt)}). Al publicar, quien lo abra verá esta.`
                     : meta.retired
                       ? "Este brochure está retirado. Al publicarlo, el mismo link vuelve a funcionar."
                       : "Se activa el link para clientes y se prepara el PDF."}

@@ -8,7 +8,7 @@ export function ExistingNotice({ existing, pending, onForce, onCancel }: { exist
   return (
     <div className="notice-box existing" role="status">
       <span>
-        <strong>Ya existe {existing.title}.</strong> Se editó por última vez el {existing.edited}.
+        <strong>Ya existe {existing.title}.</strong> Última edición: {existing.edited}
       </span>
       <div className="row">
         <Link href={`/brochures/${existing.id}`} className="btn">

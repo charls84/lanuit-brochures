@@ -31,7 +31,8 @@ export function StepModels({
   pageOf: Map<string, number | undefined>;
   onAdd: (ids: string[]) => void;
   onRemove: (id: string) => void;
-  onMove: (from: number, to: number) => void;
+  /** Lleva un modelo a otra posición. Va por modelo y no por posición: al arrastrar rápido llegan varios avisos seguidos. */
+  onMove: (id: string, to: number) => void;
   onSet: (id: string, patch: Partial<Omit<Item, "fichaId">>) => void;
   onShow: (id: string) => void;
 }) {
@@ -47,9 +48,9 @@ export function StepModels({
       <section className="card" aria-labelledby="b-modelos">
         <div className="row between">
           <h2 id="b-modelos">{meta.kind === "mensual" ? `Fichas de ${CATEGORY_LABELS[meta.category as Category]?.toLowerCase() ?? meta.category}` : "Fichas"}</h2>
-          {addable.length > 1 && (
+          {addable.length > 1 && (meta.kind === "mensual" || filter || query.trim()) && (
             <button type="button" className="text-btn" onClick={() => onAdd(addable.map((f) => f.id))}>
-              Agregar {query || filter ? `estas ${addable.length}` : `todas (${addable.length})`}
+              Agregar {query.trim() || filter ? `estas ${addable.length}` : `todas (${addable.length})`}
             </button>
           )}
         </div>
@@ -128,13 +129,13 @@ function Chosen({ items, fichas, pageOf, onRemove, onMove, onSet, onShow }: Pick
     const onPointerMove = (e: PointerEvent) => {
       const el = list.current;
       if (!el) return;
-      const from = items.findIndex((i) => i.fichaId === drag);
       // Posición nueva: cuántas de las otras filas quedan por encima del puntero.
-      const to = [...el.children].filter((row, i) => {
+      const rows = [...el.children] as HTMLElement[];
+      const to = rows.filter((row) => {
         const r = row.getBoundingClientRect();
-        return i !== from && e.clientY > r.top + r.height / 2;
+        return row.dataset.id !== drag && e.clientY > r.top + r.height / 2;
       }).length;
-      if (from >= 0 && to !== from) onMove(from, to);
+      if (rows[to]?.dataset.id !== drag) onMove(drag, to);
       const box = el.getBoundingClientRect();
       if (e.clientY < box.top + 36) el.scrollTop -= 12;
       if (e.clientY > box.bottom - 36) el.scrollTop += 12;
@@ -148,7 +149,7 @@ function Chosen({ items, fichas, pageOf, onRemove, onMove, onSet, onShow }: Pick
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
     };
-  }, [drag, items, onMove]);
+  }, [drag, onMove]);
 
   return (
     <>
@@ -157,7 +158,7 @@ function Chosen({ items, fichas, pageOf, onRemove, onMove, onSet, onShow }: Pick
           const f = fichas.find((x) => x.id === item.fichaId);
           if (!f) return null;
           return (
-            <li key={item.fichaId} className={`order-row${drag === item.fichaId ? " held" : ""}`}>
+            <li key={item.fichaId} data-id={item.fichaId} className={`order-row${drag === item.fichaId ? " held" : ""}`}>
               <button
                 type="button"
                 className="grip"
@@ -170,7 +171,7 @@ function Chosen({ items, fichas, pageOf, onRemove, onMove, onSet, onShow }: Pick
                   const to = e.key === "ArrowUp" ? i - 1 : e.key === "ArrowDown" ? i + 1 : -1;
                   if (to < 0 || to >= items.length) return;
                   e.preventDefault();
-                  onMove(i, to);
+                  onMove(item.fichaId, to);
                 }}
               >
                 <svg viewBox="0 0 10 16" width="10" height="16" aria-hidden fill="currentColor">
