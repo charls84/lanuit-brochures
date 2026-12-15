@@ -208,3 +208,10 @@ Pendiente:
 - Prototipo público de producción: retirado el 14 dic 2026. Se borró en Vercel el despliegue de producción que lo servía (rama `main`, commit 6c1c388); `lanuit-brochures.vercel.app` responde "no encontrado" hasta que se publique la aplicación real. Los dos despliegues anteriores del prototipo siguen existiendo, protegidos con la sesión de Vercel. El prototipo sigue en el repositorio y en staging (`/prototipo`). Antes se probó pausar el proyecto y se revirtió: la pausa también bloquea los despliegues de staging.
 - Configurar el inicio de sesión con Google antes de producción.
 - Menores: el PDF del borrador puede quedar viejo si se guarda una ficha durante los segundos en que se genera; Ajustes y la lista de brochures hacen varias consultas por brochure (se nota con decenas de brochures).
+
+## 11. Biblioteca de fotos (14 dic 2026)
+
+- Sección **Biblioteca**: fotos para portada, contraportada, introducción e índice, subidas una vez y disponibles para cualquier brochure. Cada foto muestra sus medidas y para qué página alcanza (página completa ≥ 1250 × 1760; portada en Revista ≥ 1240 × 1100 y en Color ≥ 1240 × 950; introducción e índice ≥ 430 × 800). Avisa, no bloquea. Nombre, filtros, búsqueda, vista como portada en las cuatro plantillas y "Se usa en". No se puede quitar una foto que un brochure usa; quitarla no borra el archivo, así que las versiones publicadas no se dañan.
+- **Contraportada con foto propia**; si no se elige, repite la portada (como antes). Las versiones publicadas antes de este cambio siguen igual.
+- En el armado, el selector muestra las fotos de los modelos y la biblioteca, ordenada por las que alcanzan para esa página y plantilla. "Subir otra foto" la guarda en la biblioteca.
+- Cargadas las 4 portadas de Canva como provisionales (apliques, piso, mesa, descolgadas). Todas quedan pequeñas para página completa (la mayor mide 1200 × 1500); se reemplazan cuando lleguen las originales.

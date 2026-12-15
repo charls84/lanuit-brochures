@@ -306,6 +306,6 @@ input[type="date"] { font: inherit; border: 1px solid #cfcac1; border-radius: 7p
 .lib-title { font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; margin: 0 -6px; background: transparent; width: calc(100% + 12px); }
 .lib-title:hover, .lib-title:focus { border-color: #cfcac1; background: #fff; }
 .lib-preview { display: grid; gap: 12px; margin-bottom: 12px; }
-.lib-preview .filter button { background: rgba(255, 255, 255, 0.92); }
+.lib-preview .filter button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1c1a17; }
 .lib-preview-pages .brochure { display: grid; grid-template-columns: repeat(2, min(36vw, calc((100svh - 220px) * 210 / 297))); gap: 12px; }
 .lib-preview-note { color: rgba(255, 255, 255, 0.85); }
