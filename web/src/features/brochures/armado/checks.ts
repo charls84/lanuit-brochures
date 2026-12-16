@@ -36,7 +36,7 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
   checks.push({ level: "listo", text: `${chosen.length} ${chosen.length === 1 ? "modelo" : "modelos"} en ${pages.length} páginas. El índice y la numeración se arman solos.` });
 
   for (const r of rivals) {
-    checks.push({ level: "aviso", text: `Ya está publicada ${r.name} de este mismo mes. Si publicas esta también, los dos links van a funcionar.`, fix: { label: `Abrir ${r.name}`, href: `/brochures/${r.id}` } });
+    checks.push({ level: "aviso", text: `Ya hay otra opción publicada de este mes: «${r.name}». Si publicas esta también, los dos links van a funcionar.`, fix: { label: "Abrir la publicada", href: `/brochures/${r.id}` } });
   }
 
   for (const { f } of chosen.filter(({ f }) => !isComplete(f))) {
