@@ -21,8 +21,9 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // El tipo estándar, que aceptan todos los navegadores (por defecto sale como audio/x-aac).
       // La música no cambia seguido: el navegador la guarda y no la descarga en cada brochure.
-      { source: "/musica/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
+      { source: "/musica/:path*", headers: [{ key: "Content-Type", value: "audio/aac" }, { key: "Cache-Control", value: "public, max-age=2592000" }] },
     ];
   },
 };
