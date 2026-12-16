@@ -69,7 +69,7 @@ export async function registerPhoto(input: z.input<typeof registerSchema>): Prom
       .set({
         [COLUMN[kind]]: asset.id,
         // Foto de ambiente nueva: el encuadre vuelve al centro.
-        ...(kind === "ambiente" ? { ambientFraming: { x: 50, y: 50, zoom: 1 } } : {}),
+        ...(kind === "ambiente" ? { ambientFraming: { x: 50, y: 50, zoom: 1 }, ambientFramingRevista: null } : {}),
         updatedAt: new Date(),
       })
       .where(eq(fichas.id, fichaId));
@@ -130,7 +130,7 @@ export async function saveFicha(input: FichaFormInput): Promise<SaveResult> {
     }
     return { ok: false, message: "Revisa los campos marcados.", fieldErrors };
   }
-  const { id, framing, ...fields } = parsed.data;
+  const { id, framing, framingRevista, ...fields } = parsed.data;
 
   try {
     const database = db();
@@ -140,7 +140,7 @@ export async function saveFicha(input: FichaFormInput): Promise<SaveResult> {
     if (id) {
       const [row] = await database
         .update(fichas)
-        .set({ ...fields, ambientFraming: framing, updatedAt: new Date() })
+        .set({ ...fields, ambientFraming: framing, ambientFramingRevista: framingRevista, updatedAt: new Date() })
         .where(eq(fichas.id, id))
         .returning({ id: fichas.id });
       if (!row) return { ok: false, message: "Esa ficha ya no existe." };
@@ -148,7 +148,7 @@ export async function saveFicha(input: FichaFormInput): Promise<SaveResult> {
       return { ok: true, message: "Ficha guardada.", id: row.id };
     }
 
-    const [row] = await database.insert(fichas).values({ ...fields, ambientFraming: framing }).returning({ id: fichas.id });
+    const [row] = await database.insert(fichas).values({ ...fields, ambientFraming: framing, ambientFramingRevista: framingRevista }).returning({ id: fichas.id });
     refresh();
     return { ok: true, message: "Ficha creada. Ahora sube sus imágenes.", id: row.id };
   } catch (error) {

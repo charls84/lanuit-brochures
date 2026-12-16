@@ -91,6 +91,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
       body: ficha.body,
       ambient: img(ficha.ambientAssetId),
       framing: ficha.ambientFraming,
+      framingRevista: ficha.ambientFramingRevista,
       dimension: img(ficha.dimensionAssetId),
       product: img(ficha.productAssetId),
       featured: item.featured,

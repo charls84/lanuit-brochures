@@ -121,6 +121,7 @@ export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas:
         body: f.body,
         ambient: img(f.photos.ambiente),
         framing: f.framing,
+        framingRevista: f.framingRevista,
         dimension: img(f.photos.dibujo),
         product: img(f.photos.producto),
         featured: item.featured,

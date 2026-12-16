@@ -124,6 +124,11 @@ export function pageLabel(p: Page): string {
   }
 }
 
+/** Encuadre de la foto en la página del modelo: Revista puede tener el suyo. */
+export function modelFraming(model: Pick<BrochureModel, "framing" | "framingRevista">, template: string): BrochureModel["framing"] {
+  return (template === "revista" ? model.framingRevista : null) ?? model.framing;
+}
+
 export function orientation(model: BrochureModel): "vertical" | "horizontal" {
   const w = model.ambient?.width ?? 0;
   const h = model.ambient?.height ?? 0;

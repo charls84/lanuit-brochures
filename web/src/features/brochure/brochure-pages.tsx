@@ -5,7 +5,7 @@ import { LaNuitLogo } from "@/components/la-nuit-logo";
 import { isLogoTagline } from "@/lib/marca/logo";
 import { brochureFontClasses, typographyStyle } from "./fonts";
 import { lookAttributes } from "./look";
-import { buildPages, cutoffLabel, orientation, type Page } from "./pages";
+import { buildPages, cutoffLabel, modelFraming, orientation, type Page } from "./pages";
 import { contactHref } from "./contact";
 import { textsOf } from "./texts";
 import type { BrochureData, BrochureModel, PageImage, PageTexts, PhotoChoice } from "./types";
@@ -225,7 +225,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
       return orientation(page.model) === "horizontal" ? (
         <div id={anchor} className="pg lb">
           <div className="m-ph">
-            <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
+            <Photo image={page.model.ambient} framing={modelFraming(page.model, b.template)} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
             <Brand model={page.model} mode={mode} />
           </div>
           <ModelText model={page.model} b={b} mode={mode} />
@@ -235,7 +235,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
         <div id={anchor} className="pg la">
           <ModelText model={page.model} b={b} mode={mode} />
           <div className="m-ph">
-            <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
+            <Photo image={page.model.ambient} framing={modelFraming(page.model, b.template)} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
             <Brand model={page.model} mode={mode} />
           </div>
           <Foot n={page.number} />

@@ -293,3 +293,11 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - La elección se guarda en el borrador, se copia al duplicar y queda fija en cada versión publicada. Las versiones publicadas antes suenan con Romantic 02.
 - Se detiene al cerrar, al cambiar de pestaña o al bloquear el celular. El PDF no lleva música.
 - Migración 0007: `brochures.music` (vacío = sin música). Autores, licencia y cómo agregar pistas: `docs/musica.md`.
+
+## 21. Fotos de las fichas (15 dic 2026)
+
+- **Por qué:** cada plantilla recorta distinto. De las 80 fotos de la carga inicial, en Revista se ve en promedio el 41 % de una vertical, y a página completa el 40 % de una horizontal. La ficha solo mostraba el mínimo de Galería.
+- **Medidas recomendadas:** vertical de 1250 × 1875 px, que sirve para todo (la lámpara en la mitad central); horizontal de 1600 × 1000 px, para todas las plantillas menos destacar. Evitar las cuadradas. La guía se ve antes de crear la ficha y al subir la foto.
+- **Así queda en cada plantilla:** miniaturas con el recorte real en Galería, Revista, Nocturna, Color y Destacado. Cada una dice si la foto alcanza o se ve borrosa, y qué parte se ve. Cambian en vivo con el encuadre.
+- **Encuadre propio para Revista,** opcional. Solo afecta las páginas de modelo en esa plantilla; las demás usan el general. Al cambiar la foto, los dos vuelven al centro.
+- Las medidas y proporciones salen de un solo lugar: `web/src/lib/images/sizes.ts`. Migración 0008: `fichas.ambient_framing_revista`.

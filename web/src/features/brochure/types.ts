@@ -20,6 +20,8 @@ export type BrochureModel = {
   body: string;
   ambient: PageImage | null;
   framing: Framing;
+  /** Encuadre propio en la plantilla Revista. Opcional porque las versiones publicadas antes no lo tienen. */
+  framingRevista?: Framing | null;
   dimension: PageImage | null;
   product: PageImage | null;
   featured: boolean;

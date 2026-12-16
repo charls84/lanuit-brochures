@@ -63,6 +63,8 @@ export const fichas = pgTable(
     body: text("body").notNull().default(""),
     ambientAssetId: uuid("ambient_asset_id").references(() => assets.id),
     ambientFraming: jsonb("ambient_framing").$type<Framing>().notNull().default({ x: 50, y: 50, zoom: 1 }),
+    /** Encuadre propio para la plantilla Revista, que recorta muy distinto. Vacío: usa el general. */
+    ambientFramingRevista: jsonb("ambient_framing_revista").$type<Framing>(),
     dimensionAssetId: uuid("dimension_asset_id").references(() => assets.id),
     productAssetId: uuid("product_asset_id").references(() => assets.id),
     inventoryCodes: text("inventory_codes")

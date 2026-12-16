@@ -12,10 +12,13 @@ import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS, MAX_BODY_WORDS, countWords, normalizeText } from "@/lib/db/validation";
 import { deleteFicha, saveFicha } from "./actions";
 import type { BrandView, FichaView } from "./data";
+import { FramingControls } from "./framing-controls";
 import { PagePreview, toPageImage } from "./page-preview";
+import { PhotoFit } from "./photo-fit";
+import { PhotoGuide } from "./photo-guide";
 
 type Category = (typeof CATEGORIES)[number];
-type Draft = { name: string; variant: string; brandId: string; designer: string; category: Category; body: string; codes: string; framing: Framing };
+type Draft = { name: string; variant: string; brandId: string; designer: string; category: Category; body: string; codes: string; framing: Framing; framingRevista: Framing | null };
 
 const CENTER: Framing = { x: 50, y: 50, zoom: 1 };
 const NEW_BRAND = "__nueva__";
@@ -30,6 +33,7 @@ function draftOf(ficha: FichaView | null, brands: BrandView[]): Draft {
     body: ficha?.body ?? "",
     codes: ficha?.inventoryCodes.join(", ") ?? "",
     framing: ficha?.framing ?? CENTER,
+    framingRevista: ficha?.framingRevista ?? null,
   };
 }
 
@@ -41,12 +45,15 @@ export function FichaEditor({
   ficha,
   brands,
   others,
+  ambientSlot,
   photos,
 }: {
   ficha: FichaView | null;
   brands: BrandView[];
   /** Textos de las demás fichas, para avisar si se repite uno. */
   others: { id: string; name: string; body: string }[];
+  /** La foto de ambiente va aparte: debajo se ve cómo queda en cada plantilla. */
+  ambientSlot?: ReactNode;
   photos?: ReactNode;
 }) {
   const router = useRouter();
@@ -72,7 +79,7 @@ export function FichaEditor({
   const [framingFor, setFramingFor] = useState(ambientId);
   if (framingFor !== ambientId) {
     setFramingFor(ambientId);
-    setDraft((d) => ({ ...d, framing: ficha?.framing ?? CENTER }));
+    setDraft((d) => ({ ...d, framing: ficha?.framing ?? CENTER, framingRevista: ficha?.framingRevista ?? null }));
   }
 
   // `initial` sale de lo guardado: después de guardar, el servidor lo actualiza y los cambios quedan en cero.
@@ -110,11 +117,20 @@ export function FichaEditor({
     body: draft.body,
     ambient: toPageImage(ficha?.photos.ambiente ?? null),
     framing: draft.framing,
+    framingRevista: draft.framingRevista,
     dimension: toPageImage(ficha?.photos.dibujo ?? null),
     product: toPageImage(ficha?.photos.producto ?? null),
     featured: false,
     comingSoon: false,
   };
+
+  const ambient = ficha?.photos.ambiente;
+  const ambientSize = ambient?.width && ambient.height ? { width: ambient.width, height: ambient.height } : null;
+  /** Ver la ficha en otra plantilla, con la tipografía que trae. */
+  function tryTemplate(t: TemplateKey) {
+    setSimTemplate(t);
+    setSimCombo(TEMPLATES[t].combo);
+  }
 
   function onSave() {
     startSave(async () => {
@@ -128,6 +144,7 @@ export function FichaEditor({
         body: draft.body,
         inventoryCodes: draft.codes,
         framing: draft.framing,
+        framingRevista: draft.framingRevista,
       });
       setErrors(result.ok ? {} : (result.fieldErrors ?? {}));
       setStatus({ ok: result.ok, message: result.message });
@@ -294,10 +311,16 @@ export function FichaEditor({
               <h2>Imágenes</h2>
               <span className="help">Las imágenes se guardan apenas las subes.</span>
             </div>
+            {ambientSlot}
+            {ambientSize && <PhotoFit model={model} size={ambientSize} category={draft.category} selected={simTemplate} onSelect={tryTemplate} />}
             {photos}
           </>
         ) : (
-          <p className="card muted small">Crea la ficha para subir la foto de ambiente, el dibujo de dimensiones y la foto de producto.</p>
+          <section className="card" aria-labelledby={fid("imagenes")}>
+            <h2 id={fid("imagenes")}>Imágenes</h2>
+            <p className="small muted">Crea la ficha para subir la foto de ambiente, el dibujo de dimensiones y la foto de producto. Ten lista una foto de ambiente con estas medidas.</p>
+            <PhotoGuide />
+          </section>
         )}
 
         {ficha && (
@@ -346,7 +369,7 @@ export function FichaEditor({
         <div className="card form sim">
           <div className="field">
             <label htmlFor={fid("sim-tpl")}>Probar una plantilla</label>
-            <select id={fid("sim-tpl")} value={simTemplate} onChange={(e) => setSimTemplate(e.target.value as TemplateKey)}>
+            <select id={fid("sim-tpl")} value={simTemplate} onChange={(e) => tryTemplate(e.target.value as TemplateKey)}>
               {(Object.keys(TEMPLATES) as TemplateKey[]).map((t) => (
                 <option key={t} value={t}>
                   {TEMPLATES[t].name}
@@ -370,21 +393,14 @@ export function FichaEditor({
         </div>
 
         {ficha?.photos.ambiente && (
-          <fieldset className="card framing">
-            <legend>Encuadre de la foto de ambiente</legend>
-            <label htmlFor={fid("fx")}>Mover a los lados</label>
-            <input id={fid("fx")} type="range" min={0} max={100} step={1} value={draft.framing.x} onChange={(e) => set("framing", { ...draft.framing, x: Number(e.target.value) })} />
-            <label htmlFor={fid("fy")}>Mover arriba o abajo</label>
-            <input id={fid("fy")} type="range" min={0} max={100} step={1} value={draft.framing.y} onChange={(e) => set("framing", { ...draft.framing, y: Number(e.target.value) })} />
-            <label htmlFor={fid("fz")}>Acercar</label>
-            <input id={fid("fz")} type="range" min={1} max={2.5} step={0.05} value={draft.framing.zoom} onChange={(e) => set("framing", { ...draft.framing, zoom: Number(e.target.value) })} />
-            <div className="row">
-              <button type="button" className="btn ghost" onClick={() => set("framing", CENTER)}>
-                Centrar foto
-              </button>
-            </div>
-            <span className="help">El encuadre se usa en todas las páginas donde aparece esta foto. Se guarda con Guardar ficha.</span>
-          </fieldset>
+          <FramingControls
+            general={draft.framing}
+            revista={draft.framingRevista}
+            template={simTemplate}
+            onTemplate={tryTemplate}
+            onGeneral={(f) => set("framing", f)}
+            onRevista={(f) => set("framingRevista", f)}
+          />
         )}
 
         <p className="help">La página se arma sola con el diseño de La Nuit. El número cambia según el brochure.</p>

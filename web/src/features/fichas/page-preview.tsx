@@ -9,7 +9,7 @@ export function toPageImage(a: AssetView | null): PageImage | null {
 }
 
 /**
- * La página del modelo tal como sale en el brochure (plantilla Galería), con los datos que se están editando.
+ * La página del modelo tal como sale en el brochure con los datos que se están editando.
  * El número de página es de muestra: en cada brochure cambia.
  */
 export function PagePreview({
@@ -18,6 +18,7 @@ export function PagePreview({
   showExtras,
   template = "galeria",
   combo = "clasica",
+  featured = false,
 }: {
   model: BrochureModel;
   category: string;
@@ -25,6 +26,8 @@ export function PagePreview({
   /** Simulación: la plantilla y la tipografía reales se eligen en cada brochure. */
   template?: TemplateKey;
   combo?: ComboKey;
+  /** La página completa de un modelo destacado, en vez de la suya. */
+  featured?: boolean;
 }) {
   const b: BrochureData = {
     id: "vista-previa",
@@ -49,7 +52,7 @@ export function PagePreview({
   };
   return (
     <BrochureFrame b={b}>
-      <PageView page={{ type: "model", number: 4, model }} b={b} mode="screen" />
+      <PageView page={{ type: featured ? "featured" : "model", number: 4, model }} b={b} mode="screen" />
     </BrochureFrame>
   );
 }

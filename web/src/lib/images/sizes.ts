@@ -1,7 +1,7 @@
 /**
  * Medidas mínimas de las fotos. Salen del tamaño real de cada recuadro en una página A4
  * (210 × 297 mm) a 150 puntos por pulgada, igual que en el prototipo (plan §8c).
- * En la fase 1 solo existe la plantilla Galería.
+ * La proporción de cada medida es la de su recuadro: con ella se calcula cuánto se recorta una foto.
  */
 export type PhotoKind = "ambiente" | "dibujo" | "producto";
 export type Size = { width: number; height: number };
@@ -18,13 +18,13 @@ export const PHOTO_LABELS: Record<PhotoKind, string> = {
 
 export const PHOTO_REQUIRED: Record<PhotoKind, boolean> = { ambiente: true, dibujo: false, producto: false };
 
-/** Mínimos en la plantilla Galería. */
+/** Mínimos por recuadro. `ambiente…` vale para Galería, Nocturna y Color, que usan el mismo. */
 export const MIN_SIZE = {
-  ambienteVertical: { width: 430, height: 700 },
+  ambienteVertical: { width: 430, height: 708 },
   ambienteHorizontal: { width: 1000, height: 500 },
   /** Plantilla Revista: la foto va hasta el borde, así que necesita más píxeles. */
-  revistaVertical: { width: 600, height: 1750 },
-  revistaHorizontal: { width: 1240, height: 820 },
+  revistaVertical: { width: 596, height: 1755 },
+  revistaHorizontal: { width: 1240, height: 744 },
   /** Modelo destacado, foto a página completa. */
   paginaCompleta: { width: 1250, height: 1760 },
   dibujo: { width: 500, height: 300 },
@@ -39,6 +39,9 @@ export const MIN_SIZE = {
   introduccion: { width: 410, height: 650 },
   indice: { width: 425, height: 800 },
 } satisfies Record<string, Size>;
+
+/** Lo que conviene pedir para una ficha: alcanza para todas las plantillas (la vertical, también a página completa). */
+export const RECOMMENDED = { vertical: { width: 1250, height: 1875 }, horizontal: { width: 1600, height: 1000 } } satisfies Record<string, Size>;
 
 export function orientationOf(size: Size): "vertical" | "horizontal" {
   return size.width > size.height ? "horizontal" : "vertical";
@@ -60,10 +63,26 @@ export function isLargeEnough(size: Size, box: Size, zoom = 1): boolean {
   return scale <= 1.02;
 }
 
+/** Recuadros donde puede ir la foto de ambiente. "galeria" es también el de Nocturna y Color. */
+export type AmbientPlace = "galeria" | "revista" | "destacado";
+
+/** El recuadro de la foto de ambiente, según el lugar y la forma de la foto. */
+export function ambientBox(place: AmbientPlace, size: Size): Size {
+  if (place === "destacado") return MIN_SIZE.paginaCompleta;
+  if (place === "revista") return orientationOf(size) === "horizontal" ? MIN_SIZE.revistaHorizontal : MIN_SIZE.revistaVertical;
+  return minimumFor("ambiente", size);
+}
+
 /** Mínimo de la foto de ambiente según la plantilla del brochure. */
 export function ambientMinimum(template: string, size: Size): Size {
-  if (template === "revista") return orientationOf(size) === "horizontal" ? MIN_SIZE.revistaHorizontal : MIN_SIZE.revistaVertical;
-  return minimumFor("ambiente", size);
+  return ambientBox(template === "revista" ? "revista" : "galeria", size);
+}
+
+/** Qué parte de la foto se alcanza a ver en un recuadro que se llena recortando (de 0 a 1). */
+export function visibleShare(size: Size, box: Size, zoom = 1): number {
+  const photo = size.width / size.height;
+  const frame = box.width / box.height;
+  return Math.min(photo / frame, frame / photo) / zoom ** 2;
 }
 
 /** Páginas del brochure que llevan una foto elegida. */

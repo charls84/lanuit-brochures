@@ -7,7 +7,7 @@ import { getFicha, listBrands, listFichaTexts } from "@/features/fichas/data";
 import { FichaEditor } from "@/features/fichas/ficha-editor";
 import { PhotoInfo } from "@/features/fichas/photo-info";
 import { PhotoSlot } from "@/features/fichas/photo-slot";
-import { PHOTO_KINDS } from "@/lib/images/sizes";
+import { PHOTO_KINDS, type PhotoKind } from "@/lib/images/sizes";
 
 export const metadata: Metadata = { title: "Editar ficha · Brochures La Nuit" };
 
@@ -18,6 +18,11 @@ async function FichaDetail({ params }: { params: PageProps<"/fichas/[id]">["para
   const { id } = await params;
   const [ficha, brands, others] = await Promise.all([getFicha(id), listBrands(), listFichaTexts()]);
   if (!ficha) notFound();
+  const slot = (kind: PhotoKind) => (
+    <PhotoSlot key={kind} fichaId={ficha.id} kind={kind} asset={ficha.photos[kind]}>
+      <PhotoInfo kind={kind} asset={ficha.photos[kind]} />
+    </PhotoSlot>
+  );
 
   return (
     <>
@@ -34,13 +39,10 @@ async function FichaDetail({ params }: { params: PageProps<"/fichas/[id]">["para
         ficha={ficha}
         brands={brands}
         others={others}
+        ambientSlot={slot("ambiente")}
         photos={
           <div className="slots">
-            {PHOTO_KINDS.map((kind) => (
-              <PhotoSlot key={kind} fichaId={ficha.id} kind={kind} asset={ficha.photos[kind]}>
-                <PhotoInfo kind={kind} asset={ficha.photos[kind]} zoom={ficha.framing.zoom} />
-              </PhotoSlot>
-            ))}
+            {PHOTO_KINDS.filter((kind) => kind !== "ambiente").map(slot)}
             <p className="small muted">
               JPG, PNG o WebP, hasta 30 MB cada una.
             </p>

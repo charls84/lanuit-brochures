@@ -1,5 +1,5 @@
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
-import type { Page } from "@/features/brochure/pages";
+import { modelFraming, type Page } from "@/features/brochure/pages";
 import { TEXT_INFO, TEXT_KEYS } from "@/features/brochure/texts";
 import type { PageTexts } from "@/features/brochure/types";
 import type { FichaView } from "@/features/fichas/data";
@@ -65,7 +65,7 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
 
   const small = chosen.filter(({ f, item }) => {
     const size = sizeOf(f.photos.ambiente);
-    return size && !isLargeEnough(size, item.featured ? MIN_SIZE.paginaCompleta : ambientMinimum(s.template, size), f.framing.zoom);
+    return size && !isLargeEnough(size, item.featured ? MIN_SIZE.paginaCompleta : ambientMinimum(s.template, size), (item.featured ? f.framing : modelFraming(f, s.template)).zoom);
   });
   if (small.length) {
     checks.push({

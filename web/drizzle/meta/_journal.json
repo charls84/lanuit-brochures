@@ -57,6 +57,13 @@
       "when": 1797391185038,
       "tag": "0007_musica_del_brochure",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797393671459,
+      "tag": "0008_encuadre_para_revista",
+      "breakpoints": true
     }
   ]
 }

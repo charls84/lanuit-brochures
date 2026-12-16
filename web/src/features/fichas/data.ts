@@ -27,6 +27,8 @@ export type FichaView = {
   category: (typeof schema.fichas.$inferSelect)["category"];
   body: string;
   framing: Framing;
+  /** Encuadre propio en Revista (null = usa el general). */
+  framingRevista: Framing | null;
   inventoryCodes: string[];
   photos: Record<PhotoKind, AssetView | null>;
 };
@@ -63,6 +65,7 @@ async function toViews(rows: Row[]): Promise<FichaView[]> {
     category: ficha.category,
     body: ficha.body,
     framing: ficha.ambientFraming,
+    framingRevista: ficha.ambientFramingRevista,
     inventoryCodes: ficha.inventoryCodes,
     photos: { ambiente: get(ficha.ambientAssetId), dibujo: get(ficha.dimensionAssetId), producto: get(ficha.productAssetId) },
   }));

@@ -61,6 +61,7 @@ export const fichaFormSchema = z.object({
         .filter(Boolean),
     ),
   framing: framingSchema,
+  framingRevista: framingSchema.nullable(),
 });
 
 export type FichaFormInput = z.input<typeof fichaFormSchema>;
