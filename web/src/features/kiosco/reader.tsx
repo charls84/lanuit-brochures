@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { contactHref, inquiry } from "@/features/brochure/contact";
+import { trackOf } from "@/features/brochure/music";
 import { buildPages, pageLabel } from "@/features/brochure/pages";
 import { textsOf } from "@/features/brochure/texts";
 import { Icon } from "./reader-icons";
@@ -79,26 +80,27 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
   const [copied, setCopied] = useState(false);
   const zoomed = zoom > 1.01;
 
-  // ---- Sonido: música de fondo y paso de la página, con su panel. Se recuerda lo que eligió la persona.
+  // ---- Sonido: la música del brochure y el paso de la página, con su panel. Se recuerda lo que ajustó la persona.
+  const track = trackOf(b.music);
   const sound = useRef<ReaderSound | null>(null);
   const [audio, setAudio] = useState(savedSound);
   const [soundOpen, setSoundOpen] = useState(false);
   const [soundFailed, setSoundFailed] = useState(false);
   useEffect(() => {
-    const s = new ReaderSound(savedSound(), setSoundFailed);
+    const s = new ReaderSound(track, savedSound(), setSoundFailed);
     sound.current = s;
     return () => {
       s.close();
       sound.current = null;
     };
-  }, []);
+  }, [track]);
   const changeSound = (change: Partial<SoundSettings>) => {
     const next = { ...audio, ...change };
     setAudio(next);
     saveSound(next);
     sound.current?.update(next);
   };
-  const silent = audio.volume === 0 || (!audio.music && !audio.effects);
+  const silent = audio.volume === 0 || (!(track && audio.music) && !audio.effects);
 
   const idx = Math.max(0, spreads.findIndex((s) => s.includes(page)));
   const current = spreads[idx];
@@ -282,7 +284,7 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
       "-": zoomOut,
       "0": () => zoomTo(1),
       l: () => setLens((v) => !v),
-      m: () => changeSound({ music: !audio.music }),
+      m: () => track && changeSound({ music: !audio.music }),
     };
     const run = act[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (run) {
@@ -487,8 +489,8 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
             {canFull && <Tool icon={full ? "shrink" : "full"} label={full ? "Salir de pantalla completa" : "Pantalla completa"} pressed={full} onClick={toggleFull} className="wide-tool" />}
           </div>
           <div className="tool-group sound-box">
-            <Tool icon={silent ? "soundOff" : audio.music ? "music" : "sound"} label="Música y sonido" text="Música" expanded={soundOpen} onClick={() => setSoundOpen((v) => !v)} />
-            {soundOpen && <SoundPanel settings={audio} failed={soundFailed} onChange={changeSound} />}
+            <Tool icon={silent ? "soundOff" : track && audio.music ? "music" : "sound"} label={track ? "Música y sonido" : "Sonido"} text={track ? "Música" : "Sonido"} expanded={soundOpen} onClick={() => setSoundOpen((v) => !v)} />
+            {soundOpen && <SoundPanel settings={audio} track={track} failed={soundFailed} onChange={changeSound} />}
           </div>
         </div>
       </div>

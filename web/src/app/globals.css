@@ -440,3 +440,19 @@ input[type="date"] { font: inherit; border: 1px solid #cfcac1; border-radius: 7p
 .lib-preview .filter button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1c1a17; }
 .lib-preview-pages .brochure { display: grid; grid-template-columns: repeat(2, min(36vw, calc((100svh - 220px) * 210 / 297))); gap: 12px; }
 .lib-preview-note { color: rgba(255, 255, 255, 0.85); }
+
+/* Música del brochure */
+.music-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.music-head h2, .music-head p { margin: 0; }
+.music-head .help { margin-top: 4px; }
+.switch { appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 99px; background: #b9b5ad; cursor: pointer; transition: background 0.15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
+.switch:checked { background: var(--ink); }
+.switch:checked::after { translate: 18px 0; }
+.switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.music-row { display: flex; align-items: center; gap: 12px; padding: 4px 10px 4px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.music-row.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.music-row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 0; cursor: pointer; }
+.music-row label > span { display: grid; gap: 1px; }
+.music-row input { flex: none; margin: 0; width: 16px; height: 16px; accent-color: var(--ink); }
+.music-row .btn { flex: none; min-width: 88px; }

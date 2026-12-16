@@ -283,8 +283,13 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 ## 19. Doblez y sonido al hojear (15 dic 2026)
 
 - **Doblez:** a dos páginas se ve la línea del pliegue y una sombra que se hunde hacia el lomo. No va en el PDF.
-- **Música:** tres piezas chill out originales, de unos dos minutos y que se repiten: Lounge (92 pulsos), Atardecer (100) y Medianoche (78). Se escriben en `web/scripts/musica/piezas.ts` y se graban con `node scripts/musica/grabar.mjs` en `web/public/musica` (2 MB cada una, mismo volumen). Solo se descarga la que suena.
 - **Página:** roce de papel que dura lo mismo que el giro, más corto al saltar varias páginas.
-- **Control:** el botón "Música" abre un panel con encendido, pista, volumen y sonido de la página (tecla M: música). La elección se recuerda en cada navegador. Se detiene al cerrar, al cambiar de pestaña o al bloquear el celular.
 - **Acceso:** los archivos `.aac` quedan fuera del filtro de sesión para que los clientes los oigan.
-- Si La Nuit prefiere una canción grabada, necesita licencia para uso comercial en web.
+
+## 20. Música por brochure (15 dic 2026)
+
+- **En el armado:** el paso Diseño tiene la sección Música, con un interruptor y cinco pistas para elegir: Romantic 02 (por defecto), Majestic, See Line Funk, Hip Hop 01 y Hip Hop Two. Cada una se puede escuchar ahí mismo.
+- **Al hojear:** suena la pista del brochure a un volumen tenue (40 %). El panel de sonido deja apagarla, cambiar el volumen y apagar el sonido de la página (tecla M: música). Quien lee no cambia la pista. Lo que ajusta se recuerda en su navegador.
+- La elección se guarda en el borrador, se copia al duplicar y queda fija en cada versión publicada. Las versiones publicadas antes suenan con Romantic 02.
+- Se detiene al cerrar, al cambiar de pestaña o al bloquear el celular. El PDF no lleva música.
+- Migración 0007: `brochures.music` (vacío = sin música). Autores, licencia y cómo agregar pistas: `docs/musica.md`.

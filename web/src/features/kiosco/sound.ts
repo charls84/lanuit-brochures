@@ -1,37 +1,28 @@
-/**
- * Sonido al hojear: música chill out de fondo y el paso de la página.
- *
- * Las tres pistas son piezas originales (`scripts/musica`), sin derechos que pagar. Solo se descarga la que suena.
- */
+import { READER_OPENED, trackUrl, type TrackKey } from "@/features/brochure/music";
 
-export const TRACKS = [
-  { key: "lounge", name: "Lounge", about: "Teclado cálido y ritmo suave" },
-  { key: "atardecer", name: "Atardecer", about: "Guitarra y percusión de playa" },
-  { key: "medianoche", name: "Medianoche", about: "Lenta, profunda y espaciosa" },
-] as const;
-export type TrackKey = (typeof TRACKS)[number]["key"];
+/** Sonido al hojear: la música que eligió quien armó el brochure y el paso de la página. */
 
+/** Lo que ajusta quien lee. Vale para todos los brochures y se recuerda en su navegador. */
 export type SoundSettings = {
   music: boolean;
-  track: TrackKey;
   /** Sonido al pasar la página. */
   effects: boolean;
   /** De 0 a 100. Aplica a la música y a la página. */
   volume: number;
 };
 
-const DEFAULTS: SoundSettings = { music: true, track: "lounge", effects: true, volume: 60 };
-const KEY = "lanuit-sonido";
+/** Tenue: acompaña sin distraer. */
+const DEFAULTS: SoundSettings = { music: true, effects: true, volume: 40 };
+/** Cambia de nombre cuando cambian los valores por defecto, para que todos empiecen con los nuevos. */
+const KEY = "lanuit-sonido-2";
 const PAGE_LEVEL = 3;
 
-/** Lo que eligió la persona se recuerda en su navegador. */
 export function savedSound(): SoundSettings {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<SoundSettings>;
     return {
       music: saved.music ?? DEFAULTS.music,
       effects: saved.effects ?? DEFAULTS.effects,
-      track: TRACKS.some((t) => t.key === saved.track) ? saved.track! : DEFAULTS.track,
       volume: typeof saved.volume === "number" ? Math.min(100, Math.max(0, saved.volume)) : DEFAULTS.volume,
     };
   } catch {
@@ -102,13 +93,16 @@ export class ReaderSound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private pageOut: GainNode | null = null;
-  private players = new Map<TrackKey, Player>();
+  private player: Player | null = null;
 
   constructor(
+    /** null: el brochure va sin música. */
+    private track: TrackKey | null,
     private settings: SoundSettings,
     /** Avisa si la pista no se pudo cargar. */
     private onFail: (failed: boolean) => void,
   ) {
+    document.dispatchEvent(new Event(READER_OPENED));
     document.addEventListener("visibilitychange", this.onVisibility);
     this.wake();
   }
@@ -117,10 +111,13 @@ export class ReaderSound {
   private get level() {
     return (this.settings.volume / 100) ** 2;
   }
+  private get musicOn() {
+    return this.track !== null && this.settings.music;
+  }
 
   /** Los navegadores solo dejan sonar después de un gesto: se llama también con cada clic o tecla dentro del lector. */
   wake = () => {
-    if (document.visibilityState !== "visible" || (!this.settings.music && !this.settings.effects)) return;
+    if (document.visibilityState !== "visible" || (!this.musicOn && !this.settings.effects)) return;
     if (!this.ctx) {
       if (typeof AudioContext === "undefined") return;
       this.ctx = new AudioContext({ latencyHint: "playback" });
@@ -136,29 +133,27 @@ export class ReaderSound {
       this.pageOut.connect(this.master);
     }
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
-    if (this.settings.music) this.play(this.settings.track);
+    if (this.musicOn) this.play();
   };
 
-  private play(key: TrackKey) {
-    const { ctx, master } = this;
-    if (!ctx || !master) return;
-    for (const other of this.players.keys()) if (other !== key) this.fadeOut(other);
-    let player = this.players.get(key);
-    if (!player) {
-      const audio = new Audio(`/musica/${key}.aac`);
+  private play() {
+    const { ctx, master, track } = this;
+    if (!ctx || !master || !track) return;
+    if (!this.player) {
+      const audio = new Audio(trackUrl(track));
       audio.loop = true;
       audio.addEventListener("playing", () => this.onFail(false));
       audio.addEventListener("error", () => {
-        // Se olvida el intento: al volver a elegir la pista se carga de nuevo.
-        this.players.delete(key);
+        // Se olvida el intento: al volver a encender la música se carga de nuevo.
+        this.player = null;
         if (this.ctx) this.onFail(true);
       });
       const level = ctx.createGain();
       level.gain.value = 0;
       ctx.createMediaElementSource(audio).connect(level).connect(master);
-      player = { audio, level };
-      this.players.set(key, player);
+      this.player = { audio, level };
     }
+    const player = this.player;
     clearTimeout(player.stop);
     player.stop = undefined;
     player.level.gain.setTargetAtTime(1, ctx.currentTime, 0.6);
@@ -166,13 +161,12 @@ export class ReaderSound {
     if (player.audio.paused) void player.audio.play().catch(() => {});
   }
 
-  private fadeOut(key: TrackKey) {
-    const player = this.players.get(key);
-    if (!player || player.stop || !this.ctx) return;
-    player.level.gain.setTargetAtTime(0, this.ctx.currentTime, 0.25);
+  private pauseMusic() {
+    const { player, ctx } = this;
+    if (!player || player.stop || !ctx) return;
+    player.level.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
     player.stop = setTimeout(() => {
       player.audio.pause();
-      player.audio.currentTime = 0;
       player.stop = undefined;
     }, 1300);
   }
@@ -180,7 +174,7 @@ export class ReaderSound {
   update(settings: SoundSettings) {
     this.settings = settings;
     if (this.ctx && this.master) this.master.gain.setTargetAtTime(this.level, this.ctx.currentTime, 0.04);
-    if (!settings.music) for (const key of this.players.keys()) this.fadeOut(key);
+    if (!settings.music) this.pauseMusic();
     this.wake();
   }
 
@@ -192,21 +186,19 @@ export class ReaderSound {
   /** Si la persona cambia de pestaña o bloquea el celular, la música no sigue sonando. */
   private onVisibility = () => {
     if (document.visibilityState !== "hidden") return this.wake();
-    for (const { audio } of this.players.values()) audio.pause();
+    this.player?.audio.pause();
     void this.ctx?.suspend().catch(() => {});
   };
 
   close() {
     document.removeEventListener("visibilitychange", this.onVisibility);
-    const { ctx, master, players } = this;
+    const { ctx, master, player } = this;
     this.ctx = null;
     if (!ctx || !master) return;
     master.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
     setTimeout(() => {
-      for (const { audio, stop } of players.values()) {
-        clearTimeout(stop);
-        audio.pause();
-      }
+      clearTimeout(player?.stop);
+      player?.audio.pause();
       void ctx.close().catch(() => {});
     }, 700);
   }

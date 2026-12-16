@@ -2,6 +2,7 @@ import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { connection } from "next/server";
 import { getBrochure, getPublishedVersion, listVersions, type VersionSummary } from "@/features/brochure/data";
+import { trackOf } from "@/features/brochure/music";
 import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
 import { listFichas, type AssetView, type FichaView } from "@/features/fichas/data";
 import { db, schema } from "@/lib/db/client";
@@ -103,6 +104,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
       textFont: row.textFont,
       showKicker: row.showKicker,
       showDesigner: row.showDesigner,
+      music: trackOf(row.music),
       quoteEnabled: row.quoteEnabled,
       quoteText: row.quoteText ?? "",
       quoteAuthor: row.quoteAuthor ?? "",

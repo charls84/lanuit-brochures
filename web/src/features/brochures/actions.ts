@@ -6,6 +6,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { getBrochure } from "@/features/brochure/data";
 import { adminOrError, requireAdmin } from "@/lib/auth/session";
+import { trackOf } from "@/features/brochure/music";
 import { coverLine, monthName, nextPeriod, periodLabel } from "@/features/brochure/pages";
 import { carryOver, overridesOf } from "@/features/brochure/texts";
 import type { BrochureData, PhotoChoice } from "@/features/brochure/types";
@@ -128,6 +129,7 @@ export async function saveBrochure(id: string, input: BuilderState, base: string
           textFont: s.textFont,
           showKicker: s.showKicker,
           showDesigner: s.showDesigner,
+          music: s.music,
           quoteEnabled: s.quoteEnabled,
           quoteText: s.quoteText || null,
           quoteAuthor: s.quoteAuthor || null,
@@ -184,6 +186,7 @@ export async function duplicateBrochure(id: string, input: z.input<typeof duplic
         textFont: b.textFont,
         showKicker: b.showKicker,
         showDesigner: b.showDesigner,
+        music: b.music,
         quoteEnabled: b.quoteEnabled,
         quoteText: b.quoteText,
         quoteAuthor: b.quoteAuthor,
@@ -338,6 +341,7 @@ export async function discardChanges(id: string): Promise<BrochureResult> {
           textFont: v.textFont,
           showKicker: v.showKicker,
           showDesigner: v.showDesigner,
+          music: trackOf(v.music),
           quoteEnabled: v.quote !== null,
           quoteText: v.quote?.text ?? null,
           quoteAuthor: v.quote?.author ?? null,

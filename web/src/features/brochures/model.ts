@@ -5,6 +5,7 @@ import { framingSchema, missingForBrochure } from "@/lib/db/validation";
 import type { Framing } from "@/lib/db/schema";
 import { TEXT_FONTS, TITLE_FONTS, type TextFont, type TitleFont } from "@/features/brochure/fonts";
 import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
+import { TRACK_KEYS, type TrackKey } from "@/features/brochure/music";
 import { TEXT_KEYS, resolveTexts, type TextOverrides } from "@/features/brochure/texts";
 
 /** Páginas a las que se les elige foto. Sin elegir, la contraportada repite la de la portada. */
@@ -37,6 +38,8 @@ export type BuilderState = {
   textFont: string;
   showKicker: boolean;
   showDesigner: boolean;
+  /** Música al hojear (null = sin música). */
+  music: TrackKey | null;
   quoteEnabled: boolean;
   quoteText: string;
   quoteAuthor: string;
@@ -83,6 +86,7 @@ export const builderSchema = z.object({
   textFont: z.enum(Object.keys(TEXT_FONTS) as [TextFont, ...TextFont[]]),
   showKicker: z.boolean(),
   showDesigner: z.boolean(),
+  music: z.enum(TRACK_KEYS).nullable(),
   quoteEnabled: z.boolean(),
   quoteText: z.string().trim().max(400, "La cita es demasiado larga."),
   quoteAuthor: z.string().trim().max(120),
@@ -142,6 +146,7 @@ export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas:
     textFont: s.textFont,
     showKicker: s.showKicker,
     showDesigner: s.showDesigner,
+    music: s.music,
     quote: s.quoteEnabled && s.quoteText.trim() ? { text: s.quoteText.trim(), author: s.quoteAuthor.trim() || null } : null,
     settings,
     texts: resolveTexts(meta, settings, s.texts),

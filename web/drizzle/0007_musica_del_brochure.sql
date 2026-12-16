@@ -1,0 +1,1 @@
+ALTER TABLE "brochures" ADD COLUMN "music" text DEFAULT 'romantic-02';

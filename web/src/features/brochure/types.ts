@@ -76,6 +76,8 @@ export type BrochureData = {
   textFont: string;
   showKicker: boolean;
   showDesigner: boolean;
+  /** Pista que suena al hojear; null = sin música. Opcional porque las versiones publicadas antes no la tienen. */
+  music?: string | null;
   quote: { text: string; author: string | null } | null;
   /** Foto de fondo de la cita. Opcional porque las versiones publicadas antes no la tienen. */
   quotePhoto?: PhotoChoice;

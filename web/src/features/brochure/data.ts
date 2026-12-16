@@ -71,6 +71,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
     textFont: b.textFont,
     showKicker: b.showKicker,
     showDesigner: b.showDesigner,
+    music: b.music,
     quote: b.quoteEnabled && b.quoteText ? { text: b.quoteText, author: b.quoteAuthor } : null,
     settings: settingsView,
     texts: resolveTexts(b, settingsView, b.texts),

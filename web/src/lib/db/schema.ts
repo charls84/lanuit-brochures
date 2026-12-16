@@ -119,6 +119,8 @@ export const brochures = pgTable(
     quoteText: text("quote_text"),
     quoteAuthor: text("quote_author"),
     stockCutoff: date("stock_cutoff"),
+    /** Música de fondo al hojear (clave de `features/brochure/music.ts`). Vacía: sin música. */
+    music: text("music").default("romantic-02"),
     coverAssetId: uuid("cover_asset_id").references(() => assets.id),
     coverFraming: jsonb("cover_framing").$type<Framing>(),
     introAssetId: uuid("intro_asset_id").references(() => assets.id),
