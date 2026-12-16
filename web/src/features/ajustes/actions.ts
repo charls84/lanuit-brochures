@@ -43,7 +43,7 @@ export async function saveSettings(input: SettingsInput): Promise<SettingsResult
     const values = { ...parsed.data, updatedAt: new Date() };
     await db().insert(settings).values({ id: 1, ...values }).onConflictDoUpdate({ target: settings.id, set: values });
     refresh();
-    return { ok: true, message: "Ajustes guardados. Los PDF de los borradores se vuelven a generar con estos datos." };
+    return { ok: true, message: "Ajustes guardados." };
   } catch (error) {
     console.error("[ajustes]", error);
     return { ok: false, message: "No pudimos guardar los ajustes. Vuelve a intentarlo." };
@@ -55,8 +55,8 @@ export async function registerLaNuitLogo(url: string): Promise<SettingsResult> {
   const denied = await adminOrError();
   if (denied) return denied;
   if (!z.string().url().safeParse(url).success) return { ok: false, message: "Faltan datos del logo. Vuelve a subirlo." };
-  if (!storageConfigured()) return { ok: false, message: "Este ambiente no tiene almacenamiento de archivos conectado." };
-  if (!isOwnBlobUrl(url, "ajustes/")) return { ok: false, message: "El logo no está en el almacenamiento de este ambiente." };
+  if (!storageConfigured()) return { ok: false, message: "En este momento no podemos guardar archivos. Vuelve a intentarlo más tarde." };
+  if (!isOwnBlobUrl(url, "ajustes/")) return { ok: false, message: "No pudimos leer el logo. Vuelve a subirlo." };
   try {
     const response = await fetch(url, { cache: "no-store" });
     if (!response.ok) return { ok: false, message: "No pudimos leer el logo subido. Vuelve a subirlo." };

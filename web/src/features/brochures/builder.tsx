@@ -20,7 +20,7 @@ import { useDraft } from "./armado/use-draft";
 import type { LibraryChoice } from "./data";
 import { DuplicateButton } from "./duplicate-button";
 import { InfoForm } from "./info-form";
-import { SLOTS, SLOT_LABELS, assemble, type BrochureMeta, type BuilderState, type PageTab } from "./model";
+import { SLOTS, SLOT_LABELS, assemble, optionName, OPTION_STATE, type BrochureMeta, type BrochureOption, type BuilderState, type PageTab } from "./model";
 import type { MonthOption } from "./months";
 
 /** `short` es el nombre en el celular. */
@@ -44,6 +44,8 @@ type Props = {
   versions: VersionSummary[];
   /** Última versión publicada, tal como la ven los clientes. */
   published: BrochureData | null;
+  /** Todas las opciones de este mes, incluida esta. */
+  options: BrochureOption[];
   months: MonthOption[];
 };
 
@@ -51,7 +53,7 @@ type Props = {
  * Armado de un brochure en cuatro pasos, con las páginas siempre al lado. Se guarda solo.
  * Publicado, muestra lo que ven los clientes y las acciones sobre el link; para editar se pulsa Hacer cambios.
  */
-export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, library: savedLibrary, versions, published, months }: Props) {
+export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, library: savedLibrary, versions, published, options, months }: Props) {
   const router = useRouter();
   const locked = meta.status === "publicado";
   const live = meta.retired ? null : (versions[0] ?? null);
@@ -82,8 +84,11 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
   // El índice puede ocupar varias páginas: se juntan sus filas para saber en qué página queda cada modelo.
   const entries = pages.flatMap((p) => (p.type === "index" ? p.entries : []));
   const pageOf = new Map(brochure.models.map((m, i) => [m.fichaId, entries[i]?.page]));
+  const named = options.map((o, i) => ({ ...o, name: optionName(o, i) }));
+  const others = named.filter((o) => o.id !== meta.id);
+  const spare = others.filter((o) => o.state === "borrador");
   const defaults = defaultTexts(meta, settings);
-  const checks = reviewBrochure(s, pages, fichas, textsOf(brochure));
+  const checks = reviewBrochure(s, pages, fichas, textsOf(brochure), others.filter((o) => o.state === "publicado"));
   const blocked = checks.some((c) => c.level === "falta");
   const title = brochureName(brochure);
   const stepIndex = STEPS.findIndex((x) => x.key === step);
@@ -182,6 +187,17 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
     });
   }
 
+  /** Ya se publicó la elegida: borra los borradores que quedaron del mismo mes. */
+  function removeSpare() {
+    start(async () => {
+      for (const o of spare) {
+        const result = await deleteBrochure(o.id);
+        if (!result.ok) return setNotice({ ok: false, text: `${o.name}: ${result.message}` });
+      }
+      setNotice({ ok: true, text: spare.length === 1 ? `${spare[0].name} se borró.` : "Las otras opciones se borraron." });
+    });
+  }
+
   async function copyLink() {
     await navigator.clipboard.writeText(`${window.location.origin}/b/${meta.slug}`);
     setCopied(true);
@@ -209,13 +225,25 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
             ← Brochures
           </Link>
           <h1>{title}</h1>
+          {others.length > 0 && (
+            <nav className="options" aria-label={`Opciones de ${periodLabel(meta.period)}`}>
+              {named.map((o) => (
+                <Link key={o.id} href={`/brochures/${o.id}`} aria-current={o.id === meta.id ? "page" : undefined}>
+                  <strong>{o.name}</strong>
+                  <span>
+                    {OPTION_STATE[o.state]} · {o.models} {o.models === 1 ? "modelo" : "modelos"}
+                  </span>
+                </Link>
+              ))}
+            </nav>
+          )}
           <div className="row">
             <span className={`chip ${locked ? "ok" : ""}`}>{locked ? "Publicado" : meta.retired ? "Retirado" : "Borrador"}</span>
             {meta.clientName && <span className="small muted">Cliente: {meta.clientName}</span>}
             {!locked && live && <span className="chip warn">Cambios sin publicar · el link muestra la versión {live.version}</span>}
             {!locked && !editingInfo && (
               <button type="button" className="text-btn" onClick={() => setEditingInfo(true)}>
-                {meta.kind === "demanda" ? "Corregir cliente o mes" : "Corregir mes"}
+                {meta.kind === "demanda" ? "Editar cliente, mes o nombre" : "Editar mes o nombre"}
               </button>
             )}
           </div>
@@ -356,6 +384,26 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
                   {retire}
                 </div>
               </section>
+              {spare.length > 0 && (
+                <section className="card" aria-labelledby="b-otras">
+                  <h2 id="b-otras">Otras opciones de este mes</h2>
+                  <p className="muted small">
+                    {spare.length === 1 ? "Queda un borrador que no publicaste" : `Quedan ${spare.length} borradores que no publicaste`}: {spare.map((o) => o.name).join(", ")}. Puedes conservarlos o borrarlos.
+                  </p>
+                  <div className="row">
+                    <ConfirmAction
+                      key="otras"
+                      label={spare.length === 1 ? `Borrar ${spare[0].name}` : "Borrar las otras opciones"}
+                      question={`¿Borrar ${spare.map((o) => `${o.name} (${o.models} ${o.models === 1 ? "modelo" : "modelos"})`).join(", ")}? No se puede deshacer. Las fichas no se borran.`}
+                      yes="Sí, borrar"
+                      busyLabel="Borrando…"
+                      busy={busy}
+                      danger
+                      onConfirm={removeSpare}
+                    />
+                  </div>
+                </section>
+              )}
               <Versions versions={versions} meta={meta} onPdf={makePdf} pdfBusy={pdf === "preparando"} />
             </>
           )}

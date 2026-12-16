@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS } from "@/lib/db/validation";
-import { createBrochure, type ExistingBrochure } from "./actions";
+import { createBrochure, type ExistingBrochures } from "./actions";
 import { ExistingNotice } from "./existing-notice";
 import type { MonthOption } from "./months";
 
 type Category = (typeof CATEGORIES)[number];
 
-/** Formulario para crear un borrador. `months` llega del servidor: este mes y los dos siguientes. */
+/** Formulario para crear un borrador. `months` llega del servidor: este mes y los once siguientes. */
 export function NewBrochureForm({ months, startOpen = false }: { months: MonthOption[]; /** Llegó desde "Nuevo brochure": el formulario ya está abierto. */ startOpen?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(startOpen);
@@ -19,7 +19,7 @@ export function NewBrochureForm({ months, startOpen = false }: { months: MonthOp
   const [clientName, setClientName] = useState("");
   const [period, setPeriod] = useState(months[0]?.value ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [existing, setExisting] = useState<ExistingBrochure | null>(null);
+  const [existing, setExisting] = useState<ExistingBrochures | null>(null);
   const [pending, start] = useTransition();
 
   if (!open) {

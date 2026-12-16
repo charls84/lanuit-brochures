@@ -67,14 +67,14 @@ export function Importer() {
     setFiles(merged);
     if (input.current) input.current.value = "";
     const file = merged.get("manifiesto.json");
-    if (!file) return setError("Falta manifiesto.json. Elige la carpeta carga-inicial.");
+    if (!file) return setError("En esa carpeta no están los datos de las fichas (manifiesto.json).");
     try {
       const data = JSON.parse(await file.text()) as Manifest;
       if (!Array.isArray(data.fichas)) throw new Error("sin fichas");
       setManifest(data);
       setRows(data.fichas.map((f) => ({ id: f.id, label: `${f.name}${f.variant ? ` ${f.variant}` : ""} · ${CATEGORY_LABELS[f.category] ?? f.category}`, state: "pendiente" })));
     } catch {
-      setError("No pudimos leer manifiesto.json. Vuelve a generar el paquete.");
+      setError("No pudimos leer los datos de las fichas (manifiesto.json).");
     }
   }
 
@@ -122,7 +122,7 @@ export function Importer() {
         const e = entry;
         const brand = e.brand ? byName.get(e.brand.toLowerCase()) : undefined;
         if (!brand) {
-          update(e.id, { state: "omitida", detail: "Falta la marca. Corrígela en el manifiesto y vuelve a cargar." });
+          update(e.id, { state: "omitida", detail: "Falta la marca." });
           continue;
         }
         update(e.id, { state: "cargando" });
@@ -175,8 +175,8 @@ export function Importer() {
   return (
     <div className="importer">
       <section className="card form">
-        <h2>1. Elige la carpeta del paquete</h2>
-        <p className="help">Es la carpeta carga-inicial, con manifiesto.json, imagenes/ y logos/.</p>
+        <h2>1. Elige la carpeta</h2>
+        <p className="help">La que tiene los datos de las fichas (manifiesto.json), las fotos y los logos.</p>
         <div className="row">
           <input
             ref={input}
@@ -184,7 +184,7 @@ export function Importer() {
             hidden
             multiple
             onChange={(e) => onFolder(e.target.files)}
-            aria-label="Carpeta del paquete de carga inicial"
+            aria-label="Carpeta con las fichas"
             {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
           />
           <button type="button" className="btn ghost" disabled={running} onClick={() => input.current?.click()}>

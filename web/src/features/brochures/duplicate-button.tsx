@@ -2,15 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { monthName, nextPeriod } from "@/features/brochure/pages";
-import { duplicateBrochure, type ExistingBrochure } from "./actions";
+import { nextPeriod, periodLabel } from "@/features/brochure/pages";
+import { duplicateBrochure, type ExistingBrochures } from "./actions";
 import { ExistingNotice } from "./existing-notice";
 import type { BrochureMeta } from "./model";
 import type { MonthOption } from "./months";
 
 /**
- * Copia modelos, orden y diseño en un borrador nuevo. Uno mensual pasa al mes siguiente con un clic;
- * en uno de cliente se eligen el cliente y el mes.
+ * Copia modelos, orden, diseño, fotos y textos en un borrador nuevo. Se elige el mes: otro mes para continuar,
+ * o el mismo para tener otra opción y comparar.
  */
 export function DuplicateButton({ meta, months }: { meta: BrochureMeta; months: MonthOption[] }) {
   const router = useRouter();
@@ -18,15 +18,19 @@ export function DuplicateButton({ meta, months }: { meta: BrochureMeta; months: 
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
   const [clientName, setClientName] = useState(meta.clientName ?? "");
-  const [period, setPeriod] = useState(months.some((m) => m.value === meta.period) ? meta.period : (months[0]?.value ?? meta.period));
+  const [period, setPeriod] = useState(meta.kind === "mensual" ? nextPeriod(meta.period) : meta.period);
+  // Siempre se puede elegir el mismo mes o el siguiente, aunque sean de antes o de después de la lista.
+  const extra = [meta.period, nextPeriod(meta.period)].filter((p) => !months.some((m) => m.value === p)).map((p) => ({ value: p, label: periodLabel(p).replace(",", "") }));
+  const choices = [...months, ...extra].sort((a, b) => a.value.localeCompare(b.value));
   const [error, setError] = useState<string | null>(null);
-  const [existing, setExisting] = useState<ExistingBrochure | null>(null);
+  const [existing, setExisting] = useState<ExistingBrochures | null>(null);
   const monthly = meta.kind === "mensual";
+  const sameMonth = period === meta.period && (monthly || clientName.trim().toLowerCase() === (meta.clientName ?? "").toLowerCase());
 
   function duplicate(force = false) {
     setError(null);
     start(async () => {
-      const result = await duplicateBrochure(meta.id, monthly ? {} : { clientName, period }, force);
+      const result = await duplicateBrochure(meta.id, monthly ? { period } : { clientName, period }, force);
       if (result.ok) {
         setOpen(false);
         setExisting(null);
@@ -47,19 +51,23 @@ export function DuplicateButton({ meta, months }: { meta: BrochureMeta; months: 
           duplicate();
         }}
       >
+        <span className="small">Copia los modelos, el diseño, las fotos y los textos.</span>
+        {!monthly && (
         <div className="field">
           <label htmlFor={`${id}-c`}>Cliente o proyecto</label>
           <input id={`${id}-c`} value={clientName} maxLength={80} onChange={(e) => setClientName(e.target.value)} autoFocus onFocus={(e) => e.target.select()} />
         </div>
+        )}
         <div className="field">
           <label htmlFor={`${id}-m`}>Mes</label>
           <select id={`${id}-m`} value={period} onChange={(e) => setPeriod(e.target.value)}>
-            {months.map((m) => (
+            {choices.map((m) => (
               <option key={m.value} value={m.value}>
                 {m.label}
               </option>
             ))}
           </select>
+          {sameMonth && <span className="help">Es el mismo mes: queda como otra opción para comparar.</span>}
         </div>
         <div className="row">
           <button type="submit" className="btn" disabled={pending}>
@@ -79,8 +87,8 @@ export function DuplicateButton({ meta, months }: { meta: BrochureMeta; months: 
   }
   return (
     <>
-      <button type="button" className="btn ghost" disabled={pending} onClick={() => (monthly ? duplicate() : setOpen(true))}>
-        {pending ? "Duplicando…" : monthly ? `Duplicar para ${monthName(nextPeriod(meta.period)).toLowerCase()}` : "Duplicar"}
+      <button type="button" className="btn ghost" disabled={pending} onClick={() => setOpen(true)}>
+        Duplicar
       </button>
       {error && (
         <span className="small error-text" role="status">

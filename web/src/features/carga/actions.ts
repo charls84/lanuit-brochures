@@ -24,7 +24,7 @@ export async function ensureBrands(names: string[]): Promise<EnsureBrandsResult>
   const denied = await adminOrError();
   if (denied) return denied;
   const parsed = brandNames.safeParse([...new Set(names)]);
-  if (!parsed.success) return { ok: false, message: "La lista de marcas del paquete no es válida." };
+  if (!parsed.success) return { ok: false, message: "La lista de marcas no es válida." };
   try {
     const database = db();
     const result: BrandState[] = [];

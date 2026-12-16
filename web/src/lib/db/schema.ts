@@ -137,6 +137,8 @@ export const brochures = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** Nombre interno para distinguir varias opciones del mismo mes ("Opción 2"). Los clientes no lo ven. */
+    label: text("label"),
     /** Con fecha: el link y el PDF dejaron de estar disponibles. Publicar de nuevo lo borra. */
     retiredAt: timestamp("retired_at", { withTimezone: true }),
   },

@@ -66,8 +66,8 @@ export async function registerBrandLogo(input: z.input<typeof logoSchema>): Prom
   const parsed = logoSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Faltan datos del logo. Vuelve a subirlo." };
   const { brandId, url } = parsed.data;
-  if (!storageConfigured()) return { ok: false, message: "Este ambiente no tiene almacenamiento de archivos conectado." };
-  if (!isOwnBlobUrl(url, `marcas/${brandId}/`)) return { ok: false, message: "El logo no está en el almacenamiento de este ambiente." };
+  if (!storageConfigured()) return { ok: false, message: "En este momento no podemos guardar archivos. Vuelve a intentarlo más tarde." };
+  if (!isOwnBlobUrl(url, `marcas/${brandId}/`)) return { ok: false, message: "No pudimos leer el logo. Vuelve a subirlo." };
 
   try {
     const database = db();

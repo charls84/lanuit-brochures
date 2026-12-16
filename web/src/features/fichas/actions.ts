@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { adminOrError } from "@/lib/auth/session";
@@ -9,69 +9,10 @@ import { processImage } from "@/lib/images/process";
 import { PHOTO_KINDS, type PhotoKind } from "@/lib/images/sizes";
 import { isOwnBlobUrl, putPublic, storageConfigured } from "@/lib/storage/blob";
 import { fichaFormSchema, type FichaFormInput } from "@/lib/db/validation";
-import { SEED_BROCHURE, SEED_FICHAS, SEED_SETTINGS } from "./seed-data";
 
-const { brands, fichas, settings, brochures, brochureItems, assets } = schema;
+const { brands, fichas, brochures, brochureItems, assets } = schema;
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
-
-/**
- * Carga los datos fijos de La Nuit, las marcas, las 5 fichas y el brochure de muestra.
- * Se puede correr varias veces: lo que ya existe no se duplica ni se sobrescribe.
- */
-export async function loadSampleModels(): Promise<ActionResult> {
-  const denied = await adminOrError();
-  if (denied) return denied;
-  if (!process.env.DATABASE_URL) {
-    return { ok: false, message: "Este ambiente no tiene base de datos conectada. Hazlo desde staging." };
-  }
-  try {
-    const database = db();
-    await database.insert(settings).values({ id: 1, ...SEED_SETTINGS }).onConflictDoNothing();
-
-    const brandIds = new Map<string, string>();
-    for (const name of new Set(SEED_FICHAS.map((f) => f.brand))) {
-      await database.insert(brands).values({ name }).onConflictDoNothing();
-      const [row] = await database.select({ id: brands.id }).from(brands).where(eq(brands.name, name)).limit(1);
-      brandIds.set(name, row.id);
-    }
-
-    const fichaIds: string[] = [];
-    let created = 0;
-    for (const seed of SEED_FICHAS) {
-      const brandId = brandIds.get(seed.brand)!;
-      const [existing] = await database
-        .select({ id: fichas.id })
-        .from(fichas)
-        .where(and(eq(fichas.name, seed.name), eq(fichas.brandId, brandId)))
-        .limit(1);
-      if (existing) {
-        fichaIds.push(existing.id);
-        continue;
-      }
-      const [row] = await database
-        .insert(fichas)
-        .values({ name: seed.name, brandId, designer: seed.designer, category: "apliques", body: seed.body })
-        .returning({ id: fichas.id });
-      fichaIds.push(row.id);
-      created++;
-    }
-
-    await database.insert(brochures).values(SEED_BROCHURE).onConflictDoNothing();
-    const [brochure] = await database.select({ id: brochures.id }).from(brochures).where(eq(brochures.slug, SEED_BROCHURE.slug)).limit(1);
-    const items = fichaIds.map((fichaId, i) => ({ brochureId: brochure.id, fichaId, position: i + 1 }));
-    await database.insert(brochureItems).values(items).onConflictDoNothing();
-
-    refresh();
-    return {
-      ok: true,
-      message: created === 0 ? "Los 5 modelos ya estaban cargados." : `${created} ${created === 1 ? "modelo cargado" : "modelos cargados"}.`,
-    };
-  } catch (error) {
-    console.error("[cargar modelos]", error);
-    return { ok: false, message: "No pudimos cargar los modelos. Vuelve a intentarlo en unos segundos." };
-  }
-}
 
 const registerSchema = z.object({
   fichaId: z.string().uuid(),
@@ -92,8 +33,8 @@ export async function registerPhoto(input: z.input<typeof registerSchema>): Prom
   if (!parsed.success) return { ok: false, message: "Faltan datos de la foto. Vuelve a subirla." };
   const { fichaId, kind, url } = parsed.data;
 
-  if (!storageConfigured()) return { ok: false, message: "Este ambiente no tiene almacenamiento de archivos conectado." };
-  if (!isOwnBlobUrl(url, `fichas/${fichaId}/`)) return { ok: false, message: "La foto no está en el almacenamiento de este ambiente." };
+  if (!storageConfigured()) return { ok: false, message: "En este momento no podemos guardar archivos. Vuelve a intentarlo más tarde." };
+  if (!isOwnBlobUrl(url, `fichas/${fichaId}/`)) return { ok: false, message: "No pudimos leer la foto. Vuelve a subirla." };
 
   try {
     const database = db();

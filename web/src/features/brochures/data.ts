@@ -7,7 +7,8 @@ import { listFichas, type AssetView, type FichaView } from "@/features/fichas/da
 import { db, schema } from "@/lib/db/client";
 import type { Framing } from "@/lib/db/schema";
 import type { PageSlot } from "@/lib/images/sizes";
-import type { BrochureMeta, BuilderState } from "./model";
+import type { BrochureMeta, BrochureOption, BuilderState } from "./model";
+import { listOptions } from "./options";
 
 const { brochures, brochureItems, assets, libraryPhotos } = schema;
 
@@ -30,7 +31,7 @@ export async function listBrochuresAdmin(): Promise<BrochureListItem[]> {
 }
 
 function toMeta(r: typeof brochures.$inferSelect): BrochureMeta {
-  return { id: r.id, slug: r.slug, kind: r.kind, category: r.category, clientName: r.clientName, period: r.period, status: r.status, updatedAt: r.updatedAt.toISOString(), retired: r.retiredAt !== null };
+  return { id: r.id, slug: r.slug, kind: r.kind, category: r.category, clientName: r.clientName, period: r.period, status: r.status, updatedAt: r.updatedAt.toISOString(), retired: r.retiredAt !== null, label: r.label };
 }
 
 export type BuilderData = {
@@ -45,6 +46,8 @@ export type BuilderData = {
   versions: VersionSummary[];
   /** Lo que ven los clientes hoy: la última versión publicada, tal como se congeló. */
   published: BrochureData | null;
+  /** Todas las opciones de este mes, incluida esta. */
+  options: BrochureOption[];
 };
 
 export async function getBuilderData(id: string): Promise<BuilderData | null> {
@@ -54,8 +57,9 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
   const [row] = await database.select().from(brochures).where(eq(brochures.id, id)).limit(1);
   if (!row) return null;
 
-  const [brochure, fichas, items, versions, libraryRows] = await Promise.all([
+  const [brochure, options, fichas, items, versions, libraryRows] = await Promise.all([
     getBrochure(row.slug),
+    listOptions(row),
     listFichas(),
     database.select().from(brochureItems).where(eq(brochureItems.brochureId, id)).orderBy(asc(brochureItems.position)),
     listVersions(id),
@@ -83,6 +87,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
     library,
     versions,
     published,
+    options,
     initial: {
       items: items.map((i) => ({ fichaId: i.fichaId, featured: i.featured, comingSoon: i.comingSoon })),
       cover: slot(row.coverAssetId, row.coverFraming),

@@ -42,8 +42,7 @@ async function FichaDetail({ params }: { params: PageProps<"/fichas/[id]">["para
               </PhotoSlot>
             ))}
             <p className="small muted">
-              Formatos: JPG, PNG o WebP, hasta 30 MB. La imagen original se guarda tal cual; la aplicación crea una versión para el PDF y otra más
-              liviana para el link.
+              JPG, PNG o WebP, hasta 30 MB cada una.
             </p>
           </div>
         }

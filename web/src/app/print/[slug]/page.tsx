@@ -39,7 +39,7 @@ async function PrintView({ params, searchParams }: { params: PageProps<"/print/[
         </div>
         {missing.length > 0 && (
           <div className="notice-box small" role="status">
-            Faltan fotos de ambiente de {missing.join(", ")}. Sus páginas muestran un recuadro de marcador.
+            Faltan fotos de ambiente de {missing.join(", ")}. Sus páginas salen con el espacio vacío.
           </div>
         )}
       </div>

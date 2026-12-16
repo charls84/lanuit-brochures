@@ -6,6 +6,8 @@ export type KioskItem = {
   slug: string;
   title: string;
   periodLabel: string;
+  /** Nombre interno de la opción, cuando hay varias del mismo mes. */
+  label?: string | null;
   /** "Editado el 14 de diciembre", calculado en el servidor (hora de Colombia). */
   edited: string;
   models: number;

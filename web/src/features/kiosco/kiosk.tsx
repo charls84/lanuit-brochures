@@ -57,9 +57,12 @@ function Featured({ item, onRead }: { item: KioskItem; onRead: () => void }) {
         </button>
       </div>
       <div className="kz-hero-text">
-        <span className="kz-kicker">Último trabajado · {item.edited}</span>
+        <span className="kz-kicker">{item.edited}</span>
         <h1 id="kz-hero-title">{item.title}</h1>
-        <p className="kz-period">{item.periodLabel}</p>
+        <p className="kz-period">
+          {item.periodLabel}
+          {item.label && ` · ${item.label}`}
+        </p>
         <p className="kz-meta">
           {item.models} {item.models === 1 ? "modelo" : "modelos"} · {pages} páginas · plantilla {TEMPLATES[item.data.template as TemplateKey]?.name ?? item.data.template}
         </p>
@@ -119,7 +122,7 @@ function Shelf({ id, title, items, onRead, withNew = false }: { id: string; titl
           const ribbon = RIBBON[item.status];
           return (
             <li key={item.id} className="kz-card">
-              <button type="button" className="kz-cover" onClick={() => onRead(item)} aria-label={`Hojear ${item.title}, ${item.periodLabel}`}>
+              <button type="button" className="kz-cover" onClick={() => onRead(item)} aria-label={`Hojear ${item.title}, ${item.periodLabel}${item.label ? `, ${item.label}` : ""}`}>
                 <Cover item={item} prefix={`s${item.id.slice(0, 6)}-`} />
                 <span className={`kz-ribbon ${ribbon.tone}`}>{ribbon.label}</span>
               </button>
@@ -127,6 +130,12 @@ function Shelf({ id, title, items, onRead, withNew = false }: { id: string; titl
                 {item.title}
               </Link>
               <span className="kz-card-sub">
+                {item.label && (
+                  <>
+                    <strong>{item.label}</strong>
+                    <br />
+                  </>
+                )}
                 {item.periodLabel} · {item.models} {item.models === 1 ? "modelo" : "modelos"}
               </span>
             </li>

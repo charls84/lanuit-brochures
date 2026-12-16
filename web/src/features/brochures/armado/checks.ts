@@ -24,7 +24,7 @@ export function strangerIn(slot: Slot, s: BuilderState, fichas: FichaView[]): Fi
   return ficha && !s.items.some((i) => i.fichaId === ficha.id) ? ficha : null;
 }
 
-export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView[], texts: PageTexts): Check[] {
+export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView[], texts: PageTexts, rivals: { id: string; name: string }[] = []): Check[] {
   const checks: Check[] = [];
   const chosen = s.items.flatMap((i) => {
     const f = fichas.find((x) => x.id === i.fichaId);
@@ -34,6 +34,10 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
 
   if (chosen.length === 0) return [{ level: "falta", text: "Elige al menos un modelo.", fix: goModels }];
   checks.push({ level: "listo", text: `${chosen.length} ${chosen.length === 1 ? "modelo" : "modelos"} en ${pages.length} páginas. El índice y la numeración se arman solos.` });
+
+  for (const r of rivals) {
+    checks.push({ level: "aviso", text: `Ya está publicada ${r.name} de este mismo mes. Si publicas esta también, los dos links van a funcionar.`, fix: { label: `Abrir ${r.name}`, href: `/brochures/${r.id}` } });
+  }
 
   for (const { f } of chosen.filter(({ f }) => !isComplete(f))) {
     checks.push({ level: "falta", text: `A ${fullName(f)} le falta ${missingForBrochure({ body: f.body, ambientAssetId: f.photos.ambiente?.id ?? null }).join(" y ")}.`, fix: { label: "Completar ficha", href: `/fichas/${f.id}` } });

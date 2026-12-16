@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TopBar } from "@/components/top-bar";
+import { Unavailable } from "@/components/unavailable";
 import { brochureFontClasses } from "@/features/brochure/fonts";
 import { periodLabel } from "@/features/brochure/pages";
 import { textsOf } from "@/features/brochure/texts";
@@ -17,21 +18,10 @@ async function Home() {
   await connection();
   const health = await checkDatabase();
   if (!health.ok || health.missing.length > 0) {
+    console.error("[inicio] Base de datos no disponible:", health.ok ? `faltan ${health.missing.join(", ")}` : health.reason);
     return (
       <div className="wrap">
-        <div className="card">
-          <div className="row">
-            <h2>Base de datos</h2>
-            <span className="chip warn">{!health.ok ? (health.reason === "sin-conexion" ? "Sin conexión" : "No responde") : "Faltan tablas"}</span>
-          </div>
-          <p className="muted">
-            {!health.ok
-              ? health.reason === "sin-conexion"
-                ? "Este ambiente no tiene una base de datos conectada. En el computador es normal: las claves solo están en Vercel."
-                : "No pudimos consultar la base de datos. Revisa en Vercel que la base esté conectada a este ambiente y vuelve a cargar la página."
-              : `Faltan ${health.missing.join(", ")}. Se crean en el próximo despliegue de este ambiente.`}
-          </p>
-        </div>
+        <Unavailable />
       </div>
     );
   }
@@ -43,6 +33,7 @@ async function Home() {
     slug: meta.slug,
     title: textsOf(data).coverTitle,
     periodLabel: periodLabel(data.period),
+    label: meta.label,
     edited: `editado el ${editedFormat.format(updatedAt)}`,
     models: data.models.length,
     status: meta.retired ? "retirado" : publishedVersion === null ? "borrador" : meta.status === "publicado" ? "publicado" : "cambios",

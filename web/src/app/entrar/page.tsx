@@ -10,7 +10,7 @@ const MESSAGES: Record<string, string> = {
   cancelado: "No terminaste de entrar con Google. Vuelve a intentarlo.",
   vencido: "El intento de entrar venció. Vuelve a intentarlo.",
   google: "Google no respondió. Vuelve a intentarlo en unos segundos.",
-  "sin-configurar": "El inicio de sesión todavía no está configurado en este ambiente.",
+  "sin-configurar": "El ingreso todavía no está disponible. Escríbele al administrador.",
 };
 
 async function SignIn({ searchParams }: { searchParams: PageProps<"/entrar">["searchParams"] }) {
@@ -42,7 +42,7 @@ async function SignIn({ searchParams }: { searchParams: PageProps<"/entrar">["se
           Entrar con Google
         </a>
       ) : (
-        <p className="muted small">Mientras tanto, staging sigue abierto para quien tenga acceso al proyecto en Vercel.</p>
+        <p className="muted small">El ingreso todavía no está disponible. Escríbele al administrador.</p>
       )}
     </>
   );

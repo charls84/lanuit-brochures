@@ -15,7 +15,7 @@ async function Builder({ params }: { params: PageProps<"/brochures/[id]">["param
   const { id } = await params;
   const data = await getBuilderData(id);
   if (!data) notFound();
-  return <BrochureBuilder key={data.meta.id} {...data} months={monthOptions(6, [data.meta.period])} />;
+  return <BrochureBuilder key={data.meta.id} {...data} months={monthOptions(12, [data.meta.period])} />;
 }
 
 export default function BrochureBuilderPage({ params }: PageProps<"/brochures/[id]">) {

@@ -95,7 +95,7 @@ export function PhotoSlot({
 
       <p role="status" aria-live="polite" className="small">
         {status.kind === "uploading" && `Subiendo imagen… ${status.percent} %`}
-        {status.kind === "processing" && "Preparando las versiones para el PDF y el link…"}
+        {status.kind === "processing" && "Preparando la imagen…"}
         {status.kind === "done" && <span className="ok-text">{status.message}</span>}
         {status.kind === "error" && <span className="error-text">{status.message}</span>}
       </p>

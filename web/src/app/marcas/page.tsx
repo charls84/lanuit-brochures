@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TopBar } from "@/components/top-bar";
+import { Unavailable } from "@/components/unavailable";
 import { listBrands } from "@/features/fichas/data";
 import { AddBrandForm } from "@/features/marcas/add-brand-form";
 import { BrandRow } from "@/features/marcas/brand-row";
@@ -14,7 +15,7 @@ export const maxDuration = 60;
 async function BrandList() {
   await connection();
   if (!process.env.DATABASE_URL) {
-    return <p className="card muted">Este ambiente no tiene base de datos conectada. Las marcas se ven en staging.</p>;
+    return <Unavailable />;
   }
   const brands = await listBrands();
   if (brands.length === 0) return <p className="card muted">Todavía no hay marcas. Agrega la primera arriba.</p>;

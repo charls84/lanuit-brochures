@@ -58,7 +58,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/b
   const admin = !(await adminOrError());
   // Un brochure que no existe y uno sin publicar responden igual: no se revela qué nombres existen.
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return NOT_AVAILABLE();
-  if (!storageConfigured()) return messagePage(503, "El PDF no está disponible", "Este ambiente no tiene almacenamiento de archivos conectado.");
+  if (!storageConfigured()) return messagePage(503, "El PDF no está disponible", "Vuelve a intentarlo más tarde.");
 
   const draft = request.nextUrl.searchParams.get("borrador") === "1";
   const force = request.nextUrl.searchParams.get("regenerar") === "1";

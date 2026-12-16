@@ -12,13 +12,14 @@ import type { BrochureData, PhotoChoice } from "@/features/brochure/types";
 import { db, schema } from "@/lib/db/client";
 import { CATEGORIES } from "@/lib/db/schema";
 import { missingForBrochure } from "@/lib/db/validation";
-import { builderSchema, slugify, type BuilderState } from "./model";
+import { builderSchema, slugify, type BrochureOption, type BuilderState } from "./model";
+import { isAutoLabel, listOptions, nextLabel, type BrochureFields } from "./options";
 
 const { brochures, brochureItems, brochureVersions, fichas, assets } = schema;
 
-/** Un brochure que ya existe para el mismo tipo (o cliente) y mes. */
-export type ExistingBrochure = { id: string; title: string; edited: string };
-export type BrochureResult = { ok: true; message: string; id: string } | { ok: false; message: string; existing?: ExistingBrochure };
+/** Los brochures que ya hay para el mismo tipo (o cliente) y mes. */
+export type ExistingBrochures = { title: string; options: BrochureOption[] };
+export type BrochureResult = { ok: true; message: string; id: string } | { ok: false; message: string; existing?: ExistingBrochures };
 
 const periodSchema = z.string().regex(/^\d{4}-\d{2}-01$/, "Elige el mes del brochure.");
 
@@ -44,18 +45,10 @@ function slugBase(b: { kind: "mensual" | "demanda"; category: string; clientName
   return `${slugify(`${b.clientName} ${month}`)}-${randomBytes(3).toString("hex")}`;
 }
 
-type BrochureFields = { kind: "mensual" | "demanda"; category: string; clientName: string | null; period: string };
-const editedFormat = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
-
-/** El brochure más reciente con el mismo tipo (o cliente) y mes, para no crear repetidos sin querer. */
-async function findSame(f: BrochureFields): Promise<ExistingBrochure | null> {
-  const [row] = await db()
-    .select()
-    .from(brochures)
-    .where(and(eq(brochures.kind, f.kind), eq(brochures.period, f.period), f.kind === "mensual" ? eq(brochures.category, f.category) : sql`lower(${brochures.clientName}) = lower(${f.clientName ?? ""})`))
-    .orderBy(desc(brochures.updatedAt))
-    .limit(1);
-  return row ? { id: row.id, title: `${coverLine(row)} · ${periodLabel(row.period)}`, edited: editedFormat.format(row.updatedAt) } : null;
+/** Los que ya hay del mismo tipo (o cliente) y mes, para no repetir sin querer. */
+async function findSame(f: BrochureFields): Promise<ExistingBrochures | null> {
+  const options = await listOptions(f);
+  return options.length ? { title: `${coverLine(f)} · ${periodLabel(f.period)}`, options } : null;
 }
 
 /** Crea un borrador vacío. La fecha de corte arranca en el primer día del mes. Si ya hay uno igual, avisa antes (salvo `force`). */
@@ -73,7 +66,7 @@ export async function createBrochure(input: z.input<typeof createSchema>, force 
     const same = force ? null : await findSame(fields);
     if (same) return { ok: false, message: "Ya existe un brochure igual.", existing: same };
     const slug = await uniqueSlug(slugBase(fields));
-    const [row] = await db().insert(brochures).values({ ...fields, slug, stockCutoff: data.period }).returning({ id: brochures.id });
+    const [row] = await db().insert(brochures).values({ ...fields, slug, label: await nextLabel(fields), stockCutoff: data.period }).returning({ id: brochures.id });
     refresh();
     return { ok: true, message: "Borrador creado.", id: row.id };
   } catch (error) {
@@ -168,7 +161,9 @@ export async function duplicateBrochure(id: string, input: z.input<typeof duplic
     const items = await database.select().from(brochureItems).where(eq(brochureItems.brochureId, id));
     const period = parsed.data.period ?? nextPeriod(b.period);
     const copy = { kind: b.kind, category: b.category, clientName: b.kind === "demanda" ? (parsed.data.clientName ?? b.clientName) : null, period };
-    const same = force ? null : await findSame(copy);
+    // Copiar para el mismo mes es pedir otra opción: no hace falta avisar.
+    const sameMonth = copy.period === b.period && copy.clientName?.toLowerCase() === b.clientName?.toLowerCase();
+    const same = force || sameMonth ? null : await findSame(copy);
     if (same) return { ok: false, message: "Ya existe un brochure igual.", existing: same };
     const slug = await uniqueSlug(slugBase(copy));
     // El brochure y sus modelos se crean juntos: si algo falla, no queda un borrador vacío.
@@ -179,6 +174,7 @@ export async function duplicateBrochure(id: string, input: z.input<typeof duplic
         id: row.id,
         ...copy,
         slug,
+        label: await nextLabel(copy),
         stockCutoff: period,
         template: b.template,
         accent: b.accent,
@@ -378,7 +374,7 @@ export async function retireBrochure(id: string): Promise<BrochureResult> {
   }
 }
 
-const infoSchema = z.object({ clientName: z.string().trim().min(1, "Escribe el nombre del cliente o proyecto.").max(80).optional(), period: periodSchema });
+const infoSchema = z.object({ label: z.string().trim().max(40, "El nombre de la opción es demasiado largo."), clientName: z.string().trim().min(1, "Escribe el nombre del cliente o proyecto.").max(80).optional(), period: periodSchema });
 
 /**
  * Corrige el cliente o el mes de un borrador. Si nunca se publicó, su link se ajusta al dato nuevo;
@@ -397,16 +393,20 @@ export async function updateBrochureInfo(id: string, input: z.input<typeof infoS
     if (b.status === "publicado") return { ok: false, message: "Pulsa Hacer cambios para corregir los datos." };
     const { period } = parsed.data;
     const clientName = b.kind === "demanda" ? (parsed.data.clientName ?? b.clientName) : null;
-    if (period === b.period && clientName === b.clientName) return { ok: true, message: "Los datos ya estaban así.", id };
+    const moved = period !== b.period || clientName !== b.clientName;
+    // Al pasar a otro mes, un nombre puesto por la plataforma ("Opción 2") se vuelve a calcular.
+    const typed = parsed.data.label || null;
+    const label = moved && isAutoLabel(typed) ? await nextLabel({ kind: b.kind, category: b.category, clientName, period }, id) : typed;
+    if (!moved && label === b.label) return { ok: true, message: "Los datos ya estaban así.", id };
     const [published] = await database.select({ id: brochureVersions.id }).from(brochureVersions).where(eq(brochureVersions.brochureId, id)).limit(1);
-    const slug = published ? b.slug : await uniqueSlug(slugBase({ kind: b.kind, category: b.category, clientName, period }));
+    const slug = published || !moved ? b.slug : await uniqueSlug(slugBase({ kind: b.kind, category: b.category, clientName, period }));
     await database
       .update(brochures)
       // La fecha de corte sigue al mes mientras nadie la haya cambiado.
-      .set({ clientName, period, slug, texts: carryOver(b.texts, b, { ...b, clientName, period }), stockCutoff: b.stockCutoff === b.period ? period : b.stockCutoff, updatedAt: new Date() })
+      .set({ clientName, period, slug, label, texts: carryOver(b.texts, b, { ...b, clientName, period }), stockCutoff: b.stockCutoff === b.period ? period : b.stockCutoff, updatedAt: new Date() })
       .where(eq(brochures.id, id));
     refresh();
-    return { ok: true, message: published ? "Datos corregidos. El link sigue siendo el mismo." : "Datos corregidos.", id };
+    return { ok: true, message: published && moved ? "Datos guardados. El link sigue siendo el mismo." : "Datos guardados.", id };
   } catch (error) {
     console.error("[corregir datos]", error);
     return { ok: false, message: "No pudimos guardar los datos. Vuelve a intentarlo." };

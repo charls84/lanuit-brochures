@@ -1,21 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import type { ExistingBrochure } from "./actions";
+import type { ExistingBrochures } from "./actions";
+import { OPTION_STATE, optionName } from "./model";
 
-/** Ya hay un brochure igual: se ofrece abrirlo antes de crear otro. */
-export function ExistingNotice({ existing, pending, onForce, onCancel }: { existing: ExistingBrochure; pending: boolean; onForce: () => void; onCancel: () => void }) {
+/** Ya hay brochures de ese mes: se pueden abrir, o crear otra opción para comparar. */
+export function ExistingNotice({ existing, pending, onForce, onCancel }: { existing: ExistingBrochures; pending: boolean; onForce: () => void; onCancel: () => void }) {
+  const { title, options } = existing;
   return (
     <div className="notice-box existing" role="status">
       <span>
-        <strong>Ya existe {existing.title}.</strong> Última edición: {existing.edited}
+        <strong>
+          Ya tienes {options.length === 1 ? "uno" : options.length} de {title}.
+        </strong>{" "}
+        Abre {options.length === 1 ? "ese" : "el que quieras"}, o crea otra opción para comparar y publicar la mejor.
       </span>
+      <ul className="option-list">
+        {options.map((o, i) => (
+          <li key={o.id}>
+            <Link href={`/brochures/${o.id}`}>{optionName(o, i)}</Link>
+            <span className="small">
+              {OPTION_STATE[o.state]} · {o.models} {o.models === 1 ? "modelo" : "modelos"} · {o.edited}
+            </span>
+          </li>
+        ))}
+      </ul>
       <div className="row">
-        <Link href={`/brochures/${existing.id}`} className="btn">
-          Abrir ese
-        </Link>
-        <button type="button" className="btn ghost" disabled={pending} onClick={onForce}>
-          {pending ? "Creando…" : "Crear otro"}
+        <button type="button" className="btn" disabled={pending} onClick={onForce}>
+          {pending ? "Creando…" : "Crear otra opción"}
         </button>
         <button type="button" className="btn ghost" disabled={pending} onClick={onCancel}>
           Cancelar

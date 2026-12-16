@@ -253,3 +253,12 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - **Biblioteca por página:** cada foto se clasifica para una o varias páginas. Las que se suben desde el armado quedan clasificadas solas. Al elegir foto aparecen primero las de esa página.
 - **Filtros** que se combinan y muestran cantidades: marca, tipo y estado en Fichas y Modelos; estado, tipo, mes y texto (cliente, título o modelo) en Brochures. En Fichas quedan en la dirección.
 - Migración 0004. Código: `web/src/features/brochure/texts.ts`.
+
+## 16. Textos de la plataforma y opciones del mismo mes (15 dic 2026)
+
+- **Textos:** se quitó de las pantallas toda referencia técnica o interna (Canva, staging, Vercel, base de datos, modelos de muestra, avisos para más adelante). Si falla la conexión, la persona ve un mensaje simple y el detalle queda en el registro del servidor. La etiqueta "Versión de pruebas" sale solo fuera de producción.
+- **Fuera de la aplicación:** el prototipo pasó a `docs/prototipo/`. Se borró "Cargar los 5 modelos". "Importar fichas" (`/carga-inicial`) ya no tiene botón: se usa una vez, al pasar a producción.
+- **Meses:** al crear o duplicar se elige entre el mes actual y los once siguientes (antes eran tres).
+- **Opciones del mismo mes:** se pueden tener varios borradores del mismo tipo (o cliente) y mes. Cada uno recibe un nombre interno ("Opción 1", "Opción 2"), que se puede cambiar y que los clientes no ven. Arriba del armado se pasa de una a otra.
+- **Elegir una:** se publica la que guste. Si ya hay otra publicada del mismo mes, la revisión lo avisa, porque los dos links funcionarían. Al publicar, se ofrece borrar los borradores que quedaron; nada se borra solo.
+- Migración 0005: `brochures.label`.

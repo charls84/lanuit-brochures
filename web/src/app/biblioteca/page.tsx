@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TopBar } from "@/components/top-bar";
+import { Unavailable } from "@/components/unavailable";
 import { Library, type LibraryTab } from "@/features/biblioteca/library";
 import { listLibraryPhotos } from "@/features/biblioteca/data";
 import { getLaNuitSettings } from "@/features/brochure/data";
@@ -17,7 +18,7 @@ async function LibraryView({ searchParams }: { searchParams: PageProps<"/bibliot
   const { pagina } = await searchParams;
   const tab = TABS.find((t) => t === pagina) ?? "todas";
   if (!process.env.DATABASE_URL) {
-    return <p className="card muted">Este ambiente no tiene base de datos conectada. La biblioteca se ve en staging.</p>;
+    return <Unavailable />;
   }
   const [photos, settings] = await Promise.all([listLibraryPhotos(), getLaNuitSettings()]);
   return <Library key={tab} photos={photos} settings={settings} initialTab={tab} />;

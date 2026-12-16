@@ -273,7 +273,7 @@ export function FichaEditor({
             <label htmlFor={fid("codes")}>Códigos de referencia (opcional)</label>
             <input id={fid("codes")} value={draft.codes} onChange={(e) => set("codes", e.target.value)} aria-describedby={described("codes", true)} />
             <span className="help" id={`${fid("codes")}-help`}>
-              Los códigos del inventario de este modelo, separados por comas. Servirán para conectar el inventario más adelante.
+              Los códigos de este modelo en el inventario, separados por comas.
             </span>
           </div>
 
@@ -339,7 +339,7 @@ export function FichaEditor({
             Ver en grande
           </button>
           <label className="chk small">
-            <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} /> Mostrar antetítulo y crédito del diseñador
+            <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} /> Mostrar marca, tipo y diseñador
           </label>
         </div>
 

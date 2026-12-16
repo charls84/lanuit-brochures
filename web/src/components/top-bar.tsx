@@ -20,18 +20,14 @@ async function UserMenu() {
   );
 }
 
-function environmentLabel(): string {
-  switch (process.env.VERCEL_ENV) {
-    case "production":
-      return "Producción";
-    case "preview":
-      return "Staging";
-    default:
-      return "Computador local";
-  }
+/** Solo fuera de producción: avisa que lo que se haga aquí no es lo definitivo. */
+function environmentLabel(): string | null {
+  if (process.env.VERCEL_ENV === "production") return null;
+  return process.env.VERCEL_ENV === "preview" ? "Versión de pruebas" : "Local";
 }
 
 export function TopBar() {
+  const environment = environmentLabel();
   return (
     <header className="top">
       <div className="top-in">
@@ -45,7 +41,7 @@ export function TopBar() {
           <Suspense fallback={null}>
             <UserMenu />
           </Suspense>
-          <span className="chip env">{environmentLabel()}</span>
+          {environment && <span className="chip env">{environment}</span>}
         </div>
       </div>
     </header>

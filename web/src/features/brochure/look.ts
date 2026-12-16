@@ -3,7 +3,7 @@ import type { ComboKey } from "./fonts";
 
 /** Plantillas aprobadas el 26 nov 2026. Cada una trae una tipografía sugerida, que se puede cambiar. */
 export const TEMPLATES = {
-  galeria: { name: "Galería", help: "La de siempre: fondo claro, franja y foto junto al texto.", combo: "clasica" },
+  galeria: { name: "Galería", help: "Clásica: fondo claro, franja y foto junto al texto.", combo: "clasica" },
   revista: { name: "Revista", help: "Fotos hasta el borde y número de página grande.", combo: "editorial" },
   nocturna: { name: "Nocturna", help: "Fondo oscuro; el color del mes va en las líneas.", combo: "costura" },
   color: { name: "Color", help: "Un bloque del color del mes en cada página.", combo: "clasica" },

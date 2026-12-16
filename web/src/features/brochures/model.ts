@@ -50,7 +50,14 @@ export type BrochureMeta = {
   updatedAt: string;
   /** Se publicó y después se retiró: el link ya no muestra nada. */
   retired: boolean;
+  /** Nombre interno de esta opción, cuando hay varias del mismo mes. */
+  label: string | null;
 };
+
+/** Una de las opciones de un mismo brochure (mismo tipo o cliente, y mismo mes). */
+export type BrochureOption = { id: string; label: string | null; state: "publicado" | "borrador" | "retirado"; models: number; edited: string };
+export const OPTION_STATE: Record<BrochureOption["state"], string> = { publicado: "Publicado", borrador: "Borrador", retirado: "Retirado" };
+export const optionName = (o: BrochureOption, index: number) => o.label ?? `Opción ${index + 1}`;
 
 const slotSchema = z.object({ assetId: z.string().uuid(), framing: framingSchema }).nullable();
 

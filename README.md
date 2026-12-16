@@ -7,8 +7,8 @@ Proyecto de DOUX.WORK.
 ## Estructura
 
 - `web/` — aplicación real (Next.js 16 + Drizzle + Neon). Es lo que publica Vercel.
-- `web/public/prototipo/` — prototipo clicable con datos de muestra, servido en `/prototipo`.
-- `herramientas/carga-inicial/` — scripts que sacan las fichas de los PDF de Canva y arman el paquete de carga.
+- `docs/prototipo/` — primer prototipo clicable, como referencia. No forma parte de la aplicación.
+- `herramientas/carga-inicial/` — scripts que sacan las fichas de los PDF de Canva y arman el paquete de carga. Se importa en `/carga-inicial`, una pantalla sin botón en el menú.
 - `docs/plan-v2.md` — decisiones de producto, alcance del MVP y pendientes.
 - `docs/Catalogos Actuales/`, `docs/Fotos Colecciones/`, `docs/carga-inicial/` — material de La Nuit. Vive solo en el computador: no se sube al repositorio.
 - `.claude/PRPs/` — plan de cada fase de construcción.
@@ -50,12 +50,12 @@ npm install
 npm run dev
 ```
 
-Luego abrir http://localhost:3000. Sin claves de Neon, la página muestra la base de datos como "Sin conexión": es lo esperado.
+Luego abrir http://localhost:3000. Sin claves de Neon, las pantallas dicen que no pudieron cargar la información: es lo esperado.
 
 Comandos útiles:
 
 - `npm run typecheck` y `npm run lint` — revisar el código.
 - `npm run db:generate` — crear una migración después de cambiar `web/src/lib/db/schema.ts`.
-- `node web/scripts/serve-prototype.mjs` — ver solo el prototipo en http://localhost:4173.
+- `node herramientas/ver-prototipo.mjs` — ver solo el prototipo en http://localhost:4173.
 
 Para generar PDF en el computador se usa el Chrome instalado; si está en otra ruta, definir `CHROME_PATH`.

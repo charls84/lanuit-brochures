@@ -16,17 +16,18 @@ type Props = {
   onCancel: () => void;
 };
 
-/** Corrige el cliente o el mes sin empezar de nuevo. */
+/** Cambia el cliente, el mes o el nombre de la opción sin empezar de nuevo. */
 export function InfoForm({ meta, months, shared, before, onDone, onCancel }: Props) {
   const [clientName, setClientName] = useState(meta.clientName ?? "");
   const [period, setPeriod] = useState(meta.period);
+  const [label, setLabel] = useState(meta.label ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   function save() {
     start(async () => {
       if (!(await before())) return setError("No pudimos guardar tus últimos cambios. Vuelve a intentarlo.");
-      const result = await updateBrochureInfo(meta.id, meta.kind === "demanda" ? { clientName, period } : { period });
+      const result = await updateBrochureInfo(meta.id, meta.kind === "demanda" ? { label, clientName, period } : { label, period });
       if (result.ok) onDone(result.message);
       else setError(result.message);
     });
@@ -55,6 +56,13 @@ export function InfoForm({ meta, months, shared, before, onDone, onCancel }: Pro
             </option>
           ))}
         </select>
+      </div>
+      <div className="field">
+        <label htmlFor="bi-label">Nombre de esta opción</label>
+        <input id="bi-label" type="text" value={label} maxLength={40} placeholder="Por ejemplo: Con fotos del showroom" onChange={(e) => setLabel(e.target.value)} aria-describedby="bi-label-help" />
+        <span className="help" id="bi-label-help">
+          Para distinguirla de otras del mismo mes. Solo se ve aquí: no sale en el brochure.
+        </span>
       </div>
       {shared && <span className="help">El link sigue siendo el mismo, para no romper el que ya compartiste.</span>}
       <div className="row">

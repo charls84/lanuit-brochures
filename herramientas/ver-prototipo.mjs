@@ -1,11 +1,10 @@
 // Servidor estático mínimo para ver solo el prototipo en http://localhost:4173
-// (la aplicación también lo sirve en /prototipo con `npm run dev`).
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "prototipo");
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "prototipo");
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
 
 http

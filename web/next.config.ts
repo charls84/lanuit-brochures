@@ -23,9 +23,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  async redirects() {
-    return [{ source: "/prototipo", destination: "/prototipo/index.html", permanent: false }];
-  },
 };
 
 export default nextConfig;

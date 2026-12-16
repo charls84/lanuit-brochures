@@ -10,7 +10,7 @@
     {
       "name": "prototipo-brochures",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["web/scripts/serve-prototype.mjs"],
+      "runtimeArgs": ["herramientas/ver-prototipo.mjs"],
       "port": 4173
     }
   ]

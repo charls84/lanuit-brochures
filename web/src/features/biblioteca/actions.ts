@@ -27,8 +27,8 @@ export async function registerLibraryPhoto(input: z.input<typeof registerSchema>
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Faltan datos de la foto. Vuelve a subirla." };
   const { url, title, pages = [] } = parsed.data;
-  if (!storageConfigured()) return { ok: false, message: "Este ambiente no tiene almacenamiento de archivos conectado." };
-  if (!isOwnBlobUrl(url, "biblioteca/")) return { ok: false, message: "La foto no está en el almacenamiento de este ambiente." };
+  if (!storageConfigured()) return { ok: false, message: "En este momento no podemos guardar archivos. Vuelve a intentarlo más tarde." };
+  if (!isOwnBlobUrl(url, "biblioteca/")) return { ok: false, message: "No pudimos leer la foto. Vuelve a subirla." };
   try {
     const response = await fetch(url, { cache: "no-store" });
     if (!response.ok) return { ok: false, message: "No pudimos leer la foto subida. Vuelve a subirla." };

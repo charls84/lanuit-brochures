@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TopBar } from "@/components/top-bar";
+import { Unavailable } from "@/components/unavailable";
 import { SettingsForm } from "@/features/ajustes/settings-form";
 import { settingsFrom } from "@/features/brochure/texts";
 import type { BrochureData } from "@/features/brochure/types";
@@ -17,7 +18,7 @@ export const maxDuration = 60;
 async function Settings() {
   await connection();
   if (!process.env.DATABASE_URL) {
-    return <p className="card muted">Este ambiente no tiene base de datos conectada. Los ajustes se ven en staging.</p>;
+    return <Unavailable />;
   }
   const database = db();
   const [[row], brochures] = await Promise.all([database.select().from(schema.settings).where(eq(schema.settings.id, 1)).limit(1), listBrochuresAdmin()]);

@@ -26,7 +26,7 @@ const passes = (r: BrochureRow, f: Filters) =>
   (!f.type || typeOf(r) === f.type) &&
   (!f.month || r.meta.period === f.month) &&
   // También por los modelos que lleva: "¿en cuál puse Tolomeo?".
-  (!f.q.trim() || fold(`${brochureName(r.data)} ${r.meta.clientName ?? ""} ${r.data.models.map((m) => `${m.name} ${m.brand}`).join(" ")}`).includes(fold(f.q.trim())));
+  (!f.q.trim() || fold(`${brochureName(r.data)} ${r.meta.clientName ?? ""} ${r.meta.label ?? ""} ${r.data.models.map((m) => `${m.name} ${m.brand}`).join(" ")}`).includes(fold(f.q.trim())));
 
 const NONE: Filters = { q: "", state: "", type: "", month: "" };
 
@@ -82,6 +82,7 @@ export function BrochuresBrowser({ rows, months }: { rows: BrochureRow[]; months
                   <Link href={`/brochures/${meta.id}`} className="list-title">
                     {brochureName(data)}
                   </Link>
+                  {meta.label && <span className="option-label">{meta.label}</span>}
                   <span className="small muted">
                     {meta.clientName && `Cliente: ${meta.clientName} · `}
                     {data.models.length} {data.models.length === 1 ? "modelo" : "modelos"} · {pages.length} páginas · editado el {r.edited}
