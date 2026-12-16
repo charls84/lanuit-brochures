@@ -1,40 +1,40 @@
 /* Link del brochure para clientes. En computador: páginas en columna. En celular: una página por pantalla. */
-.viewer { --bar: 56px; background: #2a2723; min-height: 100svh; }
+.viewer { --bar: 56px; background: var(--n-800); min-height: 100svh; }
 
 .viewer-bar {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; height: var(--bar);
   display: flex; align-items: center; gap: 16px;
   padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
-  background: #171717; color: #fff;
+  background: var(--n-900); color: var(--white);
 }
 .viewer-mark { width: 78px; height: auto; flex: none; display: block; }
 .viewer-empty .viewer-mark { width: 200px; margin-bottom: 8px; }
 .viewer-title { flex: 1; min-width: 0; margin: 0; font-weight: 400; letter-spacing: 0; font-size: 13px; color: rgba(255, 255, 255, 0.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .viewer-download {
-  flex: none; text-decoration: none; background: #d3b767; color: #171717; font-weight: 600; font-size: 13px;
+  flex: none; text-decoration: none; background: var(--gold); color: var(--n-900); font-weight: 600; font-size: 13px;
   padding: 8px 14px; border-radius: 7px;
 }
 .viewer-tools { display: flex; gap: 8px; flex: none; }
-.viewer-tool { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.24); background: transparent; color: #fff; text-decoration: none; cursor: pointer; }
+.viewer-tool { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.24); background: transparent; color: var(--white); text-decoration: none; cursor: pointer; }
 .viewer-tool:hover { background: rgba(255, 255, 255, 0.12); }
-.viewer-tool:focus-visible { outline: 2px solid #d3b767; outline-offset: 2px; }
-.viewer-download:hover { background: #e2c97f; }
-.viewer-download:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.viewer-tool:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.viewer-download:hover { background: var(--gold-light); }
+.viewer-download:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
 .viewer-pages { display: grid; gap: 24px; justify-items: center; padding: 24px 16px 48px; }
 /* scroll-margin: al saltar desde el índice, la página no queda tapada por la barra fija. */
 .viewer-pages .pg { width: min(720px, 100%); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); scroll-margin-top: calc(var(--bar) + 12px); }
 .viewer-count { flex: none; font-size: 12.5px; color: rgba(255, 255, 255, 0.7); font-variant-numeric: tabular-nums; }
-.viewer-loading { color: #fff; background: #2a2723; min-height: 100svh; margin: 0; padding: 24px; }
+.viewer-loading { color: var(--white); background: var(--n-800); min-height: 100svh; margin: 0; padding: 24px; }
 
 /* Selector Lectura / Página: solo en celular. */
-.viewer-mode { display: none; flex: none; background: #2e2b28; border-radius: 8px; padding: 2px; }
+.viewer-mode { display: none; flex: none; background: var(--n-800); border-radius: 8px; padding: 2px; }
 .viewer-mode button {
   font-family: inherit; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.72);
   background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer;
 }
-.viewer-mode button[aria-pressed="true"] { background: #fff; color: #171717; }
-.viewer-mode button:focus-visible { outline: 2px solid #d3b767; outline-offset: 1px; }
+.viewer-mode button[aria-pressed="true"] { background: var(--white); color: var(--n-900); }
+.viewer-mode button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 @media (max-width: 700px) {
   /* El título sigue disponible para lectores de pantalla. */
@@ -66,7 +66,7 @@
   .viewer.is-reading .viewer-pages .pg {
     width: 100%; margin: 0; box-shadow: none; aspect-ratio: auto;
     min-height: calc(100svh - var(--bar)); scroll-snap-align: start; scroll-snap-stop: normal;
-    border-bottom: 1px solid #e3ddd6;
+    border-bottom: 1px solid var(--n-200);
   }
 
   /* Portada, contraportada y destacado: foto a pantalla completa. */
@@ -114,7 +114,7 @@
   .viewer.is-reading .brochure .intro .brands { margin: 0 -20px; padding: 16px 20px; gap: 10px 22px; font-size: 13px; }
   .viewer.is-reading .brochure .intro .brands img { height: auto; max-height: 24px; max-width: 110px; }
   .viewer.is-reading .brochure .index .x-ph { display: none; }
-  .viewer.is-reading .brochure .index .x-row { font-size: 17px; padding: 14px 0; border-bottom: 1px solid #e3ddd6; }
+  .viewer.is-reading .brochure .index .x-row { font-size: 17px; padding: 14px 0; border-bottom: 1px solid var(--n-200); }
   .viewer.is-reading .brochure .quote .q { flex: 1; gap: 20px; }
   .viewer.is-reading .brochure .pg.quote.with-photo .q { position: relative; z-index: 1; }
   .viewer.is-reading .brochure .quote blockquote { font-size: 26px; }
@@ -126,14 +126,14 @@
   .viewer.is-reading .brochure .pg.la::before, .viewer.is-reading .brochure .pg.lb::before { content: none; }
   .viewer.is-reading .brochure .pg .m-txt, .viewer.is-reading .brochure .pg .m-txt * { color: inherit; opacity: 1; }
   .viewer.is-reading .brochure .pg .m-txt h3 { font-size: 30px; padding-bottom: 0; border-bottom: 0; }
-  .viewer.is-reading .brochure .pg .num { left: auto; font-weight: 400; color: #8a837a; }
+  .viewer.is-reading .brochure .pg .num { left: auto; font-weight: 400; color: var(--n-600); }
   .viewer.is-reading [data-template="revista"] .pg .brand img { filter: none; mix-blend-mode: multiply; }
-  .viewer.is-reading [data-template="nocturna"] .pg { border-bottom-color: #2e2a26; }
+  .viewer.is-reading [data-template="nocturna"] .pg { border-bottom-color: var(--n-800); }
   .viewer.is-reading [data-template="revista"] .pg .m-ph .ph::after { content: none; }
 }
 
 /* Link sin versión publicada */
-.viewer-empty { display: grid; place-items: center; padding: 24px; color: #fff; text-align: center; }
+.viewer-empty { display: grid; place-items: center; padding: 24px; color: var(--white); text-align: center; }
 .viewer-empty > div { max-width: 420px; display: grid; gap: 12px; justify-items: center; }
 .viewer-empty h1 { font-size: 22px; margin: 0; }
 .viewer-empty p { color: rgba(255, 255, 255, 0.75); margin: 0; line-height: 1.5; }

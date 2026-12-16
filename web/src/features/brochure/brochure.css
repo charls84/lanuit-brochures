@@ -2,9 +2,6 @@
    todos los tamaños son relativos al ancho de la página (cqw), así la misma página sirve
    en pantalla, en el link y en el PDF A4. */
 .brochure {
-  --paper: #f7f5f2;
-  --band: #ebe4e2;
-  --gold: #b8913d;
   --f-title: var(--font-playfair), "Playfair Display", Georgia, serif;
   --f-text: var(--font-source-serif), "Source Serif 4", Georgia, serif;
   --f-label: var(--font-jost), "Jost", "Inter", sans-serif;
@@ -29,7 +26,7 @@
   aspect-ratio: 210 / 297;
   container-type: inline-size;
   background: var(--paper);
-  color: #2b2724;
+  color: var(--n-800);
   overflow: hidden;
   font-family: var(--serif);
   text-align: left;
@@ -39,27 +36,27 @@
 .pg h3 { font-size: calc(5.8cqw * var(--s-title, 1)); margin-bottom: 2.8cqw; }
 .pg h4 { font-size: calc(4.7cqw * var(--s-title, 1)); margin-bottom: 3cqw; }
 .pg p { font-size: var(--t-body); line-height: 1.48; margin: 0; }
-.pg em { font-style: italic; color: #6b645c; }
-.pg .kick { font: 500 calc(var(--t-small) * 0.9) var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: #6b645c; margin-bottom: 1.6cqw; }
-.pg .cred { font: var(--t-small) var(--ui); color: #6b645c; margin: -1.4cqw 0 2.6cqw; }
-.pg h3 .var { font: 400 max(2.2cqw, var(--t-small)) var(--ui); color: #6b645c; letter-spacing: 0; margin-left: 1.6cqw; }
-.pg .soon { display: inline-block; font: 500 calc(var(--t-small) * 0.9) var(--ui); letter-spacing: 0.06em; border: 1px solid currentColor; border-radius: 99px; padding: 0.3cqw 1.4cqw; vertical-align: middle; margin-left: 1.5cqw; color: #6b645c; }
+.pg em { font-style: italic; color: var(--n-600); }
+.pg .kick { font: 500 calc(var(--t-small) * 0.9) var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--n-600); margin-bottom: 1.6cqw; }
+.pg .cred { font: var(--t-small) var(--ui); color: var(--n-600); margin: -1.4cqw 0 2.6cqw; }
+.pg h3 .var { font: 400 max(2.2cqw, var(--t-small)) var(--ui); color: var(--n-600); letter-spacing: 0; margin-left: 1.6cqw; }
+.pg .soon { display: inline-block; font: 500 calc(var(--t-small) * 0.9) var(--ui); letter-spacing: 0.06em; border: 1px solid currentColor; border-radius: 99px; padding: 0.3cqw 1.4cqw; vertical-align: middle; margin-left: 1.5cqw; color: var(--n-600); }
 .pg .band { position: absolute; left: 0; right: 0; top: 86%; height: 4.2%; background: var(--band); }
-.pg .foot { position: absolute; left: 0; right: 0; top: 93.3%; text-align: center; font: 500 1.7cqw var(--ui); letter-spacing: 0.28em; color: var(--acc, var(--gold)); }
+.pg .foot { position: absolute; left: 0; right: 0; top: 93.3%; text-align: center; font: 500 1.7cqw var(--ui); letter-spacing: 0.28em; color: var(--acc, var(--gold-print)); }
 .pg .foot svg { width: 8.4cqw; height: auto; display: inline-block; vertical-align: middle; }
-.pg .num { position: absolute; right: 9%; top: 93.3%; font: var(--t-small) var(--ui); color: #6b645c; }
+.pg .num { position: absolute; right: 9%; top: 93.3%; font: var(--t-small) var(--ui); color: var(--n-600); }
 .pg .brand { font: 600 var(--t-small) var(--ui); margin-top: 1.4cqw; }
 /* Logos de marca: todos ocupan un ancho parecido, sin importar su forma (antes los de dos renglones salían diminutos). */
 .pg .brand img { width: auto; height: auto; max-width: 15cqw; max-height: 4.6cqw; display: block; mix-blend-mode: multiply; }
 
 /* Foto con encuadre: se recorta para llenar su recuadro. */
-.pg .ph { position: relative; width: 100%; background: #d9d5ce; overflow: hidden; }
+.pg .ph { position: relative; width: 100%; background: var(--n-300); overflow: hidden; }
 .pg .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; max-width: none; }
-.pg .ph.none { background: repeating-linear-gradient(45deg, #ebe7e0 0 8px, #f4f1ec 8px 16px); outline: 1px dashed #b3ab9f; outline-offset: -1px; }
-.pg .ph.none span { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font: 500 1.7cqw var(--ui); color: #6b645c; }
+.pg .ph.none { background: repeating-linear-gradient(45deg, var(--n-150) 0 8px, var(--n-100) 8px 16px); outline: 1px dashed var(--n-400); outline-offset: -1px; }
+.pg .ph.none span { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font: 500 1.7cqw var(--ui); color: var(--n-600); }
 
 .pg .extra { display: flex; align-items: center; gap: 2.4cqw; }
-.pg .dw { flex: 1; min-width: 0; color: #6b645c; }
+.pg .dw { flex: 1; min-width: 0; color: var(--n-600); }
 .pg .dw img, .pg .prod img { display: block; width: 100%; height: auto; }
 .pg .prod { width: 40%; flex: none; text-align: center; }
 /* Si solo hay una de las dos imágenes, aprovecha el espacio. */
@@ -91,10 +88,10 @@
 /* Sombra más fuerte solo detrás del logo y los datos: el dorado se lee aunque la foto sea clara. */
 .cover .ph::after, .backc .ph::after { content: ""; position: absolute; inset: 0; background: var(--sh-cover) 0 0 / 100% 100% no-repeat; }
 .backc .ph::after { background-image: var(--sh-back); }
-.cv { position: absolute; left: 0; right: 0; top: 64%; text-align: center; color: #fff; }
+.cv { position: absolute; left: 0; right: 0; top: 64%; text-align: center; color: var(--white); }
 .cv .logo { line-height: 0; }
 .cv .logo svg, .cv .logo img { width: 46cqw; height: auto; display: inline-block; }
-.cv .tag { margin-top: 1.6cqw; font: 500 1.8cqw var(--ui); letter-spacing: 0.24em; color: #dcb963; }
+.cv .tag { margin-top: 1.6cqw; font: 500 1.8cqw var(--ui); letter-spacing: 0.24em; color: var(--gold); }
 .cv .sub { font: max(2.6cqw, var(--t-body))/1.5 var(--ui); margin-top: 4cqw; }
 .cover .cv .sub { padding: 0 10%; text-wrap: balance; }
 .backc .cv { top: 40%; }
@@ -105,7 +102,7 @@
 .intro .i-txt.long { top: 14%; --t-body: clamp(2.4cqw, calc(15px * var(--px, 1)), 2.6cqw); }
 .intro .i-ph { position: absolute; left: 56%; top: 20%; width: 33%; }
 .intro .i-ph .ph { aspect-ratio: 33 / 52; }
-.intro .note { position: absolute; left: 9%; top: 66%; width: 42%; font: var(--t-small)/1.45 var(--ui); color: #6b645c; }
+.intro .note { position: absolute; left: 9%; top: 66%; width: 42%; font: var(--t-small)/1.45 var(--ui); color: var(--n-600); }
 .intro .brands { position: absolute; left: 0; right: 0; top: 79%; background: var(--band); padding: 2.6cqw 8%; display: flex; flex-wrap: wrap; gap: 1.6cqw 4.5cqw; justify-content: center; align-items: center; font: 600 max(2cqw, var(--t-small)) var(--ui); letter-spacing: 0.04em; }
 .intro .brands img { width: auto; height: auto; max-width: 13cqw; max-height: 4cqw; display: block; mix-blend-mode: multiply; }
 
@@ -118,37 +115,37 @@
 
 /* Modelo destacado y cita. */
 .feat .ph::after { content: ""; position: absolute; inset: 0; background: var(--sh-feat) 0 0 / 100% 100% no-repeat; }
-.feat .ft { position: absolute; left: 9%; right: 9%; bottom: 9%; color: #fff; }
+.feat .ft { position: absolute; left: 9%; right: 9%; bottom: 9%; color: var(--white); }
 .feat .ft .kick { color: rgba(255, 255, 255, 0.82); }
 .feat .ft h3 { font-size: calc(8cqw * var(--s-title, 1)); margin: 0; }
 .feat .num { color: rgba(255, 255, 255, 0.82); }
 /* Cita sobre una foto: velo parejo para que el texto se lea en cualquier foto. */
 .quote.with-photo .ph::after { content: ""; position: absolute; inset: 0; background: rgba(34, 26, 18, 0.52); }
-.pg.quote.with-photo, .pg.quote.with-photo cite, .pg.quote.with-photo .foot, .pg.quote.with-photo .num { color: #fff; }
+.pg.quote.with-photo, .pg.quote.with-photo cite, .pg.quote.with-photo .foot, .pg.quote.with-photo .num { color: var(--white); }
 .pg.quote.with-photo .band { display: none; }
 .pg .contact { color: inherit; text-decoration: none; }
 .pg .contact:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 .quote .q { position: absolute; inset: 18% 14% 22%; display: flex; flex-direction: column; justify-content: center; gap: 4cqw; text-align: center; }
 .quote blockquote { margin: 0; font-family: var(--display); font-weight: var(--w-title, 500); font-size: calc(4.6cqw * var(--s-title, 1)); line-height: 1.3; }
-.quote cite { font: max(2cqw, var(--t-small)) var(--ui); font-style: normal; letter-spacing: 0.08em; color: #6b645c; }
+.quote cite { font: max(2cqw, var(--t-small)) var(--ui); font-style: normal; letter-spacing: 0.08em; color: var(--n-600); }
 
 /* ---------- Plantillas. La plantilla y el color del mes llegan como atributos del contenedor (.brochure).
    Galería es la base; aquí van las diferencias de Revista, Nocturna y Color (portadas del prototipo). ---------- */
 
 /* Revista: fotos hasta el borde y número de página grande. */
-[data-template="revista"] .pg { background: #fff; }
+[data-template="revista"] .pg { background: var(--white); }
 [data-template="revista"] .pg .band { display: none; }
 [data-template="revista"] .pg .foot { left: 7%; right: auto; text-align: left; }
-[data-template="revista"] .pg .num { left: 7%; right: auto; top: 7%; font-size: 7cqw; font-weight: 300; color: #cfc9bf; }
+[data-template="revista"] .pg .num { left: 7%; right: auto; top: 7%; font-size: 7cqw; font-weight: 300; color: var(--n-300); }
 [data-template="revista"] .pg .m-txt h3 { font-size: calc(6.4cqw * var(--s-title, 1)); padding-bottom: 2cqw; border-bottom: 1px solid currentColor; margin-bottom: 2.6cqw; }
 [data-template="revista"] .pg .cred { margin-top: 0; }
 [data-template="revista"] .la .m-txt { left: 7%; top: 19%; width: 41%; }
 [data-template="revista"] .la .m-ph { left: 52%; top: 0; width: 48%; height: 100%; }
 [data-template="revista"] .la .m-ph .ph { aspect-ratio: auto; height: 100%; }
-[data-template="revista"] .la .brand { position: absolute; left: 5%; bottom: 3%; margin: 0; color: #fff; }
+[data-template="revista"] .la .brand { position: absolute; left: 5%; bottom: 3%; margin: 0; color: var(--white); }
 [data-template="revista"] .lb .m-ph { left: 0; top: 0; width: 100%; }
 [data-template="revista"] .lb .m-ph .ph { aspect-ratio: 100 / 60; }
-[data-template="revista"] .lb .brand { position: absolute; right: 4%; bottom: 5%; margin: 0; color: #fff; }
+[data-template="revista"] .lb .brand { position: absolute; right: 4%; bottom: 5%; margin: 0; color: var(--white); }
 [data-template="revista"] .lb .m-txt { left: 7%; width: 86%; top: 47.5%; }
 [data-template="revista"] .lb .num, [data-template="revista"] .feat .num { color: rgba(255, 255, 255, 0.9); }
 /* Sombra suave bajo la foto: el logo blanco se lee aunque la foto sea clara. */
@@ -156,28 +153,28 @@
 [data-template="revista"] .la .brand img, [data-template="revista"] .lb .brand img { filter: brightness(0) invert(1); mix-blend-mode: normal; }
 [data-template="revista"] .cover .ph { inset: 0 0 auto 0; height: 63%; }
 [data-template="revista"] .cover .ph::after { display: none; }
-[data-template="revista"] .cover .cv { top: 68%; left: 9%; right: 9%; text-align: left; color: #1f1d1a; }
+[data-template="revista"] .cover .cv { top: 68%; left: 9%; right: 9%; text-align: left; color: var(--n-850); }
 [data-template="revista"] .cover .logo svg, [data-template="revista"] .cover .logo img { width: 40cqw; }
-[data-template="revista"] .cover .tag { color: var(--acc, var(--gold)); }
+[data-template="revista"] .cover .tag { color: var(--acc, var(--gold-print)); }
 [data-template="revista"] .cover .sub { font-family: var(--display); font-size: calc(4.4cqw * var(--s-title, 1)); line-height: 1.2; margin-top: 4.6cqw; padding: 0; }
-[data-template="revista"] .intro .brands { background: none; border-top: 1px solid #1f1d1a; border-bottom: 1px solid #1f1d1a; }
+[data-template="revista"] .intro .brands { background: none; border-top: 1px solid var(--n-850); border-bottom: 1px solid var(--n-850); }
 [data-template="revista"] .index .x-txt, [data-template="revista"] .intro .i-txt, [data-template="revista"] .intro .note { left: 7%; }
 [data-template="revista"] .index .x-txt { top: 19%; }
 [data-template="revista"] .intro .i-txt.long { top: 16%; }
 
 /* Nocturna: fondo oscuro; el color del mes va en las líneas. */
-[data-template="nocturna"] .pg { background: #1d1a17; color: #efe9de; }
-[data-template="nocturna"] .pg em { color: #b7afa3; }
-[data-template="nocturna"] .pg .band { background: none; height: 0; border-top: 1px solid var(--acc, var(--gold)); }
-[data-template="nocturna"] .pg .kick, [data-template="nocturna"] .pg .cred, [data-template="nocturna"] .pg .note, [data-template="nocturna"] .pg cite { color: #b7afa3; }
-[data-template="nocturna"] .pg .num, [data-template="nocturna"] .pg h3 .var { color: #a39b8f; }
-[data-template="nocturna"] .pg .soon { color: #cfc7ba; }
+[data-template="nocturna"] .pg { background: var(--n-850); color: var(--n-100); }
+[data-template="nocturna"] .pg em { color: var(--n-400); }
+[data-template="nocturna"] .pg .band { background: none; height: 0; border-top: 1px solid var(--acc, var(--gold-print)); }
+[data-template="nocturna"] .pg .kick, [data-template="nocturna"] .pg .cred, [data-template="nocturna"] .pg .note, [data-template="nocturna"] .pg cite { color: var(--n-400); }
+[data-template="nocturna"] .pg .num, [data-template="nocturna"] .pg h3 .var { color: var(--n-500); }
+[data-template="nocturna"] .pg .soon { color: var(--n-300); }
 /* Dibujo y foto de producto van sobre una tarjeta clara: sobre fondo oscuro los dibujos y las lámparas negras no se veían. */
-[data-template="nocturna"] .pg .extra, [data-template="color"][data-dark] .pg .m-txt .extra { background: #f7f5f2; padding: 2.4cqw; border-radius: 0.8cqw; }
+[data-template="nocturna"] .pg .extra, [data-template="color"][data-dark] .pg .m-txt .extra { background: var(--n-50); padding: 2.4cqw; border-radius: 0.8cqw; }
 [data-template="nocturna"] .pg .brand img, [data-template="nocturna"] .intro .brands img { filter: invert(1); mix-blend-mode: screen; }
-[data-template="nocturna"] .intro .brands { background: #2a2622; }
-[data-template="nocturna"] .pg .ph.none { background: repeating-linear-gradient(45deg, #2a2622 0 8px, #24201c 8px 16px); outline-color: #5a5249; }
-[data-template="nocturna"] .pg .ph.none span { color: #b7afa3; }
+[data-template="nocturna"] .intro .brands { background: var(--n-800); }
+[data-template="nocturna"] .pg .ph.none { background: repeating-linear-gradient(45deg, var(--n-800) 0 8px, var(--n-850) 8px 16px); outline-color: var(--n-600); }
+[data-template="nocturna"] .pg .ph.none span { color: var(--n-400); }
 
 /* Color: un bloque del color del mes en cada página. */
 [data-template="color"] .pg .band { display: none; }
@@ -202,13 +199,13 @@
 [data-template="color"] .quote cite, [data-template="color"] .quote .foot, [data-template="color"] .quote .num { color: var(--on-acc); }
 
 /* Vista de impresión: una página A4 por hoja. */
-.print-sheet { display: grid; gap: 24px; justify-content: center; padding: 24px 16px 64px; background: #e9e6e0; }
+.print-sheet { display: grid; gap: 24px; justify-content: center; padding: 24px 16px 64px; background: var(--n-150); }
 .print-sheet .pg { width: min(210mm, calc(100vw - 32px)); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
 .print-bar { max-width: 210mm; margin: 0 auto; padding: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
 @page { size: A4; margin: 0; }
 @media print {
-  html, body { background: #fff !important; }
+  html, body { background: var(--white) !important; }
   .no-print { display: none !important; }
   .print-sheet { display: block; padding: 0; background: none; }
   .print-sheet .pg { width: 210mm; height: 297mm; box-shadow: none; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
