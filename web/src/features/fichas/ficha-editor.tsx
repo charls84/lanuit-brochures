@@ -97,6 +97,13 @@ export function FichaEditor({
   const unsaved = JSON.stringify(clean(draft)) !== JSON.stringify(clean(initial));
 
   const backup = useBackup({ key: `ficha:${ficha?.id ?? "nueva"}`, value: draft, dirty: unsaved, base: JSON.stringify(initial) });
+  /** Vuelve a lo guardado. En la pantalla de crear la deja en blanco: se conserva al salir, y si no se podría crear dos veces la misma ficha. */
+  function startOver() {
+    setDraft(initial);
+    setErrors({});
+    setStatus(null);
+    backup.clear();
+  }
   useLeaveGuard(
     unsaved && !deleting
       ? {
@@ -105,15 +112,12 @@ export function FichaEditor({
           text: ficha ? "Cambiaste datos o el encuadre y todavía no los guardas." : "Queda creada con lo que escribiste y después le subes las imágenes.",
           save: async () => {
             const result = await send();
-            if (result.ok) backup.clear();
-            return result.ok ? null : result.message;
+            if (!result.ok) return result.message;
+            if (ficha) backup.clear();
+            else startOver();
+            return null;
           },
-          discard: () => {
-            setDraft(initial);
-            setErrors({});
-            setStatus(null);
-            backup.clear();
-          },
+          discard: startOver,
         }
       : null,
   );
@@ -176,9 +180,7 @@ export function FichaEditor({
     startSave(async () => {
       const result = await send();
       if (!result.ok || ficha) return;
-      // La ficha ya existe: la pantalla de crear queda limpia para la próxima.
-      backup.clear();
-      setDraft(initial);
+      startOver();
       router.push(`/fichas/${result.id}`);
     });
   }
