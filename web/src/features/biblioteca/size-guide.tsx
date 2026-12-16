@@ -5,6 +5,7 @@ const ROWS: { slot: PageSlot; label: string; note?: string }[] = [
   { slot: "back", label: "Contraportada", note: "Página completa, en todas las plantillas." },
   { slot: "intro", label: "Introducción" },
   { slot: "index", label: "Índice" },
+  { slot: "quote", label: "Cita", note: "Página completa, detrás del texto." },
 ];
 
 /** Qué medida necesita la foto de cada página, con su forma dibujada. Marca las páginas elegidas para subir. */
@@ -32,7 +33,7 @@ export function SizeGuide({ selected = [] }: { selected?: PageSlot[] }) {
         })}
       </ul>
       <p className="help">
-        Una foto vertical de {formatSize(MIN_SIZE.portada)} o más sirve para las cuatro. Si es más grande, se ajusta sola. JPG, PNG o WebP, hasta 30 MB.
+        Una foto vertical de {formatSize(MIN_SIZE.portada)} o más sirve para todas. Si es más grande, se ajusta sola. JPG, PNG o WebP, hasta 30 MB.
       </p>
     </div>
   );

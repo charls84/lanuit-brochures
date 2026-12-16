@@ -82,6 +82,7 @@ export async function registerPhoto(input: z.input<typeof registerSchema>): Prom
         database.update(brochures).set({ introAssetId: asset.id, introFraming: null, updatedAt: now }).where(eq(brochures.introAssetId, ficha.ambient)),
         database.update(brochures).set({ indexAssetId: asset.id, indexFraming: null, updatedAt: now }).where(eq(brochures.indexAssetId, ficha.ambient)),
         database.update(brochures).set({ backAssetId: asset.id, backFraming: null, updatedAt: now }).where(eq(brochures.backAssetId, ficha.ambient)),
+        database.update(brochures).set({ quoteAssetId: asset.id, quoteFraming: null, updatedAt: now }).where(eq(brochures.quoteAssetId, ficha.ambient)),
       ]);
     }
 

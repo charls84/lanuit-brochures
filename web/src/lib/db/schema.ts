@@ -128,6 +128,9 @@ export const brochures = pgTable(
     /** Contraportada: si está vacía, repite la foto de la portada. */
     backAssetId: uuid("back_asset_id").references(() => assets.id),
     backFraming: jsonb("back_framing").$type<Framing>(),
+    /** Foto de fondo de la página de la cita. Vacía: la cita va sobre el fondo de la plantilla. */
+    quoteAssetId: uuid("quote_asset_id").references(() => assets.id),
+    quoteFraming: jsonb("quote_framing").$type<Framing>(),
     /** Textos de las páginas que este brochure cambió; lo demás usa los predeterminados de Ajustes. */
     texts: jsonb("texts").$type<Record<string, string>>(),
     /** Copia de los datos fijos al publicar: un brochure publicado no cambia. */
@@ -201,7 +204,7 @@ export const libraryPhotos = pgTable("library_photos", {
     .unique()
     .references(() => assets.id),
   title: text("title"),
-  /** Páginas para las que se clasificó: cover, back, intro, index. Vacío = sin clasificar. */
-  pages: jsonb("pages").$type<("cover" | "back" | "intro" | "index")[]>().notNull().default([]),
+  /** Páginas para las que se clasificó: cover, back, intro, index, quote. Vacío = sin clasificar. */
+  pages: jsonb("pages").$type<("cover" | "back" | "intro" | "index" | "quote")[]>().notNull().default([]),
   createdAt: createdAt(),
 });

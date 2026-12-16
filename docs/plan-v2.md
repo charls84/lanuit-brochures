@@ -262,3 +262,12 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - **Opciones del mismo mes:** se pueden tener varios borradores del mismo tipo (o cliente) y mes. Cada uno recibe un nombre interno ("Opción 1", "Opción 2"), que se puede cambiar y que los clientes no ven. Arriba del armado se pasa de una a otra.
 - **Elegir una:** se publica la que guste. Si ya hay otra publicada del mismo mes, la revisión lo avisa, porque los dos links funcionarían. Al publicar, se ofrece borrar los borradores que quedaron; nada se borra solo.
 - Migración 0005: `brochures.label`.
+
+## 17. Cita con foto y lector interactivo (15 dic 2026)
+
+- **Cita con foto:** la página de la cita puede llevar una foto a página completa detrás del texto (mínimo 1250 × 1760 px, vertical), con un velo para que se lea. Sin foto queda como antes. La Biblioteca tiene la sección Cita.
+- **Links reales:** en la contraportada, el sitio web, WhatsApp e Instagram se pueden pulsar en el link del cliente, al hojear y en el PDF. Salen de los textos del brochure; si un dato no se reconoce, queda como texto.
+- **Hojear:** una o dos páginas, anterior, siguiente, primera y última, lista de todas las páginas, zoom hasta 400 % (botones, doble clic, Ctrl + rueda o pellizco), lupa, pantalla completa, PDF, copiar link y sitio web. "Preguntar por WhatsApp" abre el chat con el nombre del brochure y del modelo que se está viendo.
+- Teclado: flechas, Inicio, Fin, + y −, 0 (ajustar), L (lupa). Escape cierra primero la lupa, la lista o el zoom.
+- **Link del cliente:** botones Hojear y WhatsApp. El lector se descarga solo si se usa.
+- Migración 0006: foto y encuadre de la cita. Código: `web/src/features/kiosco/reader.tsx`, `web/src/features/brochure/contact.ts`.

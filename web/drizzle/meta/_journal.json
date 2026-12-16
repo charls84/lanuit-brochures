@@ -43,6 +43,13 @@
       "when": 1797382428192,
       "tag": "0005_opciones_del_mismo_mes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797384809735,
+      "tag": "0006_foto_de_la_cita",
+      "breakpoints": true
     }
   ]
 }

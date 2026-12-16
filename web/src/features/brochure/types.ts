@@ -77,6 +77,8 @@ export type BrochureData = {
   showKicker: boolean;
   showDesigner: boolean;
   quote: { text: string; author: string | null } | null;
+  /** Foto de fondo de la cita. Opcional porque las versiones publicadas antes no la tienen. */
+  quotePhoto?: PhotoChoice;
   settings: BrochureSettings;
   /** Textos de las páginas, con lo que el brochure haya cambiado. Opcional porque las versiones publicadas antes no los tienen. */
   texts?: PageTexts;

@@ -10,7 +10,7 @@ export type Page =
   | { type: "index"; number: number; photo: PhotoChoice; entries: { name: string; page: number }[] }
   | { type: "featured"; number: number; model: BrochureModel }
   | { type: "model"; number: number; model: BrochureModel }
-  | { type: "quote"; number: number }
+  | { type: "quote"; number: number; photo: PhotoChoice }
   | { type: "back"; photo: PhotoChoice };
 
 export const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -97,9 +97,31 @@ export function buildPages(b: BrochureData): Page[] {
   }
   pages.push(...modelPages);
 
-  if (b.quote?.text.trim()) pages.push({ type: "quote", number: next++ });
+  if (b.quote?.text.trim()) pages.push({ type: "quote", number: next++, photo: b.quotePhoto ?? null });
   pages.push({ type: "back", photo: b.back ?? cover });
   return pages;
+}
+
+const modelName = (m: BrochureModel) => (m.variant ? `${m.name} ${m.variant}` : m.name);
+
+/** Nombre de una página para listas y vistas previas. */
+export function pageLabel(p: Page): string {
+  switch (p.type) {
+    case "cover":
+      return "Portada";
+    case "intro":
+      return `${p.number} · Introducción`;
+    case "index":
+      return `${p.number} · Índice`;
+    case "featured":
+      return `${p.number} · ${modelName(p.model)}, foto`;
+    case "model":
+      return `${p.number} · ${modelName(p.model)}`;
+    case "quote":
+      return `${p.number} · Cita`;
+    case "back":
+      return "Contraportada";
+  }
 }
 
 export function orientation(model: BrochureModel): "vertical" | "horizontal" {

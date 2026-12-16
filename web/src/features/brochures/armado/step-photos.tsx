@@ -13,7 +13,7 @@ import type { Framing } from "@/lib/db/schema";
 import { formatSize, isLargeEnough, shapeOf, slotMinimum, type Size } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 import type { LibraryChoice } from "../data";
-import { SLOTS, SLOT_LABELS, type BuilderState, type PageTab, type Slot } from "../model";
+import { SLOTS, SLOT_IN_TEXT, SLOT_LABELS, type BuilderState, type PageTab, type Slot } from "../model";
 import { strangerIn } from "./checks";
 import type { Focus } from "./preview";
 
@@ -23,10 +23,13 @@ const AUTO_HELP: Record<Slot, string> = {
   back: "Repite la foto de la portada.",
   intro: "Automática: la foto del segundo modelo.",
   index: "Automática: la foto del tercer modelo.",
+  quote: "Sin foto: la cita va sobre el fondo de la plantilla.",
 };
+/** La opción de no elegir una foto. */
+const AUTO_LABEL: Record<Slot, string> = { cover: "Automática", intro: "Automática", index: "Automática", back: "Igual a la portada", quote: "Sin foto" };
 /** "Subir foto de contraportada", "Subir foto del índice". */
-const UPLOAD_LABEL: Record<Slot, string> = { cover: "Subir foto de portada", intro: "Subir foto de introducción", index: "Subir foto del índice", back: "Subir foto de contraportada" };
-const TABS: { key: PageTab; label: string }[] = [...SLOTS.map((key) => ({ key, label: SLOT_LABELS[key] })), { key: "quote", label: "Cita" }];
+const UPLOAD_LABEL: Record<Slot, string> = { cover: "Subir foto de portada", intro: "Subir foto de introducción", index: "Subir foto del índice", back: "Subir foto de contraportada", quote: "Subir foto de la cita" };
+const TABS = SLOTS.map((key) => ({ key, label: SLOT_LABELS[key] }));
 const sizeOf = (a: { width: number | null; height: number | null } | null | undefined): Size | null => (a?.width && a.height ? { width: a.width, height: a.height } : null);
 
 type Props = {
@@ -66,7 +69,10 @@ export function StepPhotos(props: Props) {
         ))}
       </div>
       {tab === "quote" ? (
-        <QuoteTab s={s} update={update} onFocus={onFocus} />
+        <>
+          <QuoteTab s={s} update={update} onFocus={onFocus} />
+          {s.quoteEnabled && <PhotoCard key="quote" {...props} slot="quote" />}
+        </>
       ) : (
         <>
           <PhotoCard key={tab} {...props} slot={tab} />
@@ -250,14 +256,14 @@ function PhotoCard({ s, pages, fichas, ownPhotos, library, slot, onUploaded, upd
   return (
     <section className="card form" aria-labelledby="b-fotos">
       <div className="row between">
-        <h2 id="b-fotos">Foto de {SLOT_LABELS[slot].toLowerCase()}</h2>
+        <h2 id="b-fotos">Foto de {SLOT_IN_TEXT[slot]}</h2>
         <input ref={fileInput} type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} hidden onChange={(e) => onFile(e.target.files?.[0])} aria-label={UPLOAD_LABEL[slot]} />
         <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
           {UPLOAD_LABEL[slot]}
         </button>
       </div>
       <p className="help size-line">
-        Medida para {SLOT_LABELS[slot].toLowerCase()}
+        Medida para {SLOT_IN_TEXT[slot]}
         {slot === "cover" && ` en la plantilla ${TEMPLATES[s.template as TemplateKey]?.name ?? s.template}`}: <strong>al menos {formatSize(min)}</strong>, {shapeOf(min).toLowerCase()}. JPG, PNG o WebP, hasta 30 MB.
       </p>
       <span className="small" role="status" aria-live="polite" hidden={!upload}>
@@ -267,7 +273,7 @@ function PhotoCard({ s, pages, fichas, ownPhotos, library, slot, onUploaded, upd
       <span className="choices-label">Fotos de los modelos</span>
       <div className="choices" role="group" aria-label={`Fotos de los modelos para ${SLOT_LABELS[slot].toLowerCase()}`}>
         <button type="button" className="choice auto" aria-pressed={!current} onClick={() => setSlot(null)}>
-          {slot === "back" ? "Igual a la portada" : "Automática"}
+          {AUTO_LABEL[slot]}
         </button>
         {modelChoices.map(renderChoice)}
       </div>
@@ -293,7 +299,7 @@ function PhotoCard({ s, pages, fichas, ownPhotos, library, slot, onUploaded, upd
 
       {stranger ? (
         <div className="notice-box small" role="status">
-          <strong>{stranger.name} no está en este brochure.</strong> {SLOT_LABELS[slot]} sigue mostrando su foto. Elige otra, o Automática.
+          <strong>{stranger.name} no está en este brochure.</strong> {SLOT_LABELS[slot]} sigue mostrando su foto. Elige otra, o {AUTO_LABEL[slot]}.
         </div>
       ) : (
         <span className="help">{!current ? AUTO_HELP[slot] : fromFicha ? `Foto de ${fromFicha.name}.` : fromLibrary ? `Foto ${fromLibrary.title ? `«${fromLibrary.title}»` : "sin nombre"} de la biblioteca.` : "Foto propia."}</span>

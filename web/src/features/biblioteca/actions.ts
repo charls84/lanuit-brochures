@@ -17,7 +17,7 @@ export type LibraryPhotoResult =
   | { ok: false; message: string };
 
 const titleSchema = z.string().trim().max(80, "El nombre es demasiado largo.");
-const pagesSchema = z.array(z.enum(["cover", "back", "intro", "index"])).max(4).transform((p) => [...new Set(p)]);
+const pagesSchema = z.array(z.enum(["cover", "back", "intro", "index", "quote"])).max(5).transform((p) => [...new Set(p)]);
 const registerSchema = z.object({ url: z.string().url(), title: titleSchema.optional(), pages: pagesSchema.optional() });
 
 /** Se llama después de que el navegador sube la foto original: crea sus versiones y la agrega a la biblioteca. */
@@ -108,7 +108,7 @@ export async function removeLibraryPhoto(id: string): Promise<SimpleResult> {
     const using = await database
       .select({ kind: brochures.kind, category: brochures.category, clientName: brochures.clientName, period: brochures.period })
       .from(brochures)
-      .where(or(eq(brochures.coverAssetId, photo.assetId), eq(brochures.backAssetId, photo.assetId), eq(brochures.introAssetId, photo.assetId), eq(brochures.indexAssetId, photo.assetId)));
+      .where(or(eq(brochures.coverAssetId, photo.assetId), eq(brochures.backAssetId, photo.assetId), eq(brochures.introAssetId, photo.assetId), eq(brochures.indexAssetId, photo.assetId), eq(brochures.quoteAssetId, photo.assetId)));
     if (using.length) {
       const names = using.map((b) => `${coverLine(b)} · ${periodLabel(b.period)}`).join("; ");
       return { ok: false, message: `La usa ${using.length === 1 ? "el brochure" : "los brochures"} ${names}. Cámbiala ahí antes de quitarla.` };

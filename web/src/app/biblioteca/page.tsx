@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Biblioteca · Brochures La Nuit" };
 // Procesar una foto grande puede tardar unos segundos.
 export const maxDuration = 60;
 
-const TABS: LibraryTab[] = ["cover", "back", "intro", "index", "sin"];
+const TABS: LibraryTab[] = ["cover", "back", "intro", "index", "quote", "sin"];
 
 async function LibraryView({ searchParams }: { searchParams: PageProps<"/biblioteca">["searchParams"] }) {
   await connection();
@@ -31,7 +31,7 @@ export default function LibraryPage({ searchParams }: PageProps<"/biblioteca">) 
       <main className="wrap wide">
         <div className="lead">
           <h1>Biblioteca</h1>
-          <p className="muted">Fotos para portada, contraportada, introducción e índice. Se suben una vez y sirven para cualquier brochure. Una misma foto puede ser para varias páginas.</p>
+          <p className="muted">Fotos para portada, contraportada, introducción, índice y cita. Se suben una vez y sirven para cualquier brochure. Una misma foto puede ser para varias páginas.</p>
         </div>
         <Suspense fallback={<div className="card skeleton" aria-busy="true" />}>
           <LibraryView searchParams={searchParams} />

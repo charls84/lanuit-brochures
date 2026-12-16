@@ -136,7 +136,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
     for (const k of used) next[k] = null;
     setState(next);
     const where = used.map((k) => SLOT_LABELS[k].toLowerCase()).join(" y ");
-    setNotice({ ok: true, text: `Quitaste ${ficha?.name ?? "el modelo"}.${used.length ? ` Su foto estaba en ${where}: ahora va la automática.` : ""}`, undo: s });
+    setNotice({ ok: true, text: `Quitaste ${ficha?.name ?? "el modelo"}.${used.length ? ` Su foto estaba en ${where} y también se quitó de ahí.` : ""}`, undo: s });
   }
 
   async function makePdf() {

@@ -118,6 +118,8 @@ export async function saveBrochure(id: string, input: BuilderState, base: string
           indexFraming: s.index?.framing ?? null,
           backAssetId: s.back?.assetId ?? null,
           backFraming: s.back?.framing ?? null,
+          quoteAssetId: s.quote?.assetId ?? null,
+          quoteFraming: s.quote?.framing ?? null,
           texts: Object.keys(s.texts).length ? s.texts : null,
           stockCutoff: s.stockCutoff || null,
           template: s.template,
@@ -193,6 +195,8 @@ export async function duplicateBrochure(id: string, input: z.input<typeof duplic
         indexFraming: b.indexFraming,
         backAssetId: b.backAssetId,
         backFraming: b.backFraming,
+        quoteAssetId: b.quoteAssetId,
+        quoteFraming: b.quoteFraming,
         texts: carryOver(b.texts, b, copy),
       });
     if (items.length) {
@@ -312,7 +316,7 @@ export async function discardChanges(id: string): Promise<BrochureResult> {
     if (!version || b.retiredAt) return { ok: false, message: "Este brochure no tiene una versión publicada a la que volver." };
     if (b.status === "publicado") return { ok: true, message: "No había cambios.", id };
     const v = version.snapshot as BrochureData;
-    const [cover, back, intro, index] = await Promise.all([assetIdOf(v.cover), assetIdOf(v.back), assetIdOf(v.intro), assetIdOf(v.index)]);
+    const [cover, back, intro, index, quote] = await Promise.all([assetIdOf(v.cover), assetIdOf(v.back), assetIdOf(v.intro), assetIdOf(v.index), assetIdOf(v.quotePhoto)]);
     // Una ficha borrada después de publicar no puede volver al borrador; la versión publicada la conserva.
     const ids = v.models.map((m) => m.fichaId);
     const alive = new Set((ids.length ? await database.select({ id: fichas.id }).from(fichas).where(inArray(fichas.id, ids)) : []).map((r) => r.id));
@@ -343,6 +347,8 @@ export async function discardChanges(id: string): Promise<BrochureResult> {
           backFraming: back ? (v.back?.framing ?? null) : null,
           introAssetId: intro,
           introFraming: intro ? (v.intro?.framing ?? null) : null,
+          quoteAssetId: quote,
+          quoteFraming: quote ? (v.quotePhoto?.framing ?? null) : null,
           indexAssetId: index,
           indexFraming: index ? (v.index?.framing ?? null) : null,
           updatedAt: new Date(),

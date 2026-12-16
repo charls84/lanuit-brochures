@@ -41,6 +41,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
     b.introAssetId,
     b.indexAssetId,
     b.backAssetId,
+    b.quoteAssetId,
     settingsRow?.logoAssetId ?? null,
   ].filter((id): id is string => Boolean(id));
 
@@ -77,6 +78,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
     intro: choice(b.introAssetId, b.introFraming),
     index: choice(b.indexAssetId, b.indexFraming),
     back: choice(b.backAssetId, b.backFraming),
+    quotePhoto: choice(b.quoteAssetId, b.quoteFraming),
     models: rows.map(({ item, ficha, brandName, brandLogoId }) => ({
       fichaId: ficha.id,
       name: ficha.name,

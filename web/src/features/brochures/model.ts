@@ -8,11 +8,13 @@ import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features
 import { TEXT_KEYS, resolveTexts, type TextOverrides } from "@/features/brochure/texts";
 
 /** Páginas a las que se les elige foto. Sin elegir, la contraportada repite la de la portada. */
-export const SLOTS = ["cover", "intro", "index", "back"] as const;
+export const SLOTS = ["cover", "intro", "index", "quote", "back"] as const;
 export type Slot = (typeof SLOTS)[number];
-/** Pestañas del paso Fotos y textos: las cuatro páginas fijas y la cita. */
-export type PageTab = Slot | "quote";
-export const SLOT_LABELS: Record<Slot, string> = { cover: "Portada", back: "Contraportada", intro: "Introducción", index: "Índice" };
+/** Pestañas del paso Fotos y textos. */
+export type PageTab = Slot;
+export const SLOT_LABELS: Record<Slot, string> = { cover: "Portada", back: "Contraportada", intro: "Introducción", index: "Índice", quote: "Cita" };
+/** El nombre de la página dentro de una frase: "Foto de la cita". */
+export const SLOT_IN_TEXT: Record<Slot, string> = { cover: "portada", back: "contraportada", intro: "introducción", index: "índice", quote: "la cita" };
 
 /** Foto elegida para una página: null = la automática (la del 1.º, 2.º o 3.º modelo). */
 export type SlotChoice = { assetId: string; framing: Framing } | null;
@@ -24,6 +26,8 @@ export type BuilderState = {
   back: SlotChoice;
   intro: SlotChoice;
   index: SlotChoice;
+  /** Foto de fondo de la cita (null = sin foto). */
+  quote: SlotChoice;
   /** Textos de las páginas que este brochure cambió. */
   texts: TextOverrides;
   stockCutoff: string;
@@ -70,6 +74,7 @@ export const builderSchema = z.object({
   back: slotSchema,
   intro: slotSchema,
   index: slotSchema,
+  quote: slotSchema,
   texts: z.partialRecord(z.enum(TEXT_KEYS), z.string().trim().max(600, "Uno de los textos es demasiado largo.")),
   stockCutoff: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Revisa la fecha de corte.")]),
   template: z.enum(Object.keys(TEMPLATES) as [TemplateKey, ...TemplateKey[]]),
@@ -145,6 +150,7 @@ export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas:
     back: choice(s.back),
     intro: choice(s.intro),
     index: choice(s.index),
+    quotePhoto: choice(s.quote),
   };
 }
 

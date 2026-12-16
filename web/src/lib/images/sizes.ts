@@ -67,12 +67,13 @@ export function ambientMinimum(template: string, size: Size): Size {
 }
 
 /** Páginas del brochure que llevan una foto elegida. */
-export type PageSlot = "cover" | "back" | "intro" | "index";
+export type PageSlot = "cover" | "back" | "intro" | "index" | "quote";
 
 /** Medida mínima de la foto de una página según la plantilla (a 150 ppp, plan §8c). */
 export function slotMinimum(slot: PageSlot, template: string): Size {
   if (slot === "cover") return template === "revista" ? MIN_SIZE.portadaRevista : template === "color" ? MIN_SIZE.portadaColor : MIN_SIZE.portada;
-  if (slot === "back") return MIN_SIZE.portada;
+  // La contraportada y la cita llevan la foto a página completa en todas las plantillas.
+  if (slot === "back" || slot === "quote") return MIN_SIZE.portada;
   return slot === "intro" ? MIN_SIZE.introduccion : MIN_SIZE.indice;
 }
 

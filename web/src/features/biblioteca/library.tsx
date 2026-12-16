@@ -22,6 +22,7 @@ const PAGES: { key: PageSlot; label: string }[] = [
   { key: "back", label: "Contraportada" },
   { key: "intro", label: "Introducción" },
   { key: "index", label: "Índice" },
+  { key: "quote", label: "Cita" },
 ];
 const TABS: { key: LibraryTab; label: string }[] = [{ key: "todas", label: "Todas" }, ...PAGES, { key: "sin", label: "Sin clasificar" }];
 const SHAPES = [
@@ -127,14 +128,14 @@ export function Library({ photos, settings, initialTab = "todas" }: { photos: Li
   const named = (p: LibraryPhoto) => !query.trim() || fold(p.title ?? "").includes(fold(query.trim()));
   const list = (t: LibraryTab, v: string) => photos.filter((p) => inTab(p, t) && inShape(p, v) && named(p));
   const shown = list(tab, shape);
-  const samePhoto = (photo: PhotoChoice) => ({ cover: photo, back: photo, intro: photo, index: photo });
+  const samePhoto = (photo: PhotoChoice) => ({ cover: photo, back: photo, intro: photo, index: photo, quotePhoto: photo });
 
   // Portada de muestra con la foto elegida, en la plantilla elegida.
   const combo = COMBOS[TEMPLATES[previewTemplate].combo];
   const previewData: BrochureData | null = preview
     ? {
         id: "muestra", slug: "muestra", kind: "mensual", category: "apliques", clientName: null, period: new Date().toISOString().slice(0, 8) + "01",
-        stockCutoff: null, template: previewTemplate, accent: "dorado", titleFont: combo.title, textFont: combo.text, showKicker: false, showDesigner: false, quote: null,
+        stockCutoff: null, template: previewTemplate, accent: "dorado", titleFont: combo.title, textFont: combo.text, showKicker: false, showDesigner: false, quote: { text: "Aquí va la cita", author: "Autor" },
         settings, models: [],
         ...samePhoto({ image: { printUrl: preview.screenUrl, screenUrl: preview.screenUrl, width: preview.width, height: preview.height }, framing: { x: 50, y: 50, zoom: 1 } }),
       }
@@ -208,7 +209,7 @@ export function Library({ photos, settings, initialTab = "todas" }: { photos: Li
       </div>
 
       {photos.length === 0 ? (
-        <p className="card muted">Todavía no hay fotos en la biblioteca. Sube las que quieras usar en portadas, contraportadas, introducciones e índices.</p>
+        <p className="card muted">Todavía no hay fotos en la biblioteca. Sube las que quieras usar en las páginas de tus brochures.</p>
       ) : shown.length === 0 ? (
         <p className="card muted">{tab !== "todas" && !query && !shape ? "Todavía no hay fotos de este tipo. Súbelas aquí, o marca la página en una foto que ya tengas." : "Ninguna foto coincide con el filtro."}</p>
       ) : (

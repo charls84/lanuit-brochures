@@ -14,6 +14,10 @@
   flex: none; text-decoration: none; background: #d3b767; color: #171717; font-weight: 600; font-size: 13px;
   padding: 8px 14px; border-radius: 7px;
 }
+.viewer-tools { display: flex; gap: 8px; flex: none; }
+.viewer-tool { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.24); background: transparent; color: #fff; text-decoration: none; cursor: pointer; }
+.viewer-tool:hover { background: rgba(255, 255, 255, 0.12); }
+.viewer-tool:focus-visible { outline: 2px solid #d3b767; outline-offset: 2px; }
 .viewer-download:hover { background: #e2c97f; }
 .viewer-download:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
@@ -41,6 +45,9 @@
   .viewer-mode { display: flex; }
   .viewer-download { padding: 8px 10px; font-size: 12px; }
   .viewer-download .wide { display: none; }
+  /* En celular van flotando abajo, al alcance del pulgar. */
+  .viewer-tools { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: 3; gap: 2px; padding: 4px; border-radius: 99px; background: rgba(23, 23, 23, 0.9); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }
+  .viewer-tool { border: 0; border-radius: 99px; padding: 10px 16px; }
   .viewer-pages { scroll-padding-top: 0; }
   .viewer-scroll { height: calc(100svh - var(--bar)); overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
   .viewer-pages { gap: 0; padding: 0; }
@@ -109,6 +116,7 @@
   .viewer.is-reading .brochure .index .x-ph { display: none; }
   .viewer.is-reading .brochure .index .x-row { font-size: 17px; padding: 14px 0; border-bottom: 1px solid #e3ddd6; }
   .viewer.is-reading .brochure .quote .q { flex: 1; gap: 20px; }
+  .viewer.is-reading .brochure .pg.quote.with-photo .q { position: relative; z-index: 1; }
   .viewer.is-reading .brochure .quote blockquote { font-size: 26px; }
   .viewer.is-reading .brochure .quote cite { font-size: 13px; }
 

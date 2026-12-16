@@ -31,7 +31,7 @@ async function Viewer({ params }: { params: PageProps<"/b/[slug]">["params"] }) 
   const pdfHref = `/api/brochures/${brochure.slug}/pdf`;
 
   return (
-    <ViewerShell title={brochureName(brochure)} pdfHref={pdfHref} pages={pageCount(brochure)}>
+    <ViewerShell title={brochureName(brochure)} pdfHref={pdfHref} pages={pageCount(brochure)} brochure={brochure}>
       <BrochurePages b={brochure} mode="screen" className="viewer-pages" />
     </ViewerShell>
   );

@@ -6,8 +6,9 @@ import { isLogoTagline } from "@/lib/marca/logo";
 import { brochureFontClasses, typographyStyle } from "./fonts";
 import { lookAttributes } from "./look";
 import { buildPages, cutoffLabel, orientation, type Page } from "./pages";
+import { contactHref } from "./contact";
 import { textsOf } from "./texts";
-import type { BrochureData, BrochureModel, PageImage, PhotoChoice } from "./types";
+import type { BrochureData, BrochureModel, PageImage, PageTexts, PhotoChoice } from "./types";
 import type { Framing } from "@/lib/db/schema";
 
 /** "print" usa la versión para el PDF; "screen" la versión liviana para el link. */
@@ -122,6 +123,29 @@ function Lines({ lines }: { lines: string[] }) {
   );
 }
 
+/** Datos de contacto de la contraportada: abren WhatsApp, el sitio o Instagram, también en el PDF. */
+function Contact({ texts }: { texts: PageTexts }) {
+  return (
+    <div className="sub">
+      {(["web", "whatsapp", "instagram"] as const).map((key) => {
+        if (!texts[key]) return null;
+        const href = contactHref(key, texts[key]);
+        return (
+          <div key={key}>
+            {href ? (
+              <a className="contact" href={href} target="_blank" rel="noopener noreferrer">
+                {texts[key]}
+              </a>
+            ) : (
+              texts[key]
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Ancla de cada página numerada: el índice enlaza a ellas (en el link y en el PDF). */
 export function pageAnchor(n: number, prefix = "") {
   return `${prefix}p-${n}`;
@@ -216,7 +240,8 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
       );
     case "quote":
       return (
-        <div id={anchor} className="pg quote">
+        <div id={anchor} className={`pg quote${page.photo ? " with-photo" : ""}`}>
+          {page.photo && <ChoicePhoto choice={page.photo} mode={mode} />}
           <div className="q">
             <blockquote>“{b.quote?.text}”</blockquote>
             {b.quote?.author && <cite>{b.quote.author}</cite>}
@@ -231,7 +256,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
           <div className="cv">
             <Logo b={b} mode={mode} place="back" />
             {t.closing && <p className="closing">{t.closing}</p>}
-            <Lines lines={[t.web, t.whatsapp, t.instagram]} />
+            <Contact texts={t} />
           </div>
         </div>
       );

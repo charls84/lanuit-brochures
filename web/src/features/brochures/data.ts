@@ -72,7 +72,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
 
   // Fotos de páginas que no son de una ficha ni de la biblioteca: fotos propias subidas antes de la biblioteca.
   const knownIds = new Set([...fichas.flatMap((f) => (f.photos.ambiente ? [f.photos.ambiente.id] : [])), ...library.map((p) => p.id)]);
-  const slotIds = [row.coverAssetId, row.backAssetId, row.introAssetId, row.indexAssetId].filter((x): x is string => x !== null && !knownIds.has(x));
+  const slotIds = [row.coverAssetId, row.backAssetId, row.introAssetId, row.indexAssetId, row.quoteAssetId].filter((x): x is string => x !== null && !knownIds.has(x));
   const ownRows = slotIds.length ? await database.select().from(assets).where(inArray(assets.id, slotIds)) : [];
   const ownPhotos: AssetView[] = ownRows.map(toView);
 
@@ -94,6 +94,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
       back: slot(row.backAssetId, row.backFraming),
       intro: slot(row.introAssetId, row.introFraming),
       index: slot(row.indexAssetId, row.indexFraming),
+      quote: slot(row.quoteAssetId, row.quoteFraming),
       texts: row.texts ?? {},
       stockCutoff: row.stockCutoff ?? "",
       template: row.template,

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
-import type { Page } from "@/features/brochure/pages";
+import { pageLabel, type Page } from "@/features/brochure/pages";
 import type { BrochureData } from "@/features/brochure/types";
 
 /** Qué página se está cambiando: una página fija o la de un modelo. `n` cambia en cada pedido, para volver a saltar a la misma. */
@@ -12,25 +12,6 @@ export function pageIndex(pages: Page[], target: Focus["target"] | undefined): n
   if (!target) return -1;
   if (target.startsWith("modelo:")) return pages.findIndex((p) => (p.type === "featured" || p.type === "model") && p.model.fichaId === target.slice(7));
   return pages.findIndex((p) => p.type === target);
-}
-
-function pageLabel(p: Page): string {
-  switch (p.type) {
-    case "cover":
-      return "Portada";
-    case "intro":
-      return `${p.number} · Introducción`;
-    case "index":
-      return `${p.number} · Índice`;
-    case "featured":
-      return `${p.number} · ${p.model.name}, foto`;
-    case "model":
-      return `${p.number} · ${p.model.name}`;
-    case "quote":
-      return `${p.number} · Cita`;
-    case "back":
-      return "Contraportada";
-  }
 }
 
 /** Todas las páginas en pequeño. Salta sola a la página que se está cambiando y la marca. */
