@@ -279,3 +279,11 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - **Espacio:** columnas de texto más anchas, foto horizontal un poco más baja en Revista, y tope menor para textos de más de 215 letras. Al hojear, las barras ocupan menos y la página es más grande.
 - **Comprobado** con las 80 fichas en las 4 plantillas (350, 465 y 794 px de ancho): ninguna se monta ni se corta. Textos de portada, introducción, índice y contraportada, en su largo máximo recomendado (introducción: título 50 letras, texto 240; nota 85).
 - En el celular, para leer está la vista Lectura (17 px); al hojear, doble toque amplía.
+
+## 19. Doblez y sonido al hojear (15 dic 2026)
+
+- **Doblez:** a dos páginas se ve la línea del pliegue y una sombra que se hunde hacia el lomo. No va en el PDF.
+- **Música:** pieza original (piano de fieltro, cuerdas suaves y bajo) generada en el navegador: sin archivos que descargar ni licencias de terceros. Improvisa dentro de ocho acordes, así que no se repite igual. Código en `web/src/features/kiosco/sound.ts`.
+- **Página:** roce de papel que dura lo mismo que el giro, más corto al saltar varias páginas.
+- **Control:** botones "Música" y sonido de la página (tecla M para la música); en el celular, uno solo para ambos. La elección se recuerda en cada navegador. Se detiene al cerrar, al cambiar de pestaña o al bloquear el celular.
+- Si La Nuit prefiere una canción grabada, necesita licencia para uso comercial en web.

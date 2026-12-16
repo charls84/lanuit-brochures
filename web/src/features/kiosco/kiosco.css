@@ -249,12 +249,12 @@ html:has(.reader[open]) { overflow: hidden; }
   .kiosk-page { padding-top: 24px; }
   .reader-bar { padding: 10px 12px; }
   .reader.single { --fit: min(calc(100vw - 24px), calc((100svh - 150px) * 210 / 297)); }
-  .reader-actions .extra, .reader-arrow, .tool.wide-tool, .tool span, .zoom-value { display: none; }
+  .reader-actions .extra, .reader-arrow, .tool.wide-tool, .tool.zoom-out:disabled, .tool span, .zoom-value { display: none; }
   .reader-title strong { font-size: 14px; }
   .reader .kz-btn { padding: 8px 12px; }
   .wa-label { max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
-  .reader-tools { flex-wrap: nowrap; gap: 6px; padding-inline: 8px; }
-  .tool { min-width: 40px; height: 40px; padding: 0; }
+  .reader-tools { flex-wrap: nowrap; gap: 4px; padding-inline: 4px; }
+  .tool { min-width: 38px; height: 40px; padding: 0; }
   .reader-count { min-width: 56px; }
   .reader-list { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px; gap: 14px 10px; }
   .lens { width: 200px; height: 200px; }

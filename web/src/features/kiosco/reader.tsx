@@ -7,6 +7,7 @@ import { contactHref, inquiry } from "@/features/brochure/contact";
 import { buildPages, pageLabel } from "@/features/brochure/pages";
 import { textsOf } from "@/features/brochure/texts";
 import { Icon } from "./reader-icons";
+import { ReaderSound, soundPreference } from "./sound";
 import { isLive, type KioskItem } from "./types";
 import "./kiosco.css";
 
@@ -77,6 +78,32 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
   const [copied, setCopied] = useState(false);
   const zoomed = zoom > 1.01;
 
+  // ---- Sonido: música de fondo y paso de la página. Se apagan por separado (en el celular, juntos) y se recuerda la elección.
+  const sound = useRef<ReaderSound | null>(null);
+  const [music, setMusic] = useState(() => soundPreference("music"));
+  const [effects, setEffects] = useState(() => soundPreference("effects"));
+  useEffect(() => {
+    const s = new ReaderSound();
+    sound.current = s;
+    return () => {
+      s.close();
+      sound.current = null;
+    };
+  }, []);
+  const switchMusic = (on: boolean) => {
+    setMusic(on);
+    sound.current?.set("music", on);
+  };
+  const switchEffects = (on: boolean) => {
+    setEffects(on);
+    sound.current?.set("effects", on);
+  };
+  const switchAll = () => {
+    const on = !(music || effects);
+    switchMusic(on);
+    switchEffects(on);
+  };
+
   const idx = Math.max(0, spreads.findIndex((s) => s.includes(page)));
   const current = spreads[idx];
   const firstOf = (s: Spread) => (s[0] ?? s[1]) as number;
@@ -93,7 +120,9 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
     (to: number) => {
       if (turn || to < 0 || to >= spreads.length || to === idx) return;
       stage.current?.scrollTo({ top: 0 });
-      if (reduced || Math.abs(to - idx) > 1) {
+      const animated = !reduced && Math.abs(to - idx) === 1;
+      sound.current?.pageTurn(animated ? 0.75 : 0.45);
+      if (!animated) {
         setPage(firstOf(spreads[to]));
         return;
       }
@@ -102,6 +131,7 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
     [turn, spreads, idx, reduced],
   );
   const jump = (target: number) => {
+    if (target !== page) sound.current?.pageTurn(0.45);
     setTurn(null);
     setPage(target);
     setListOpen(false);
@@ -254,6 +284,7 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
       "-": zoomOut,
       "0": () => zoomTo(1),
       l: () => setLens((v) => !v),
+      m: () => switchMusic(!music),
     };
     const run = act[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (run) {
@@ -319,7 +350,7 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
   const atEnd = idx === spreads.length - 1;
 
   return (
-    <dialog ref={dialog} className={`reader${single ? " single" : ""}`} aria-label={`Hojear ${item.title}`} onClose={onClose} onCancel={onCancel} onKeyDown={onKey}>
+    <dialog ref={dialog} className={`reader${single ? " single" : ""}`} aria-label={`Hojear ${item.title}`} onClose={onClose} onCancel={onCancel} onKeyDown={onKey} onPointerDownCapture={() => sound.current?.wake()} onKeyDownCapture={() => sound.current?.wake()}>
       <div className="reader-in" ref={root}>
         <header className="reader-bar">
           <div className="reader-title">
@@ -429,9 +460,12 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
             <Tool icon="next" label="Página siguiente" onClick={() => go(idx + 1)} disabled={atEnd} />
             <Tool icon="last" label="Última página" onClick={() => go(spreads.length - 1)} disabled={atEnd} className="wide-tool" />
           </div>
-          <div className="tool-group">
-            <Tool icon="list" label="Ver todas las páginas" text="Páginas" pressed={listOpen} onClick={() => setListOpen((v) => !v)} />
-          </div>
+          {/* En el celular no caben todos: con zoom, el botón de alejar ocupa este lugar. */}
+          {!(narrow && zoomed) && (
+            <div className="tool-group">
+              <Tool icon="list" label="Ver todas las páginas" text="Páginas" pressed={listOpen} onClick={() => setListOpen((v) => !v)} />
+            </div>
+          )}
           {!narrow && (
             <div className="tool-group" role="group" aria-label="Páginas a la vez">
               <Tool icon="one" label="Una página" text="Una" pressed={onePage} onClick={() => setOnePage(true)} />
@@ -439,7 +473,7 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
             </div>
           )}
           <div className="tool-group" role="group" aria-label="Zoom">
-            <Tool icon="minus" label="Alejar" onClick={zoomOut} disabled={!zoomed} />
+            <Tool icon="minus" label="Alejar" onClick={zoomOut} disabled={!zoomed} className="zoom-out" />
             <button type="button" className="zoom-value" onClick={() => zoomTo(1)} disabled={!zoomed} title="Ajustar a la pantalla (0)" aria-label={`Zoom ${Math.round(zoom * 100)} %. Ajustar a la pantalla`}>
               {Math.round(zoom * 100)} %
             </button>
@@ -448,6 +482,16 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
           <div className="tool-group">
             <Tool icon="lens" label="Lupa (L)" text="Lupa" pressed={lens} onClick={() => setLens((v) => !v)} />
             {canFull && <Tool icon={full ? "shrink" : "full"} label={full ? "Salir de pantalla completa" : "Pantalla completa"} pressed={full} onClick={toggleFull} className="wide-tool" />}
+          </div>
+          <div className="tool-group" role="group" aria-label="Sonido">
+            {narrow ? (
+              <Tool icon={music || effects ? "sound" : "soundOff"} label="Música y sonido de las páginas" pressed={music || effects} onClick={switchAll} />
+            ) : (
+              <>
+                <Tool icon={music ? "music" : "musicOff"} label="Música de fondo (M)" text="Música" pressed={music} onClick={() => switchMusic(!music)} />
+                <Tool icon={effects ? "sound" : "soundOff"} label="Sonido al pasar la página" pressed={effects} onClick={() => switchEffects(!effects)} />
+              </>
+            )}
           </div>
         </div>
       </div>
