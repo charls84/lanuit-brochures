@@ -271,3 +271,11 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - Teclado: flechas, Inicio, Fin, + y −, 0 (ajustar), L (lupa). Escape cierra primero la lupa, la lista o el zoom.
 - **Link del cliente:** botones Hojear y WhatsApp. El lector se descarga solo si se usa.
 - Migración 0006: foto y encuadre de la cita. Código: `web/src/features/kiosco/reader.tsx`, `web/src/features/brochure/contact.ts`.
+
+## 18. Tamaño de lectura (15 dic 2026)
+
+- **Problema:** al hojear en un PC la página mide entre 430 y 540 px de ancho, y el texto quedaba en 10 a 13 px.
+- **Regla:** el texto busca 15 px en pantalla, con un tope para que quepa en la página; en páginas grandes y en el PDF manda la proporción (2,5 % del ancho, unos 15 pt en A4; los brochures de noviembre usaban 2,0 %). Los textos pequeños (marca, diseñador, notas, número) buscan 11,5 px. Al usar zoom o lupa todo crece parejo.
+- **Espacio:** columnas de texto más anchas, foto horizontal un poco más baja en Revista, y tope menor para textos de más de 215 letras. Al hojear, las barras ocupan menos y la página es más grande.
+- **Comprobado** con las 80 fichas en las 4 plantillas (350, 465 y 794 px de ancho): ninguna se monta ni se corta. Textos de portada, introducción, índice y contraportada, en su largo máximo recomendado (introducción: título 50 letras, texto 240; nota 85).
+- En el celular, para leer está la vista Lectura (17 px); al hojear, doble toque amplía.

@@ -62,9 +62,12 @@ function Brand({ model, mode }: { model: BrochureModel; mode: ImageMode }) {
   return <div className="brand">{model.brandLogo ? <img src={src(model.brandLogo, mode)} alt={model.brand} /> : model.brand}</div>;
 }
 
+/** Desde cuántas letras un texto se considera largo y usa un tamaño un poco menor en pantalla. */
+const LONG_BODY = 215;
+
 function ModelText({ model, b, mode }: { model: BrochureModel; b: BrochureData; mode: ImageMode }) {
   return (
-    <div className="m-txt">
+    <div className={`m-txt${model.body.length > LONG_BODY ? " long" : ""}`}>
       {b.showKicker && (
         <div className="kick">
           {model.brand} · {KIND_LABEL[model.category] ?? model.category}
@@ -168,7 +171,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
     case "intro":
       return (
         <div id={anchor} className="pg intro">
-          <div className="i-txt">
+          <div className={`i-txt${t.introTitle.length + t.introText.length > 210 ? " long" : ""}`}>
             <h4>{t.introTitle}</h4>
             {t.introText && <p>{t.introText}</p>}
           </div>

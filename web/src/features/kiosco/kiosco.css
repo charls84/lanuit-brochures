@@ -123,17 +123,17 @@
 .reader {
   --kz-ink: #f3efe8; --kz-line: rgba(243, 239, 232, 0.14); --kz-gold: #d3b767;
   /* Ancho de una página ajustada a la pantalla. El zoom y la lupa lo multiplican. */
-  --fit: min(calc((100vw - 170px) / 2), calc((100svh - 160px) * 210 / 297));
+  --fit: min(calc((100vw - 150px) / 2), calc((100svh - 116px) * 210 / 297));
   width: 100vw; height: 100svh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #0d0b0a; color: #f3efe8;
 }
 .reader:not([open]) { display: none; }
 /* La pantalla de atrás no se mueve mientras se hojea. */
 html:has(.reader[open]) { overflow: hidden; }
 .reader::backdrop { background: #0d0b0a; }
-.reader.single { --fit: min(calc(100vw - 170px), calc((100svh - 160px) * 210 / 297)); }
+.reader.single { --fit: min(calc(100vw - 150px), calc((100svh - 116px) * 210 / 297)); }
 .reader-in { width: 100%; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: radial-gradient(1200px 700px at 50% 40%, #2a2520, #0d0b0a 75%); }
 .reader :focus-visible { outline: 2px solid var(--kz-gold); outline-offset: 2px; }
-.reader-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; }
+.reader-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 16px; }
 .reader-title { display: grid; gap: 2px; min-width: 0; }
 .reader-title strong { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reader-title span { font-size: 13px; color: #a79f93; }
@@ -159,7 +159,7 @@ html:has(.reader[open]) { overflow: hidden; }
 .reader-arrow:hover:not(:disabled) { background: rgba(70, 62, 54, 0.9); }
 .reader-arrow:disabled { opacity: 0.25; cursor: default; }
 
-.reader-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.reader-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; padding: 6px 16px calc(7px + env(safe-area-inset-bottom, 0px)); }
 .tool-group { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 99px; background: rgba(243, 239, 232, 0.07); }
 .tool, .zoom-value { font: inherit; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 9px; border: 0; border-radius: 99px; background: transparent; color: #f3efe8; cursor: pointer; }
 .tool:hover:not(:disabled), .zoom-value:hover:not(:disabled) { background: rgba(243, 239, 232, 0.14); }
@@ -180,10 +180,11 @@ html:has(.reader[open]) { overflow: hidden; }
 
 /* Lupa */
 .lens { position: absolute; left: 0; top: 0; z-index: 6; width: 260px; height: 260px; border-radius: 50%; overflow: hidden; opacity: 0; pointer-events: none; background: #1d1a17; border: 3px solid var(--kz-gold); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); box-sizing: content-box; margin: -3px; }
-.lens-copy { --pw: calc(var(--fit) * var(--zoom) * var(--power)); position: absolute; left: 0; top: 0; display: grid; grid-template-columns: var(--pw) var(--pw); transform-origin: 0 0; }
+.lens-copy { --px: calc(var(--zoom) * var(--power)); --pw: calc(var(--fit) * var(--px)); position: absolute; left: 0; top: 0; display: grid; grid-template-columns: var(--pw) var(--pw); transform-origin: 0 0; }
 .reader.single .lens-copy { grid-template-columns: var(--pw); }
 
 .spread {
+  --px: var(--zoom, 1);
   --pw: calc(var(--fit) * var(--zoom, 1));
   position: relative; display: grid; grid-template-columns: var(--pw) var(--pw); perspective: 2600px;
   user-select: none; -webkit-user-select: none; filter: drop-shadow(0 30px 50px rgba(0, 0, 0, 0.55));
