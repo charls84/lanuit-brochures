@@ -283,7 +283,8 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 ## 19. Doblez y sonido al hojear (15 dic 2026)
 
 - **Doblez:** a dos páginas se ve la línea del pliegue y una sombra que se hunde hacia el lomo. No va en el PDF.
-- **Música:** pieza original (piano de fieltro, cuerdas suaves y bajo) generada en el navegador: sin archivos que descargar ni licencias de terceros. Improvisa dentro de ocho acordes, así que no se repite igual. Código en `web/src/features/kiosco/sound.ts`.
+- **Música:** tres piezas chill out originales, de unos dos minutos y que se repiten: Lounge (92 pulsos), Atardecer (100) y Medianoche (78). Se escriben en `web/scripts/musica/piezas.ts` y se graban con `node scripts/musica/grabar.mjs` en `web/public/musica` (2 MB cada una, mismo volumen). Solo se descarga la que suena.
 - **Página:** roce de papel que dura lo mismo que el giro, más corto al saltar varias páginas.
-- **Control:** botones "Música" y sonido de la página (tecla M para la música); en el celular, uno solo para ambos. La elección se recuerda en cada navegador. Se detiene al cerrar, al cambiar de pestaña o al bloquear el celular.
+- **Control:** el botón "Música" abre un panel con encendido, pista, volumen y sonido de la página (tecla M: música). La elección se recuerda en cada navegador. Se detiene al cerrar, al cambiar de pestaña o al bloquear el celular.
+- **Acceso:** los archivos `.aac` quedan fuera del filtro de sesión para que los clientes los oigan.
 - Si La Nuit prefiere una canción grabada, necesita licencia para uso comercial en web.

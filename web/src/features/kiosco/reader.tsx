@@ -7,7 +7,8 @@ import { contactHref, inquiry } from "@/features/brochure/contact";
 import { buildPages, pageLabel } from "@/features/brochure/pages";
 import { textsOf } from "@/features/brochure/texts";
 import { Icon } from "./reader-icons";
-import { ReaderSound, soundPreference } from "./sound";
+import { ReaderSound, savedSound, saveSound, type SoundSettings } from "./sound";
+import { SoundPanel } from "./sound-panel";
 import { isLive, type KioskItem } from "./types";
 import "./kiosco.css";
 
@@ -78,31 +79,26 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
   const [copied, setCopied] = useState(false);
   const zoomed = zoom > 1.01;
 
-  // ---- Sonido: música de fondo y paso de la página. Se apagan por separado (en el celular, juntos) y se recuerda la elección.
+  // ---- Sonido: música de fondo y paso de la página, con su panel. Se recuerda lo que eligió la persona.
   const sound = useRef<ReaderSound | null>(null);
-  const [music, setMusic] = useState(() => soundPreference("music"));
-  const [effects, setEffects] = useState(() => soundPreference("effects"));
+  const [audio, setAudio] = useState(savedSound);
+  const [soundOpen, setSoundOpen] = useState(false);
+  const [soundFailed, setSoundFailed] = useState(false);
   useEffect(() => {
-    const s = new ReaderSound();
+    const s = new ReaderSound(savedSound(), setSoundFailed);
     sound.current = s;
     return () => {
       s.close();
       sound.current = null;
     };
   }, []);
-  const switchMusic = (on: boolean) => {
-    setMusic(on);
-    sound.current?.set("music", on);
+  const changeSound = (change: Partial<SoundSettings>) => {
+    const next = { ...audio, ...change };
+    setAudio(next);
+    saveSound(next);
+    sound.current?.update(next);
   };
-  const switchEffects = (on: boolean) => {
-    setEffects(on);
-    sound.current?.set("effects", on);
-  };
-  const switchAll = () => {
-    const on = !(music || effects);
-    switchMusic(on);
-    switchEffects(on);
-  };
+  const silent = audio.volume === 0 || (!audio.music && !audio.effects);
 
   const idx = Math.max(0, spreads.findIndex((s) => s.includes(page)));
   const current = spreads[idx];
@@ -272,6 +268,8 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
 
   function onKey(e: React.KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // En el panel de sonido las flechas mueven el volumen y la pista, no las páginas.
+    if ((e.target as Element).matches("input")) return;
     const act: Record<string, () => void> = {
       ArrowRight: () => go(idx + 1),
       ArrowLeft: () => go(idx - 1),
@@ -284,7 +282,7 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
       "-": zoomOut,
       "0": () => zoomTo(1),
       l: () => setLens((v) => !v),
-      m: () => switchMusic(!music),
+      m: () => changeSound({ music: !audio.music }),
     };
     const run = act[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (run) {
@@ -292,11 +290,16 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
       run();
     }
   }
+  function onAnyPress(e: React.PointerEvent) {
+    sound.current?.wake();
+    if (soundOpen && !(e.target as Element).closest(".sound-box")) setSoundOpen(false);
+  }
   /** Escape cierra primero lo último que se abrió. */
   function onCancel(e: React.SyntheticEvent) {
-    if (!lens && !listOpen && !zoomed) return;
+    if (!soundOpen && !lens && !listOpen && !zoomed) return;
     e.preventDefault();
-    if (lens) setLens(false);
+    if (soundOpen) setSoundOpen(false);
+    else if (lens) setLens(false);
     else if (listOpen) setListOpen(false);
     else zoomTo(1);
   }
@@ -350,7 +353,7 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
   const atEnd = idx === spreads.length - 1;
 
   return (
-    <dialog ref={dialog} className={`reader${single ? " single" : ""}`} aria-label={`Hojear ${item.title}`} onClose={onClose} onCancel={onCancel} onKeyDown={onKey} onPointerDownCapture={() => sound.current?.wake()} onKeyDownCapture={() => sound.current?.wake()}>
+    <dialog ref={dialog} className={`reader${single ? " single" : ""}`} aria-label={`Hojear ${item.title}`} onClose={onClose} onCancel={onCancel} onKeyDown={onKey} onPointerDownCapture={onAnyPress} onKeyDownCapture={() => sound.current?.wake()}>
       <div className="reader-in" ref={root}>
         <header className="reader-bar">
           <div className="reader-title">
@@ -483,15 +486,9 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
             <Tool icon="lens" label="Lupa (L)" text="Lupa" pressed={lens} onClick={() => setLens((v) => !v)} />
             {canFull && <Tool icon={full ? "shrink" : "full"} label={full ? "Salir de pantalla completa" : "Pantalla completa"} pressed={full} onClick={toggleFull} className="wide-tool" />}
           </div>
-          <div className="tool-group" role="group" aria-label="Sonido">
-            {narrow ? (
-              <Tool icon={music || effects ? "sound" : "soundOff"} label="Música y sonido de las páginas" pressed={music || effects} onClick={switchAll} />
-            ) : (
-              <>
-                <Tool icon={music ? "music" : "musicOff"} label="Música de fondo (M)" text="Música" pressed={music} onClick={() => switchMusic(!music)} />
-                <Tool icon={effects ? "sound" : "soundOff"} label="Sonido al pasar la página" pressed={effects} onClick={() => switchEffects(!effects)} />
-              </>
-            )}
+          <div className="tool-group sound-box">
+            <Tool icon={silent ? "soundOff" : audio.music ? "music" : "sound"} label="Música y sonido" text="Música" expanded={soundOpen} onClick={() => setSoundOpen((v) => !v)} />
+            {soundOpen && <SoundPanel settings={audio} failed={soundFailed} onChange={changeSound} />}
           </div>
         </div>
       </div>
@@ -499,9 +496,9 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
   );
 }
 
-function Tool({ icon, label, text, pressed, disabled, onClick, className = "" }: { icon: Parameters<typeof Icon>[0]["name"]; label: string; /** Palabra visible junto al ícono, si hay espacio. */ text?: string; pressed?: boolean; disabled?: boolean; onClick: () => void; className?: string }) {
+function Tool({ icon, label, text, pressed, expanded, disabled, onClick, className = "" }: { icon: Parameters<typeof Icon>[0]["name"]; label: string; /** Palabra visible junto al ícono, si hay espacio. */ text?: string; pressed?: boolean; /** Para los botones que abren un panel. */ expanded?: boolean; disabled?: boolean; onClick: () => void; className?: string }) {
   return (
-    <button type="button" className={`tool ${className}`} aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+    <button type="button" className={`tool ${className}`} aria-label={label} title={label} aria-pressed={pressed} aria-expanded={expanded} disabled={disabled} onClick={onClick}>
       <Icon name={icon} />
       {text && <span>{text}</span>}
     </button>
