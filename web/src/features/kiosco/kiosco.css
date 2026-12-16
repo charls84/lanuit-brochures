@@ -192,15 +192,26 @@ html:has(.reader[open]) { overflow: hidden; }
 .reader.single .spread { grid-template-columns: var(--pw); }
 .reader.single .slot.left { display: none; }
 .spread .slot { position: relative; width: var(--pw); aspect-ratio: 210 / 297; }
-/* Sombra del lomo: oscurece el borde de cada página que da al centro. */
+/* Doblez de la revista abierta. Cada hoja se hunde hacia el centro (sombra que se apaga rápido) y brilla apenas
+   donde se curva; en medio, la línea del pliegue. El brillo es lo que se nota en páginas oscuras. */
 .spread .slot.left::after, .face.left::after, .spread .slot.right::after, .face.right::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background:
+    linear-gradient(var(--to-spine), transparent 80%, rgba(255, 255, 255, 0.035) 91%, transparent 98%),
+    linear-gradient(var(--to-spine), transparent 86%, rgba(20, 14, 8, 0.04) 91%, rgba(20, 14, 8, 0.12) 96%, rgba(20, 14, 8, 0.25) 99%, rgba(20, 14, 8, 0.36));
 }
-.spread .slot.left::after, .face.left::after { background: linear-gradient(270deg, rgba(0, 0, 0, 0.22), transparent 9%); }
-.spread .slot.right::after, .face.right::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 9%); }
-.reader.single .spread .slot.right::after, .reader.single .face.right::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0.12), transparent 5%); }
+.spread .slot.left::after, .face.left::after { --to-spine: 90deg; }
+.spread .slot.right::after, .face.right::after { --to-spine: 270deg; }
+/* La línea del pliegue, solo cuando hay dos páginas abiertas. */
+.spread::before { content: ""; position: absolute; z-index: 3; top: 0; bottom: 0; left: 50%; width: 3px; translate: -50% 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(10, 7, 4, 0.55) 40%, rgba(10, 7, 4, 0.55) 55%, rgba(255, 255, 255, 0.22) 75%, transparent); }
+.reader.single .spread::before, .spread:has(> .slot:empty)::before { display: none; }
+/* Portada, contraportada y vista de una página: una hoja sola, con el borde del lomo apenas marcado. */
+.reader.single .spread .slot.right::after, .reader.single .face.right::after, .spread:has(> .slot.left:empty) > .slot.right::after, .spread:has(> .slot.right:empty) > .slot.left::after {
+  background: linear-gradient(var(--to-spine), transparent 95%, rgba(20, 14, 8, 0.1) 98.5%, rgba(20, 14, 8, 0.22));
+}
 .spread .slot:empty::after { display: none; }
-.reader-stage.zoomed .slot::after, .lens-copy .slot::after { opacity: 0.35; }
+/* Al acercar, el doblez no crece con la página: se suaviza para no tapar el contenido. */
+.reader-stage.zoomed .slot::after, .lens-copy .slot::after { opacity: 0.5; }
 
 .leaf { position: absolute; top: 0; z-index: 4; width: var(--pw); aspect-ratio: 210 / 297; transform-style: preserve-3d; }
 .leaf.right { left: var(--pw); transform-origin: left center; }
