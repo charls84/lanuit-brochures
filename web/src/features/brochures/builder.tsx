@@ -9,6 +9,8 @@ import { brochureName, defaultTexts, textsOf } from "@/features/brochure/texts";
 import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import { Reader } from "@/features/kiosco/reader";
+import { BackupNotice } from "@/components/save-bar";
+import { useLeaveGuard } from "@/lib/leave-guard";
 import { deleteBrochure, discardChanges, publishBrochure, retireBrochure, startChanges } from "./actions";
 import { reviewBrochure, type StepKey } from "./armado/checks";
 import { Preview, pageIndex, type Focus } from "./armado/preview";
@@ -30,6 +32,8 @@ const STEPS: { key: StepKey; label: string; short: string }[] = [
   { key: "fotos", label: "Fotos y textos", short: "Fotos" },
   { key: "publicar", label: "Revisar y publicar", short: "Publicar" },
 ];
+
+const timeFormat = new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit" });
 
 type Notice = { ok: boolean; text: string; undo?: BuilderState };
 
@@ -57,7 +61,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
   const router = useRouter();
   const locked = meta.status === "publicado";
   const live = meta.retired ? null : (versions[0] ?? null);
-  const { state: s, setState, flush, status, replaceOnNextLoad } = useDraft({ id: meta.id, initial, updatedAt: meta.updatedAt, enabled: !locked });
+  const { state: s, setState, flush, save, revert, changed, savedAt, status, backup, replaceOnNextLoad } = useDraft({ id: meta.id, initial, updatedAt: meta.updatedAt, enabled: !locked });
   const [step, setStep] = useState<StepKey>("modelos");
   const [tab, setTab] = useState<PageTab>("cover");
   const [uploaded, setUploaded] = useState<LibraryChoice[]>([]);
@@ -68,6 +72,27 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
   const [busy, start] = useTransition();
   const [pdf, setPdf] = useState<"preparando" | "listo" | "error" | null>(null);
   const [copied, setCopied] = useState(false);
+
+  useLeaveGuard(
+    changed
+      ? {
+          kind: "cambios",
+          title: "¿Guardar los cambios del brochure?",
+          text: live ? `Quedan en el borrador. El link sigue mostrando la versión ${live.version} hasta que publiques de nuevo.` : "Queda como borrador y lo sigues cuando quieras. Los clientes no lo ven hasta que lo publiques.",
+          save,
+          discard: revert,
+        }
+      : null,
+  );
+  const [confirming, setConfirming] = useState(false);
+  /** El botón Guardar: confirma lo que el respaldo automático ya fue guardando. */
+  async function onSave() {
+    setConfirming(true);
+    const problem = await save();
+    setConfirming(false);
+    if (problem) return;
+    setNotice({ ok: true, text: live ? `Borrador guardado. El link sigue mostrando la versión ${live.version} hasta que publiques.` : "Borrador guardado. Los clientes no lo ven hasta que lo publiques." });
+  }
 
   const library = useMemo(() => [...uploaded.filter((u) => !savedLibrary.some((p) => p.id === u.id)), ...savedLibrary], [uploaded, savedLibrary]);
   const fichaMap = useMemo(() => new Map(fichas.map((f) => [f.id, f])), [fichas]);
@@ -152,7 +177,8 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
 
   function publish() {
     start(async () => {
-      if (!(await flush())) return setNotice({ ok: false, text: "No pudimos guardar tus últimos cambios, así que no se publicó. Vuelve a intentarlo." });
+      const problem = await save();
+      if (problem) return setNotice({ ok: false, text: `No se publicó, porque no pudimos guardar tus últimos cambios. ${problem}` });
       const result = await publishBrochure(meta.id);
       setNotice({ ok: result.ok, text: result.message });
       // El PDF de la versión se genera ahora, para que el primer cliente no espere.
@@ -249,7 +275,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
           </div>
         </div>
         <div className="row builder-head-actions">
-          <DuplicateButton meta={meta} months={months} />
+          <DuplicateButton meta={meta} months={months} before={locked ? undefined : save} />
           {!locked && live && (
             <ConfirmAction
               key="descartar"
@@ -297,8 +323,18 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
             ))}
           </nav>
           <span className={`save-state ${status.phase}`} role="status" aria-live="polite">
-            {status.phase === "guardado" && "Guardado"}
-            {status.phase === "guardando" && "Guardando…"}
+            {status.phase !== "error" &&
+              (confirming ? (
+                "Guardando…"
+              ) : changed ? (
+                <span className="chip warn" title="Cada cambio se respalda solo, por si se cierra la pestaña. Guardar lo confirma.">
+                  Cambios sin guardar
+                </span>
+              ) : savedAt ? (
+                `Guardado a las ${timeFormat.format(savedAt)}`
+              ) : (
+                "Todo guardado"
+              ))}
             {status.phase === "error" && (
               <>
                 {status.message}{" "}
@@ -308,7 +344,21 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
               </>
             )}
           </span>
+          <button type="button" className="btn save-btn" disabled={confirming || !changed} onClick={onSave}>
+            Guardar<span className="wide-only"> borrador</span>
+          </button>
         </div>
+      )}
+      {!locked && (
+        <BackupNotice
+          found={backup.found}
+          onRecover={(value) => {
+            setState({ ...initial, ...value });
+            backup.clear();
+            setNotice({ ok: true, text: "Recuperamos tus cambios. Revísalos y guárdalos." });
+          }}
+          onDismiss={backup.clear}
+        />
       )}
 
       {notice && (

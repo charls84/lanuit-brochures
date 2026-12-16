@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useLeaveGuard } from "@/lib/leave-guard";
 import { registerPhoto } from "@/features/fichas/actions";
 import { registerBrandLogo } from "@/features/marcas/actions";
 import { CATEGORIES } from "@/lib/db/schema";
@@ -55,6 +56,7 @@ export function Importer() {
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
+  useLeaveGuard(running ? { kind: "ocupado", title: "La carga todavía no termina", text: "Si sales ahora, se detiene. Lo que ya se cargó queda guardado." } : null);
   const [done, setDone] = useState(false);
   const [phase, setPhase] = useState<string | null>(null);
 

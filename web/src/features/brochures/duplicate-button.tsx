@@ -12,7 +12,7 @@ import type { MonthOption } from "./months";
  * Copia modelos, orden, diseño, fotos y textos en un borrador nuevo. Se elige el mes: otro mes para continuar,
  * o el mismo para tener otra opción y comparar.
  */
-export function DuplicateButton({ meta, months }: { meta: BrochureMeta; months: MonthOption[] }) {
+export function DuplicateButton({ meta, months, before }: { meta: BrochureMeta; months: MonthOption[]; /** Guarda lo pendiente: la copia debe salir con los últimos cambios. */ before?: () => Promise<string | null> }) {
   const router = useRouter();
   const id = useId();
   const [pending, start] = useTransition();
@@ -30,6 +30,8 @@ export function DuplicateButton({ meta, months }: { meta: BrochureMeta; months: 
   function duplicate(force = false) {
     setError(null);
     start(async () => {
+      const problem = await before?.();
+      if (problem) return setError(problem);
       const result = await duplicateBrochure(meta.id, monthly ? { period } : { clientName, period }, force);
       if (result.ok) {
         setOpen(false);

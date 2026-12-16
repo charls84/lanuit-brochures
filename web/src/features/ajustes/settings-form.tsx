@@ -3,7 +3,9 @@
 /* eslint-disable @next/next/no-img-element -- logo ya optimizado en el almacenamiento */
 import { Fragment, useRef, useState, useTransition } from "react";
 import { LaNuitLogo } from "@/components/la-nuit-logo";
-import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { BackupNotice, SaveBar } from "@/components/save-bar";
+import { useLeaveGuard, useUploadGuard } from "@/lib/leave-guard";
+import { useBackup } from "@/lib/use-backup";
 import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
 import { buildPages } from "@/features/brochure/pages";
 import { TEXT_INFO, TITLE_KINDS, TITLE_KIND_LABELS } from "@/features/brochure/texts";
@@ -46,7 +48,33 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
   const clean = (v: Values) => JSON.stringify(v, (_, x) => (typeof x === "string" ? x.trim() : x));
   const unsaved = clean(values) !== clean(initial);
 
-  useUnsavedGuard(unsaved);
+  const backup = useBackup({ key: "ajustes", value: values, dirty: unsaved, base: clean(initial) });
+  async function send() {
+    const result = await saveSettings(values);
+    setStatus(result);
+    return result;
+  }
+  useLeaveGuard(
+    unsaved
+      ? {
+          kind: "cambios",
+          title: "¿Guardar los ajustes?",
+          text: "Cambiaste los textos predeterminados y todavía no los guardas.",
+          save: async () => {
+            const result = await send();
+            if (result.ok) backup.clear();
+            return result.ok ? null : result.message;
+          },
+          discard: () => {
+            setValues(initial);
+            setStatus(null);
+            backup.clear();
+          },
+        }
+      : null,
+  );
+  const [uploading, setUploading] = useState(false);
+  useUploadGuard(uploading);
 
   const settings: BrochureSettings = {
     ...values,
@@ -71,6 +99,7 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
     if (!file) return;
     const problem = checkImageFile(file);
     if (problem) return setLogoStatus(problem);
+    setUploading(true);
     try {
       setLogoStatus("Subiendo logo… 0 %");
       const url = await uploadImage({ file, folder: "ajustes/logo", payload: { target: "lanuit", kind: "logo" }, onProgress: (p) => setLogoStatus(`Subiendo logo… ${p} %`) });
@@ -81,12 +110,23 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
       console.error(error);
       setLogoStatus("No pudimos subir el logo. Revisa tu conexión y vuelve a intentarlo.");
     } finally {
+      setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
     }
   }
 
   return (
-    <div className="editor">
+    <>
+    <SaveBar title="Ajustes" label="Guardar ajustes" unsaved={unsaved} saving={saving} disabled={!unsaved} status={status} onSave={() => startSave(async () => void (await send()))} />
+    <BackupNotice
+      found={backup.found}
+      onRecover={(value) => {
+        setValues({ ...initial, ...value });
+        backup.clear();
+      }}
+      onDismiss={backup.clear}
+    />
+    <div className="editor with-bar">
       <div className="editor-main">
         <section className="card form" aria-labelledby="aj-datos">
           <h2 id="aj-datos">Textos predeterminados</h2>
@@ -119,15 +159,6 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
               {g.fields.map(field)}
             </Fragment>
           ))}
-          <div className="row save-row">
-            <button type="button" className="btn" disabled={saving || !unsaved} onClick={() => startSave(async () => setStatus(await saveSettings(values)))}>
-              {saving ? "Guardando…" : "Guardar ajustes"}
-            </button>
-            {unsaved && !saving && <span className="chip warn">Cambios sin guardar</span>}
-            <span role="status" aria-live="polite" className={`small ${status ? (status.ok ? "ok-text" : "error-text") : ""}`}>
-              {status?.message}
-            </span>
-          </div>
           <p className="help">Los cambios aplican a los brochures nuevos y a los borradores que no hayan ajustado ese texto. Lo publicado no cambia.</p>
         </section>
 
@@ -166,5 +197,6 @@ export function SettingsForm({ initial, logo, base }: { initial: Values; logo: A
         <p className="help">Con los textos predeterminados{base.models.length ? " y las fotos del brochure más reciente" : ""}.</p>
       </aside>
     </div>
+    </>
   );
 }

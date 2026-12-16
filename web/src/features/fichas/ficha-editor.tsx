@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
-import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { BackupNotice, SaveBar } from "@/components/save-bar";
+import { useLeaveGuard } from "@/lib/leave-guard";
+import { useBackup } from "@/lib/use-backup";
 import { COMBOS, type ComboKey } from "@/features/brochure/fonts";
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import type { BrochureModel } from "@/features/brochure/types";
@@ -94,7 +96,27 @@ export function FichaEditor({
   });
   const unsaved = JSON.stringify(clean(draft)) !== JSON.stringify(clean(initial));
 
-  useUnsavedGuard(unsaved);
+  const backup = useBackup({ key: `ficha:${ficha?.id ?? "nueva"}`, value: draft, dirty: unsaved, base: JSON.stringify(initial) });
+  useLeaveGuard(
+    unsaved && !deleting
+      ? {
+          kind: "cambios",
+          title: ficha ? "¿Guardar los cambios de la ficha?" : "¿Guardar la ficha nueva?",
+          text: ficha ? "Cambiaste datos o el encuadre y todavía no los guardas." : "Queda creada con lo que escribiste y después le subes las imágenes.",
+          save: async () => {
+            const result = await send();
+            if (result.ok) backup.clear();
+            return result.ok ? null : result.message;
+          },
+          discard: () => {
+            setDraft(initial);
+            setErrors({});
+            setStatus(null);
+            backup.clear();
+          },
+        }
+      : null,
+  );
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -132,9 +154,8 @@ export function FichaEditor({
     setSimCombo(TEMPLATES[t].combo);
   }
 
-  function onSave() {
-    startSave(async () => {
-      const result = await saveFicha({
+  async function send() {
+    const result = await saveFicha({
         id: ficha?.id,
         name: draft.name,
         variant: draft.variant,
@@ -146,9 +167,19 @@ export function FichaEditor({
         framing: draft.framing,
         framingRevista: draft.framingRevista,
       });
-      setErrors(result.ok ? {} : (result.fieldErrors ?? {}));
-      setStatus({ ok: result.ok, message: result.message });
-      if (result.ok && !ficha) router.push(`/fichas/${result.id}`);
+    setErrors(result.ok ? {} : (result.fieldErrors ?? {}));
+    setStatus({ ok: result.ok, message: result.message });
+    return result;
+  }
+
+  function onSave() {
+    startSave(async () => {
+      const result = await send();
+      if (!result.ok || ficha) return;
+      // La ficha ya existe: la pantalla de crear queda limpia para la próxima.
+      backup.clear();
+      setDraft(initial);
+      router.push(`/fichas/${result.id}`);
     });
   }
 
@@ -188,7 +219,25 @@ export function FichaEditor({
     [help && `${fid(name)}-help`, errors[name] && `${fid(name)}-err`].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className="editor">
+    <>
+    <SaveBar
+      title={draft.name.trim() || "Ficha nueva"}
+      label={ficha ? "Guardar ficha" : "Crear ficha"}
+      unsaved={unsaved}
+      saving={saving}
+      disabled={!!ficha && !unsaved}
+      status={status}
+      onSave={onSave}
+    />
+    <BackupNotice
+      found={backup.found}
+      onRecover={(value) => {
+        setDraft({ ...initial, ...value });
+        backup.clear();
+      }}
+      onDismiss={backup.clear}
+    />
+    <div className="editor with-bar">
       <div className="editor-main">
         <section className="card form" aria-labelledby={fid("datos")}>
           <h2 id={fid("datos")}>Datos del modelo</h2>
@@ -298,10 +347,7 @@ export function FichaEditor({
             <button type="button" className="btn" disabled={saving || (!!ficha && !unsaved)} onClick={onSave}>
               {saving ? "Guardando…" : ficha ? "Guardar ficha" : "Crear ficha"}
             </button>
-            {ficha && unsaved && !saving && <span className="chip warn">Cambios sin guardar</span>}
-            <span role="status" aria-live="polite" className={`small ${status ? (status.ok ? "ok-text" : "error-text") : ""}`}>
-              {status?.message}
-            </span>
+            {status && !status.ok && <span className="small error-text">{status.message}</span>}
           </div>
         </section>
 
@@ -415,5 +461,6 @@ export function FichaEditor({
         </button>
       </dialog>
     </div>
+    </>
   );
 }

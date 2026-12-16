@@ -301,3 +301,14 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - **Así queda en cada plantilla:** miniaturas con el recorte real en Galería, Revista, Nocturna, Color y Destacado. Cada una dice si la foto alcanza o se ve borrosa, y qué parte se ve. Cambian en vivo con el encuadre.
 - **Encuadre propio para Revista,** opcional. Solo afecta las páginas de modelo en esa plantilla; las demás usan el general. Al cambiar la foto, los dos vuelven al centro.
 - Las medidas y proporciones salen de un solo lugar: `web/src/lib/images/sizes.ts`. Migración 0008: `fichas.ambient_framing_revista`.
+
+## 22. Guardado (16 dic 2026)
+
+- **Dos niveles en el brochure.** Respaldo automático: cada cambio llega al servidor en menos de un segundo, y mientras tanto queda en el navegador. Guardar: lo que la persona confirma con el botón **Guardar borrador**, fijo arriba, o al salir.
+- **Al salir con cambios** se pregunta: Guardar y salir, Salir sin guardar (vuelve a la última vez que se guardó) o Seguir editando. Cubre los enlaces, cambiar de opción, el botón Atrás del navegador y Salir de la cuenta. Al cerrar o recargar la pestaña pregunta el navegador, con su propio mensaje.
+- **Sin publicar, queda como borrador.** Los clientes no ven nada hasta que se publica; si ya había una versión, el link la sigue mostrando.
+- **Fichas y Ajustes:** la misma barra fija con Guardar y la misma pregunta. No se guardan solos.
+- **Si no alcanzó a guardarse** (sin conexión, sesión vencida, pestaña cerrada), al volver se ofrece recuperarlo. La copia queda en ese navegador hasta 30 días.
+- **Imágenes subiendo:** si se intenta salir, avisa que la imagen se perdería.
+- Duplicar guarda primero, para que la copia salga con los últimos cambios.
+- Código: `web/src/lib/leave-guard.ts`, `web/src/components/leave-dialog.tsx`, `web/src/lib/use-backup.ts` y `armado/use-draft.ts`.

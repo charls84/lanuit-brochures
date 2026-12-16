@@ -10,6 +10,7 @@ import { buildPages } from "@/features/brochure/pages";
 import type { BrochureData, BrochureSettings, PhotoChoice } from "@/features/brochure/types";
 import { FacetSelect, fold } from "@/components/facet-select";
 import { formatSize, orientationOf, photoFits, type PageSlot } from "@/lib/images/sizes";
+import { useUploadGuard } from "@/lib/leave-guard";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 import { classifyLibraryPhoto, registerLibraryPhoto, removeLibraryPhoto, renameLibraryPhoto } from "./actions";
 import type { LibraryPhoto } from "./data";
@@ -68,6 +69,8 @@ export function Library({ photos, settings, initialTab = "todas" }: { photos: Li
   const [previewTemplate, setPreviewTemplate] = useState<TemplateKey>("galeria");
   const [messages, setMessages] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [pending, start] = useTransition();
+
+  useUploadGuard(upload !== null && upload.done < upload.total);
 
   async function onFiles(list: FileList | File[] | null) {
     const files = Array.from(list ?? []);

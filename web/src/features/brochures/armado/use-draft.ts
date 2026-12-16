@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { useBackup } from "@/lib/use-backup";
 import { saveBrochure } from "../actions";
 import type { BuilderState } from "../model";
 
@@ -13,12 +13,17 @@ const WAIT_MS = 700;
 export type SaveStatus = { phase: "guardado" | "guardando" | "error"; message?: string; conflict?: boolean };
 
 /**
- * El borrador que se está armando, con guardado automático: guarda poco después del último cambio
- * y al salir de la pantalla por cualquier camino (un enlace, el botón Atrás, cambiar de pestaña).
+ * El borrador que se está armando. Hay dos niveles:
+ * - Respaldo automático: cada cambio se guarda solo en el servidor poco después de hacerlo (y mientras no llega, en el
+ *   navegador). Así no se pierde nada si se cierra la pestaña o se cae la conexión.
+ * - Guardar: lo que la persona confirma. `changed` dice si hay cambios después de la última vez que guardó, y
+ *   `revert` vuelve a ese punto cuando elige salir sin guardar.
  */
 export function useDraft({ id, initial, updatedAt, enabled }: { id: string; initial: BuilderState; updatedAt: string; enabled: boolean }) {
   const [state, setState] = useState(initial);
   const [savedKey, setSavedKey] = useState(() => keyOf(initial));
+  const [checkpoint, setCheckpoint] = useState(initial);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [base, setBase] = useState(updatedAt);
   const [seen, setSeen] = useState(updatedAt);
   const [takeNext, setTakeNext] = useState(false);
@@ -26,6 +31,7 @@ export function useDraft({ id, initial, updatedAt, enabled }: { id: string; init
   const [error, setError] = useState<{ message: string; conflict?: boolean } | null>(null);
   const key = keyOf(state);
   const dirty = key !== savedKey;
+  const changed = enabled && key !== keyOf(checkpoint);
 
   // El servidor mandó datos más nuevos (hacer cambios, descartar, corregir el mes): se toman si no hay nada sin guardar.
   if (updatedAt !== seen) {
@@ -33,16 +39,20 @@ export function useDraft({ id, initial, updatedAt, enabled }: { id: string; init
     if (takeNext || (!dirty && updatedAt > base)) {
       setState(initial);
       setSavedKey(keyOf(initial));
+      // Con cambios por confirmar se conserva el punto al que se puede volver.
+      if (takeNext || !changed) setCheckpoint(initial);
       setBase(updatedAt);
       setTakeNext(false);
       setError(null);
     }
   }
 
+  const backup = useBackup({ key: `brochure:${id}`, value: state, dirty: enabled && dirty, base });
+
   const live = useRef({ state, key, enabled });
   const savedRef = useRef(savedKey);
   const baseRef = useRef(base);
-  const running = useRef<Promise<boolean> | null>(null);
+  const running = useRef<Promise<string | null> | null>(null);
   const leaving = useRef(false);
   useEffect(() => {
     live.current = { state, key, enabled };
@@ -50,8 +60,11 @@ export function useDraft({ id, initial, updatedAt, enabled }: { id: string; init
     baseRef.current = base;
   });
 
-  /** Guarda lo pendiente. Nunca hay dos guardados a la vez: si algo cambia mientras guarda, guarda otra vez al terminar. */
-  const flush = useCallback((): Promise<boolean> => {
+  /**
+   * Guarda lo pendiente; devuelve null si todo quedó guardado, o el mensaje del problema. Nunca hay dos guardados a
+   * la vez: si algo cambia mientras guarda, guarda otra vez al terminar.
+   */
+  const flush = useCallback((): Promise<string | null> => {
     if (running.current) return running.current;
     const work = async () => {
       while (live.current.enabled && live.current.key !== savedRef.current) {
@@ -60,7 +73,7 @@ export function useDraft({ id, initial, updatedAt, enabled }: { id: string; init
         const result = await saveBrochure(id, snap.state, baseRef.current, { refresh: leaving.current }).catch(() => ({ ok: false as const, message: "No pudimos guardar. Revisa tu conexión.", conflict: false }));
         if (!result.ok) {
           setError({ message: result.message, conflict: result.conflict });
-          return false;
+          return result.message;
         }
         baseRef.current = result.updatedAt;
         savedRef.current = snap.key;
@@ -68,7 +81,7 @@ export function useDraft({ id, initial, updatedAt, enabled }: { id: string; init
         setSavedKey(snap.key);
         setError(null);
       }
-      return true;
+      return null;
     };
     running.current = work().finally(() => {
       running.current = null;
@@ -76,6 +89,22 @@ export function useDraft({ id, initial, updatedAt, enabled }: { id: string; init
     });
     return running.current;
   }, [id]);
+
+  /** Guardar, como lo pide la persona: este pasa a ser el punto al que se vuelve si sale sin guardar. */
+  const save = useCallback(async (): Promise<string | null> => {
+    const problem = await flush();
+    if (problem) return problem;
+    setCheckpoint(live.current.state);
+    setSavedAt(new Date());
+    return null;
+  }, [flush]);
+
+  /** Deshace todo lo cambiado desde la última vez que se guardó. */
+  const revert = useCallback(async () => {
+    live.current = { ...live.current, state: checkpoint, key: keyOf(checkpoint) };
+    setState(checkpoint);
+    await flush();
+  }, [checkpoint, flush]);
 
   useEffect(() => {
     if (!enabled || !dirty || error?.conflict) return;
@@ -96,16 +125,6 @@ export function useDraft({ id, initial, updatedAt, enabled }: { id: string; init
     };
   }, [flush]);
 
-  // Cerrar o recargar la pestaña justo antes de que termine de guardar.
-  const pending = enabled && (dirty || saving) && !error?.conflict;
-  useEffect(() => {
-    if (!pending) return;
-    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", onUnload);
-    return () => window.removeEventListener("beforeunload", onUnload);
-  }, [pending]);
-  useUnsavedGuard(enabled && dirty && error !== null && !error.conflict, "No pudimos guardar tus últimos cambios. ¿Salir sin guardarlos?");
-
   const status: SaveStatus = error && (dirty || error.conflict) ? { phase: "error", ...error } : { phase: enabled && (dirty || saving) ? "guardando" : "guardado" };
-  return { state, setState, flush, status, /** La próxima versión que mande el servidor reemplaza lo que hay en pantalla. */ replaceOnNextLoad: setTakeNext };
+  return { state, setState, flush, save, revert, changed, savedAt, status, backup, /** La próxima versión que mande el servidor reemplaza lo que hay en pantalla. */ replaceOnNextLoad: setTakeNext };
 }

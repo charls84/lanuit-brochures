@@ -11,6 +11,7 @@ import type { PageTexts } from "@/features/brochure/types";
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import type { Framing } from "@/lib/db/schema";
 import { formatSize, isLargeEnough, shapeOf, slotMinimum, type Size } from "@/lib/images/sizes";
+import { useUploadGuard } from "@/lib/leave-guard";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 import type { LibraryChoice } from "../data";
 import { SLOTS, SLOT_IN_TEXT, SLOT_LABELS, type BuilderState, type PageTab, type Slot } from "../model";
@@ -185,6 +186,8 @@ type Choice = { id: string; label: string; src: string; small: boolean };
 function PhotoCard({ s, pages, fichas, ownPhotos, library, slot, onUploaded, update, onFocus }: Props & { slot: Slot }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [upload, setUpload] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  useUploadGuard(uploading);
   const current = s[slot];
   const min = slotMinimum(slot, s.template);
   const page = pages.find((p) => p.type === slot);
@@ -204,6 +207,7 @@ function PhotoCard({ s, pages, fichas, ownPhotos, library, slot, onUploaded, upd
     if (!file) return;
     const problem = checkImageFile(file);
     if (problem) return setUpload(problem);
+    setUploading(true);
     try {
       setUpload("Subiendo foto… 0 %");
       const url = await uploadImage({ file, folder: "biblioteca/foto", payload: { target: "biblioteca", kind: "portada" }, onProgress: (p) => setUpload(`Subiendo foto… ${p} %`) });
@@ -219,6 +223,7 @@ function PhotoCard({ s, pages, fichas, ownPhotos, library, slot, onUploaded, upd
       console.error(error);
       setUpload("No pudimos subir la foto. Revisa tu conexión y vuelve a intentarlo.");
     } finally {
+      setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
     }
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useLeaveGuard } from "@/lib/leave-guard";
 import { updateBrochureInfo } from "./actions";
 import type { BrochureMeta } from "./model";
 import type { MonthOption } from "./months";
@@ -11,7 +12,7 @@ type Props = {
   /** Su link ya se compartió alguna vez. */
   shared: boolean;
   /** Guarda lo pendiente antes de cambiar los datos. */
-  before: () => Promise<boolean>;
+  before: () => Promise<string | null>;
   onDone: (message: string) => void;
   onCancel: () => void;
 };
@@ -24,14 +25,33 @@ export function InfoForm({ meta, months, shared, before, onDone, onCancel }: Pro
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  async function send(): Promise<{ ok: boolean; message: string }> {
+    const problem = await before();
+    if (problem) return { ok: false, message: problem };
+    return updateBrochureInfo(meta.id, meta.kind === "demanda" ? { label, clientName, period } : { label, period });
+  }
   function save() {
     start(async () => {
-      if (!(await before())) return setError("No pudimos guardar tus últimos cambios. Vuelve a intentarlo.");
-      const result = await updateBrochureInfo(meta.id, meta.kind === "demanda" ? { label, clientName, period } : { label, period });
+      const result = await send();
       if (result.ok) onDone(result.message);
       else setError(result.message);
     });
   }
+  const changed = clientName.trim() !== (meta.clientName ?? "") || period !== meta.period || label.trim() !== (meta.label ?? "");
+  useLeaveGuard(
+    changed && !pending
+      ? {
+          kind: "cambios",
+          title: "¿Guardar los datos del brochure?",
+          text: "Cambiaste el cliente, el mes o el nombre y todavía no lo guardas.",
+          save: async () => {
+            const result = await send();
+            return result.ok ? null : result.message;
+          },
+          discard: onCancel,
+        }
+      : null,
+  );
 
   return (
     <form

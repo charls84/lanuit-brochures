@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import type { BrandView } from "@/features/fichas/data";
+import { useUploadGuard } from "@/lib/leave-guard";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
 import { deleteBrand, registerBrandLogo, removeBrandLogo } from "./actions";
 
@@ -14,6 +15,8 @@ export function BrandRow({ brand }: { brand: BrandView }) {
   const [pending, start] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const busy = pending || status.kind === "uploading" || status.kind === "processing";
+
+  useUploadGuard(status.kind === "uploading" || status.kind === "processing");
 
   async function onFile(file: File | undefined) {
     if (!file) return;

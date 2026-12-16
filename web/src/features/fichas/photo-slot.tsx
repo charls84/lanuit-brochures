@@ -4,8 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { removePhoto, registerPhoto } from "./actions";
 import type { AssetView } from "./data";
 import { PHOTO_LABELS, PHOTO_REQUIRED, type PhotoKind } from "@/lib/images/sizes";
+import { useUploadGuard } from "@/lib/leave-guard";
 import { ALLOWED_IMAGE_TYPES, checkImageFile, uploadImage } from "@/lib/storage/upload-client";
-
 
 type Status = { kind: "idle" } | { kind: "uploading"; percent: number } | { kind: "processing" } | { kind: "error" | "done"; message: string };
 
@@ -26,6 +26,7 @@ export function PhotoSlot({
   const [removing, startRemove] = useTransition();
   const busy = status.kind === "uploading" || status.kind === "processing" || removing;
   const inputId = `file-${kind}`;
+  useUploadGuard(status.kind === "uploading" || status.kind === "processing");
 
   async function onFile(file: File | undefined) {
     if (!file) return;

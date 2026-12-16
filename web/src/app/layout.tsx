@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Suspense } from "react";
+import { LeaveDialog } from "@/components/leave-dialog";
 import "./colors.css";
 import "./globals.css";
 
@@ -18,7 +20,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={inter.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Suspense fallback={null}>
+          <LeaveDialog />
+        </Suspense>
+      </body>
     </html>
   );
 }
