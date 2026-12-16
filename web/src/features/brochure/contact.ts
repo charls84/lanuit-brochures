@@ -28,5 +28,5 @@ export function contactHref(key: ContactKey, value: string, message?: string): s
 export function inquiry(texts: PageTexts, models: string[]): string {
   const brochure = `"${texts.coverTitle}${texts.coverMonth ? `, ${texts.coverMonth.toLowerCase().replace(",", "")}` : ""}"`;
   if (models.length === 0) return `Hola, estoy viendo el brochure ${brochure} y quiero más información.`;
-  return `Hola, estoy viendo el brochure ${brochure} y me interesa ${models.join(" y ")}.`;
+  return `Hola, estoy viendo el brochure ${brochure} y me interesa${models.length > 1 ? "n" : ""} ${models.join(" y ")}.`;
 }
