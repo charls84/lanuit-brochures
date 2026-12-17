@@ -1,0 +1,83 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797265214218,
+      "tag": "0000_esquema_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797274944104,
+      "tag": "0001_versiones_publicadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797297371569,
+      "tag": "0002_biblioteca_y_contraportada",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797352555121,
+      "tag": "0003_retirar_brochures",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797355912452,
+      "tag": "0004_textos_y_tipos_de_foto",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797382428192,
+      "tag": "0005_opciones_del_mismo_mes",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797384809735,
+      "tag": "0006_foto_de_la_cita",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797391185038,
+      "tag": "0007_musica_del_brochure",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797393671459,
+      "tag": "0008_encuadre_para_revista",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797472542578,
+      "tag": "0009_fotos_por_formato",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797472816267,
+      "tag": "0010_mes_opcional_y_forma_de_pagina",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+/* Colores de Brochures La Nuit: único lugar donde se definen. Plataforma, kiosco, visor y brochure
+   usan estos tokens; no escribir valores hex en las demás hojas de estilo.
+   Fuera de aquí solo quedan los colores que no pasan por CSS de la app: el color del mes
+   (features/brochure/look.ts), los logos y la página de aviso del PDF (api/brochures/[slug]/pdf). */
+:root {
+  /* Neutros cálidos, de claro a oscuro */
+  --white: #ffffff;
+  --n-50: #f7f5f2;
+  --n-100: #f3efe8;
+  --n-150: #ecebe7;
+  --n-200: #e3e1dc;
+  --n-300: #cfcac1;
+  --n-400: #b7afa3;
+  --n-500: #a39c90;
+  --n-600: #66635d;
+  --n-800: #2b2724;
+  --n-850: #1d1a17;
+  --n-900: #171717; /* negro de lanuit.net.co */
+  --n-950: #12100e;
+
+  /* Dorados. `--gold` es el de la marca (lanuit.net.co): va sobre negro o como acento, porque sobre
+     blanco no tiene contraste suficiente para texto. `--gold-print` es el de las páginas claras del brochure. */
+  --gold: #d3b767;
+  --gold-light: #e2c97f;
+  --gold-print: #b8913d;
+  --gold-dark: #8a6a12;
+
+  /* Estados */
+  --ok: #1e6b34;
+  --ok-bg: #e3f1e6;
+  --warn: #855600;
+  --warn-bg: #fbefd5;
+  --warn-line: #e8cf94;
+  --warn-ink: #5c3d00;
+  --warn-solid: #f0c66e;
+  --error: #a12a1f;
+  --error-dark: #8a2218;
+  --error-bg: #f8e3e0;
+  --error-line: #ead6d3;
+  --error-on-dark: #f2b8a8;
+  --whatsapp: #1f8f4e;
+  --whatsapp-light: #23a159;
+
+  /* Usos: superficies claras (plataforma) */
+  --bg: var(--n-50);
+  --surface: var(--white);
+  --ink: var(--n-900);
+  --muted: var(--n-600);
+  --line: var(--n-200);
+  --field-line: var(--n-300);
+  --neutral-bg: var(--n-150);
+  --focus: var(--gold-dark);
+
+  /* Usos: páginas del brochure */
+  --paper: var(--n-50);
+  --band: #ebe4e2;
+}

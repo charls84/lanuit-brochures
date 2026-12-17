@@ -1,0 +1,1 @@
+ALTER TABLE "fichas" ADD COLUMN "ambient_framing_revista" jsonb;
