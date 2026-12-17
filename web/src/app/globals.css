@@ -35,7 +35,7 @@ p { margin: 0; }
   .top-in { padding-bottom: 0; }
   .top-in .nav { order: 3; width: 100%; justify-content: space-between; gap: 4px; }
   .top-in .nav a { display: flex; align-items: center; min-height: 44px; font-size: clamp(12.5px, 3.5vw, 14px); padding: 0; }
-  .wordmark { display: flex; align-items: center; min-height: 40px; }
+  .top-in .wordmark { display: flex; align-items: center; min-height: 40px; }
 }
 .wordmark { display: block; flex: none; line-height: 0; }
 .wordmark svg { width: 86px; height: auto; display: block; }

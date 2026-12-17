@@ -58,7 +58,7 @@ export function DuplicateButton({ meta, before }: { meta: BrochureMeta; /** Guar
         </div>
         )}
         <MonthPicker value={period} suggested={meta.period} onChange={setPeriod} />
-        {sameMonth && <span className="help">{meta.period ? "Es el mismo mes" : "Es para lo mismo"}: queda como otra opción para comparar.</span>}
+        {sameMonth && <span className="help">Queda como otra opción para comparar.</span>}
         <div className="row">
           <button type="submit" className="btn" disabled={pending}>
             {pending ? "Duplicando…" : "Crear copia"}

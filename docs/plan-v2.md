@@ -321,3 +321,16 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - En celular (vista Lectura), los dibujos van a todo el ancho para que se lean las medidas.
 - **Comprobado** con las 80 fichas, 4 plantillas, 3 tamaños, con y sin marca: 0 pares con fotos a distinta altura y ningún texto montado. Entre una foto vertical y una horizontal, los títulos quedan a distinta altura por diseño.
 - Afecta también lo publicado que se ve en el link; los PDF guardados no cambian.
+
+## 24. Fotos por formato, varios tipos y mes opcional (16 dic 2026)
+
+- **Fotos por formato en la ficha.** Además de la principal, cada ficha puede tener una foto vertical (1000 × 1650 px; Galería, Nocturna y Color), vertical alta (700 × 2060; Revista), horizontal (1600 × 960) y de página completa (1500 × 2120; modelo destacado). Cada formato tiene su encuadre. Reemplaza el encuadre de Revista del punto 21.
+- **Sin la foto del formato** se usa la que mejor se adapta de la ficha: la que más se ve y menos se agranda, con preferencia por la principal (`web/src/features/brochure/photos.ts`).
+- **Calidad en tres niveles:** Nítida (150 ppp o más), Aceptable (hasta 110) y Borrosa. Solo se avisa la borrosa: en las fichas, los avisos bajaron de 48 a 20.
+- **Pantalla de la ficha:** pestañas (datos, fotos, dibujo y producto) y la página en grande por estilo y forma. "Ver de cerca" usa la foto del PDF.
+- **Alerta en el armado:** al elegir plantilla, dice a qué modelos les falta foto (sale borrosa o se ve menos de la mitad) y deja subirla ahí. Cada plantilla muestra cuántas fotos quedan por mejorar.
+- **Forma de la página por modelo:** si la ficha tiene vertical y horizontal, se elige en el paso Modelos.
+- **Varios tipos de luminaria** en un brochure. El título es "Stock de iluminación decorativa" (se cambia en Ajustes o en el brochure) y el índice va agrupado. Se guardan unidos: "apliques+mesa".
+- **Mes y año opcionales,** en un calendario. Encendido en los que van por tipo y apagado en los de cliente. Sin mes, no sale en la portada ni en el link.
+- **Plataforma:** fichas en cuadrícula con "Ver más", menú completo en celular y página entera al abrir el link en PC.
+- Migraciones 0009 (`ficha_photos`) y 0010 (`brochures.period` opcional, `brochure_items.layout`).
