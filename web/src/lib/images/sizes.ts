@@ -20,8 +20,8 @@ export const PHOTO_REQUIRED: Record<PhotoKind, boolean> = { ambiente: true, dibu
 
 /** Mínimos por recuadro. `ambiente…` vale para Galería, Nocturna y Color, que usan el mismo. */
 export const MIN_SIZE = {
-  ambienteVertical: { width: 430, height: 708 },
-  ambienteHorizontal: { width: 1000, height: 500 },
+  ambienteVertical: { width: 446, height: 735 },
+  ambienteHorizontal: { width: 1016, height: 508 },
   /** Plantilla Revista: la foto va hasta el borde, así que necesita más píxeles. */
   revistaVertical: { width: 596, height: 1755 },
   revistaHorizontal: { width: 1240, height: 744 },
@@ -36,8 +36,8 @@ export const MIN_SIZE = {
   /** La portada de Revista usa la foto en el 63 % de arriba; la de Color, en el 54 % de abajo. */
   portadaRevista: { width: 1240, height: 1100 },
   portadaColor: { width: 1240, height: 950 },
-  introduccion: { width: 410, height: 650 },
-  indice: { width: 425, height: 800 },
+  introduccion: { width: 446, height: 735 },
+  indice: { width: 446, height: 735 },
 } satisfies Record<string, Size>;
 
 /** Lo que conviene pedir para una ficha: alcanza para todas las plantillas (la vertical, también a página completa). */

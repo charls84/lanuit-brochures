@@ -187,6 +187,9 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
               <span key={brand.name}>{brand.logo ? <img src={src(brand.logo, mode)} alt={brand.name} /> : brand.name}</span>
             ))}
           </div>
+          <div className="foot">
+            <LaNuitLogo variant="mono" tagline={false} />
+          </div>
           <div className="num">{page.number}</div>
         </div>
       );

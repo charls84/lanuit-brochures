@@ -22,6 +22,15 @@
      al acercar, todo crece parejo y los renglones no cambian. */
   --t-body: clamp(2.5cqw, calc(15px * var(--px, 1)), 3.15cqw);
   --t-small: clamp(1.85cqw, calc(11.5px * var(--px, 1)), 2.45cqw);
+  /* Cuadrícula. Todas las páginas de una plantilla comparten margen, línea de inicio y recuadro de foto vertical:
+     así dos páginas abiertas quedan alineadas. Lo que va abajo (franja, logo y número) se mide desde el alto de la página. */
+  --m: 9cqw;
+  --start: 17cqw;
+  --photo-w: 36cqw;
+  --photo-h: calc(var(--photo-w) * 56 / 34);
+  --gap: 4cqw;
+  --text-w: calc(100cqw - var(--m) * 2 - var(--photo-w) - var(--gap));
+  --band-h: 5.94cqw;
   position: relative;
   aspect-ratio: 210 / 297;
   container-type: inline-size;
@@ -41,10 +50,10 @@
 .pg .cred { font: var(--t-small) var(--ui); color: var(--n-600); margin: -1.4cqw 0 2.6cqw; }
 .pg h3 .var { font: 400 max(2.2cqw, var(--t-small)) var(--ui); color: var(--n-600); letter-spacing: 0; margin-left: 1.6cqw; }
 .pg .soon { display: inline-block; font: 500 calc(var(--t-small) * 0.9) var(--ui); letter-spacing: 0.06em; border: 1px solid currentColor; border-radius: 99px; padding: 0.3cqw 1.4cqw; vertical-align: middle; margin-left: 1.5cqw; color: var(--n-600); }
-.pg .band { position: absolute; left: 0; right: 0; top: 86%; height: 4.2%; background: var(--band); }
+.pg .band { position: absolute; left: 0; right: 0; bottom: 9.8%; height: var(--band-h); background: var(--band); }
 .pg .foot { position: absolute; left: 0; right: 0; top: 93.3%; text-align: center; font: 500 1.7cqw var(--ui); letter-spacing: 0.28em; color: var(--acc, var(--gold-print)); }
 .pg .foot svg { width: 8.4cqw; height: auto; display: inline-block; vertical-align: middle; }
-.pg .num { position: absolute; right: 9%; top: 93.3%; font: var(--t-small) var(--ui); color: var(--n-600); }
+.pg .num { position: absolute; right: var(--m); top: 93.3%; font: var(--t-small) var(--ui); color: var(--n-600); }
 .pg .brand { font: 600 var(--t-small) var(--ui); margin-top: 1.4cqw; }
 /* Logos de marca: todos ocupan un ancho parecido, sin importar su forma (antes los de dos renglones salían diminutos). */
 .pg .brand img { width: auto; height: auto; max-width: 15cqw; max-height: 4.6cqw; display: block; mix-blend-mode: multiply; }
@@ -55,28 +64,30 @@
 .pg .ph.none { background: repeating-linear-gradient(45deg, var(--n-150) 0 8px, var(--n-100) 8px 16px); outline: 1px dashed var(--n-400); outline-offset: -1px; }
 .pg .ph.none span { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font: 500 1.7cqw var(--ui); color: var(--n-600); }
 
-.pg .extra { display: flex; align-items: center; gap: 2.4cqw; }
+/* Producto y dibujo comparten la línea de base y arrancan en el borde del texto. El dibujo es más ancho: lleva las medidas. */
+.pg .extra { display: flex; align-items: flex-end; gap: 3cqw; }
 .pg .dw { flex: 1; min-width: 0; color: var(--n-600); }
-.pg .dw img, .pg .prod img { display: block; width: 100%; height: auto; }
-.pg .prod { width: 40%; flex: none; text-align: center; }
+.pg .dw img, .pg .prod img { display: block; width: 100%; height: auto; object-position: left bottom; }
+.pg .prod { width: 32%; flex: none; }
 /* Si solo hay una de las dos imágenes, aprovecha el espacio. */
 .pg .extra > .prod:only-child { width: 62%; }
-.pg .extra > .dw:only-child { max-width: 96%; }
 .pg .dw img, .pg .prod img { max-height: 26cqw; object-fit: contain; }
 
 /* Modelo con foto vertical: foto a la derecha. */
-.la .m-txt { position: absolute; left: 9%; top: 19%; width: 43%; }
-.la .extra { margin-top: 4cqw; }
-.la .dw img, .la .prod img { max-height: 23cqw; }
-.la .m-ph { position: absolute; left: 56%; top: 17%; width: 34%; }
-.la .m-ph .ph { aspect-ratio: 34 / 56; }
+.la .m-txt { position: absolute; left: var(--m); top: var(--start); width: var(--text-w); }
+.la .extra { margin-top: 4.4cqw; }
+.la .dw img, .la .prod img { max-height: 25cqw; }
+.la .m-ph { position: absolute; right: var(--m); top: var(--start); width: var(--photo-w); }
+.la .m-ph .ph { height: var(--photo-h); }
+/* La primera línea se recorta hasta la altura de las mayúsculas: queda a ras con el borde de la foto. */
+.la .m-txt > :first-child, .intro .i-txt > :first-child, .index .x-txt > :first-child { text-box: trim-start cap alphabetic; }
 
 /* Modelo con foto horizontal: foto arriba. */
-.lb .m-ph { position: absolute; left: 10%; top: 6%; width: 80%; }
-.lb .m-ph .ph { aspect-ratio: 80 / 40; }
+.lb .m-ph { position: absolute; left: var(--m); right: var(--m); top: var(--start); }
+.lb .m-ph .ph { aspect-ratio: 2 / 1; }
 .lb .m-ph .brand { text-align: right; }
 .lb .m-ph .brand img { margin-left: auto; }
-.lb .m-txt { position: absolute; left: 10%; top: 44%; width: 80%; display: grid; grid-template-columns: 1.4fr 1fr; gap: 0 5cqw; align-items: start; }
+.lb .m-txt { position: absolute; left: var(--m); right: var(--m); top: calc(var(--start) + 49.5cqw); display: grid; grid-template-columns: 1.4fr 1fr; gap: 0 5cqw; align-items: start; }
 /* Sin dibujo ni producto, el texto usa todo el ancho. */
 .lb .m-txt > p:last-child { grid-column: 1 / -1; }
 /* Textos largos: un tope menor, para que quepan. */
@@ -98,24 +109,25 @@
 .pg.backc .closing { font: italic 3cqw/1.35 var(--display); padding: 0 16%; margin-top: 4.4cqw; text-wrap: balance; }
 
 /* Introducción. */
-.intro .i-txt { position: absolute; left: 9%; top: 22%; width: 42%; }
-.intro .i-txt.long { top: 14%; --t-body: clamp(2.4cqw, calc(15px * var(--px, 1)), 2.6cqw); }
-.intro .i-ph { position: absolute; left: 56%; top: 20%; width: 33%; }
-.intro .i-ph .ph { aspect-ratio: 33 / 52; }
-.intro .note { position: absolute; left: 9%; top: 66%; width: 42%; font: var(--t-small)/1.45 var(--ui); color: var(--n-600); }
-.intro .brands { position: absolute; left: 0; right: 0; top: 79%; background: var(--band); padding: 2.6cqw 8%; display: flex; flex-wrap: wrap; gap: 1.6cqw 4.5cqw; justify-content: center; align-items: center; font: 600 max(2cqw, var(--t-small)) var(--ui); letter-spacing: 0.04em; }
+.intro .i-txt { position: absolute; left: var(--m); top: var(--start); width: var(--text-w); }
+.intro .i-txt.long { --t-body: clamp(2.4cqw, calc(15px * var(--px, 1)), 2.6cqw); }
+.intro .i-ph { position: absolute; right: var(--m); top: var(--start); width: var(--photo-w); }
+.intro .i-ph .ph { height: var(--photo-h); }
+.intro .note { position: absolute; left: var(--m); top: calc(var(--start) + var(--photo-h) + 5cqw); width: calc(100cqw - var(--m) * 2); font: var(--t-small)/1.45 var(--ui); color: var(--n-600); }
+/* Con una fila de marcas mide lo mismo que la franja de las demás páginas; si son más, crece hacia arriba. */
+.intro .brands { position: absolute; left: 0; right: 0; bottom: 9.8%; min-height: var(--band-h); box-sizing: border-box; background: var(--band); padding: 0.9cqw var(--m); display: flex; flex-wrap: wrap; gap: 1.2cqw 4.5cqw; justify-content: center; align-items: center; font: 600 max(2cqw, var(--t-small)) var(--ui); letter-spacing: 0.04em; }
 .intro .brands img { width: auto; height: auto; max-width: 13cqw; max-height: 4cqw; display: block; mix-blend-mode: multiply; }
 
 /* Índice. */
-.index .x-txt { position: absolute; left: 9%; top: 12%; width: 40%; }
+.index .x-txt { position: absolute; left: var(--m); top: var(--start); width: var(--text-w); }
 .index .x-row { color: inherit; text-decoration: none; }
 .index .x-row { display: flex; justify-content: space-between; gap: 2cqw; font-size: var(--t-body); line-height: 1.3; padding: 0.7cqw 0; }
-.index .x-ph { position: absolute; left: 55%; top: 12%; width: 34%; }
-.index .x-ph .ph { aspect-ratio: 34 / 64; }
+.index .x-ph { position: absolute; right: var(--m); top: var(--start); width: var(--photo-w); }
+.index .x-ph .ph { height: var(--photo-h); }
 
 /* Modelo destacado y cita. */
 .feat .ph::after { content: ""; position: absolute; inset: 0; background: var(--sh-feat) 0 0 / 100% 100% no-repeat; }
-.feat .ft { position: absolute; left: 9%; right: 9%; bottom: 9%; color: var(--white); }
+.feat .ft { position: absolute; left: var(--m); right: var(--m); bottom: 9.8%; color: var(--white); }
 .feat .ft .kick { color: rgba(255, 255, 255, 0.82); }
 .feat .ft h3 { font-size: calc(8cqw * var(--s-title, 1)); margin: 0; }
 .feat .num { color: rgba(255, 255, 255, 0.82); }
@@ -133,20 +145,20 @@
    Galería es la base; aquí van las diferencias de Revista, Nocturna y Color (portadas del prototipo). ---------- */
 
 /* Revista: fotos hasta el borde y número de página grande. */
-[data-template="revista"] .pg { background: var(--white); }
+[data-template="revista"] .pg { --m: 7cqw; --start: 27cqw; background: var(--white); }
 [data-template="revista"] .pg .band { display: none; }
-[data-template="revista"] .pg .foot { left: 7%; right: auto; text-align: left; }
-[data-template="revista"] .pg .num { left: 7%; right: auto; top: 7%; font-size: 7cqw; font-weight: 300; color: var(--n-300); }
+[data-template="revista"] .pg .foot { left: var(--m); right: auto; text-align: left; }
+[data-template="revista"] .pg .num { left: var(--m); right: auto; top: 7%; font-size: 7cqw; font-weight: 300; color: var(--n-300); }
 [data-template="revista"] .pg .m-txt h3 { font-size: calc(6.4cqw * var(--s-title, 1)); padding-bottom: 2cqw; border-bottom: 1px solid currentColor; margin-bottom: 2.6cqw; }
 [data-template="revista"] .pg .cred { margin-top: 0; }
-[data-template="revista"] .la .m-txt { left: 7%; top: 19%; width: 41%; }
-[data-template="revista"] .la .m-ph { left: 52%; top: 0; width: 48%; height: 100%; }
-[data-template="revista"] .la .m-ph .ph { aspect-ratio: auto; height: 100%; }
-[data-template="revista"] .la .brand { position: absolute; left: 5%; bottom: 3%; margin: 0; color: var(--white); }
-[data-template="revista"] .lb .m-ph { left: 0; top: 0; width: 100%; }
+[data-template="revista"] .la .m-txt { width: 41cqw; }
+[data-template="revista"] .la .m-ph { right: 0; top: 0; width: 48cqw; height: 100%; }
+[data-template="revista"] .la .m-ph .ph { height: 100%; }
+[data-template="revista"] .la .brand { position: absolute; left: 4cqw; bottom: 8.2cqw; margin: 0; color: var(--white); }
+[data-template="revista"] .lb .m-ph { left: 0; right: 0; top: 0; }
 [data-template="revista"] .lb .m-ph .ph { aspect-ratio: 100 / 60; }
-[data-template="revista"] .lb .brand { position: absolute; right: 4%; bottom: 5%; margin: 0; color: var(--white); }
-[data-template="revista"] .lb .m-txt { left: 7%; width: 86%; top: 47.5%; }
+[data-template="revista"] .lb .brand { position: absolute; right: var(--m); bottom: 4cqw; margin: 0; color: var(--white); }
+[data-template="revista"] .lb .m-txt { top: 67cqw; }
 [data-template="revista"] .lb .num, [data-template="revista"] .feat .num { color: rgba(255, 255, 255, 0.9); }
 /* Sombra suave bajo la foto: el logo blanco se lee aunque la foto sea clara. */
 [data-template="revista"] .la .m-ph .ph::after, [data-template="revista"] .lb .m-ph .ph::after { content: ""; position: absolute; inset: auto 0 0 0; height: 24%; background: var(--sh-low) 0 0 / 100% 100% no-repeat; }
@@ -157,10 +169,7 @@
 [data-template="revista"] .cover .logo svg, [data-template="revista"] .cover .logo img { width: 40cqw; }
 [data-template="revista"] .cover .tag { color: var(--acc, var(--gold-print)); }
 [data-template="revista"] .cover .sub { font-family: var(--display); font-size: calc(4.4cqw * var(--s-title, 1)); line-height: 1.2; margin-top: 4.6cqw; padding: 0; }
-[data-template="revista"] .intro .brands { background: none; border-top: 1px solid var(--n-850); border-bottom: 1px solid var(--n-850); }
-[data-template="revista"] .index .x-txt, [data-template="revista"] .intro .i-txt, [data-template="revista"] .intro .note { left: 7%; }
-[data-template="revista"] .index .x-txt { top: 19%; }
-[data-template="revista"] .intro .i-txt.long { top: 16%; }
+[data-template="revista"] .intro .brands { left: var(--m); right: var(--m); padding-inline: 0; background: none; border-top: 1px solid var(--n-850); border-bottom: 1px solid var(--n-850); }
 
 /* Nocturna: fondo oscuro; el color del mes va en las líneas. */
 [data-template="nocturna"] .pg { background: var(--n-850); color: var(--n-100); }
@@ -170,7 +179,9 @@
 [data-template="nocturna"] .pg .num, [data-template="nocturna"] .pg h3 .var { color: var(--n-500); }
 [data-template="nocturna"] .pg .soon { color: var(--n-300); }
 /* Dibujo y foto de producto van sobre una tarjeta clara: sobre fondo oscuro los dibujos y las lámparas negras no se veían. */
-[data-template="nocturna"] .pg .extra, [data-template="color"][data-dark] .pg .m-txt .extra { background: var(--n-50); padding: 2.4cqw; border-radius: 0.8cqw; }
+[data-template="nocturna"] .pg .extra, [data-template="color"][data-dark] .pg .m-txt .extra { background: var(--n-50); padding: 2.4cqw; border-radius: 0.8cqw; align-items: center; }
+[data-template="nocturna"] .pg .extra img, [data-template="color"][data-dark] .pg .m-txt .extra img { object-position: center; }
+[data-template="nocturna"] .pg .extra > .prod:only-child, [data-template="color"][data-dark] .pg .m-txt .extra > .prod:only-child { width: 100%; }
 [data-template="nocturna"] .pg .brand img, [data-template="nocturna"] .intro .brands img { filter: invert(1); mix-blend-mode: screen; }
 [data-template="nocturna"] .intro .brands { background: var(--n-800); }
 [data-template="nocturna"] .pg .ph.none { background: repeating-linear-gradient(45deg, var(--n-800) 0 8px, var(--n-850) 8px 16px); outline-color: var(--n-600); }
@@ -179,10 +190,10 @@
 /* Color: un bloque del color del mes en cada página. */
 [data-template="color"] .pg .band { display: none; }
 [data-template="color"] .la::before { content: ""; position: absolute; left: 0; top: 0; width: 50%; height: 100%; background: var(--acc); }
-[data-template="color"] .la .m-txt { left: 5.5%; top: 14%; width: 40%; color: var(--on-acc); }
+[data-template="color"] .la .m-txt { width: 37cqw; color: var(--on-acc); }
 [data-template="color"] .la .foot { left: 50%; }
-[data-template="color"] .lb::before { content: ""; position: absolute; left: 0; right: 0; top: 42%; height: 46%; background: var(--acc); }
-[data-template="color"] .lb .m-txt { top: 46%; color: var(--on-acc); }
+[data-template="color"] .lb::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--start) + 49.5cqw); bottom: 9.8%; background: var(--acc); }
+[data-template="color"] .lb .m-txt { top: calc(var(--start) + 54.5cqw); color: var(--on-acc); }
 [data-template="color"] .pg .m-txt .kick, [data-template="color"] .pg .m-txt .cred, [data-template="color"] .pg .m-txt .var, [data-template="color"] .pg .m-txt .soon, [data-template="color"] .pg .m-txt em { color: var(--on-acc); opacity: 0.82; }
 [data-template="color"] .pg .m-txt .dw img { mix-blend-mode: multiply; }
 [data-template="color"] .cover { background: var(--acc); }

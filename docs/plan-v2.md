@@ -312,3 +312,12 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - **Imágenes subiendo:** si se intenta salir, avisa que la imagen se perdería.
 - Duplicar guarda primero, para que la copia salga con los últimos cambios.
 - Código: `web/src/lib/leave-guard.ts`, `web/src/components/leave-dialog.tsx`, `web/src/lib/use-backup.ts` y `armado/use-draft.ts`.
+
+## 23. Auditoría y cuadrícula de los catálogos (16 dic 2026)
+
+- **Hallazgo:** cada tipo de página tenía sus márgenes (de 5,5 % a 11 % del ancho) y alturas. En 19 de 40 pares de páginas, las fotos empezaban a distinta altura.
+- **Cuadrícula** (variables en `.pg`, `brochure.css`): margen `--m` (9 %; 7 % en Revista), línea de inicio `--start` (17 % del ancho; 27 % en Revista) y un solo recuadro vertical (36 × 59,3 % del ancho) para introducción, índice y modelos. Franja, logo y número van a la misma altura en todas.
+- El título queda a ras con el borde superior de la foto. Producto y dibujo comparten la base y arrancan en el borde del texto; el dibujo creció.
+- En celular (vista Lectura), los dibujos van a todo el ancho para que se lean las medidas.
+- **Comprobado** con las 80 fichas, 4 plantillas, 3 tamaños, con y sin marca: 0 pares con fotos a distinta altura y ningún texto montado. Entre una foto vertical y una horizontal, los títulos quedan a distinta altura por diseño.
+- Afecta también lo publicado que se ve en el link; los PDF guardados no cambian.
