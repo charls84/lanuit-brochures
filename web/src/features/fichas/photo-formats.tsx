@@ -13,7 +13,7 @@ import { PhotoButtons } from "./photo-slot";
 const sourceLabel = (pick: PhotoPick) => (pick.own ? "Foto propia" : pick.from === "principal" ? "Usa la principal" : `Usa la ${FORMATS[pick.from].name.toLowerCase()}`);
 
 /** Qué tan bien queda la foto en su recuadro, en una línea. */
-export function PhotoVerdict({ pick }: { pick: PhotoPick }) {
+export function PhotoVerdict({ pick }: { pick: Pick<PhotoPick, "quality" | "share"> }) {
   return (
     <span className="verdict">
       <span className={`chip quality ${pick.quality}`}>{QUALITY_LABELS[pick.quality]}</span>

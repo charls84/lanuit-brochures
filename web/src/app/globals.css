@@ -429,10 +429,6 @@ input[type="date"] { font: inherit; border: 1px solid var(--field-line); border-
 }
 .lib-title { font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; margin: 0 -6px; background: transparent; width: calc(100% + 12px); }
 .lib-title:hover, .lib-title:focus { border-color: var(--field-line); background: var(--white); }
-.lib-preview { display: grid; gap: 12px; margin-bottom: 12px; }
-.lib-preview .filter button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--n-850); }
-.lib-preview-pages .brochure { display: grid; grid-template-columns: repeat(2, min(36vw, calc((100svh - 220px) * 210 / 297))); gap: 12px; }
-.lib-preview-note { color: rgba(255, 255, 255, 0.85); }
 
 /* Música del brochure */
 .music-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
@@ -572,4 +568,44 @@ input[type="date"] { font: inherit; border: 1px solid var(--field-line); border-
 }
 @media (prefers-reduced-motion: reduce) {
   .ficha-photo img { transition: none; }
+}
+
+/* Biblioteca: una foto puesta en la página */
+.photo-view { width: min(1040px, calc(100vw - 32px)); max-width: none; height: min(900px, calc(100svh - 32px)); max-height: none; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--surface); color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45); }
+.photo-view::backdrop { background: rgba(20, 18, 16, 0.72); }
+.pv-in { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+.pv-stage { container-type: size; display: grid; place-items: center; min-width: 0; background: #dedad3; }
+/* La página entera, tan grande como quepa. */
+.pv-page { width: min(calc(100cqw - 56px), calc((100cqh - 56px) * 210 / 297)); box-shadow: 0 6px 30px rgba(0, 0, 0, 0.24); }
+.pv-side { display: flex; flex-direction: column; gap: 20px; padding: 22px; overflow-y: auto; }
+.pv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.pv-head h2, .pv-head p { margin: 0; overflow-wrap: anywhere; }
+.pv-group { display: grid; gap: 8px; }
+.pv-pages { display: grid; gap: 4px; }
+.pv-pages button, .pv-templates button { min-height: 42px; padding: 0 12px; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.pv-pages button { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+.pv-pages button:hover, .pv-templates button:hover { background: var(--bg); }
+.pv-pages button[aria-pressed="true"], .pv-templates button[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.pv-templates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pv-templates button { border-color: var(--line); }
+.pv-pages button:focus-visible, .pv-templates button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pv-verdict { display: grid; gap: 8px; }
+.pv-verdict p { margin: 0; }
+.pv-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
+@media (max-width: 760px) {
+  .photo-view { width: 100vw; height: 100svh; border-radius: 0; }
+  .pv-in { display: flex; flex-direction: column; overflow-y: auto; }
+  .pv-stage { order: 2; flex: none; margin-top: 14px; container-type: inline-size; padding: 16px 0; }
+  .pv-page { width: calc(100cqw - 40px); }
+  .pv-side { display: contents; }
+  .pv-side > * { flex: none; padding-inline: 16px; }
+  .pv-head { order: 0; position: sticky; top: 0; z-index: 1; padding-block: 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .pv-group { order: 1; padding-top: 12px; }
+  .pv-pages { display: flex; gap: 6px; overflow-x: auto; margin-inline: -16px; padding: 2px 16px; scrollbar-width: none; }
+  .pv-pages button { flex: none; border-color: var(--line); }
+  .pv-pages .chip { display: none; }
+  .pv-templates { grid-template-columns: repeat(4, 1fr); }
+  .pv-templates button { padding: 0 4px; font-size: 13px; }
+  .pv-verdict { order: 3; padding-top: 14px; }
+  .pv-nav { order: 4; margin: 0; padding-block: 14px 20px; }
 }

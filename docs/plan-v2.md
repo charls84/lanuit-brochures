@@ -334,3 +334,5 @@ Se recorrió el flujo completo en staging y se rehízo el armado.
 - **Mes y año opcionales,** en un calendario. Encendido en los que van por tipo y apagado en los de cliente. Sin mes, no sale en la portada ni en el link.
 - **Plataforma:** fichas en cuadrícula con "Ver más", menú completo en celular y página entera al abrir el link en PC.
 - Migraciones 0009 (`ficha_photos`) y 0010 (`brochures.period` opcional, `brochure_items.layout`).
+
+- **Biblioteca, ver una foto en la página:** una sola página grande y completa; al lado se elige la página y la plantilla, con la calidad de la foto en cada una. Se pasa de foto con Anterior y Siguiente o con las flechas. Código: `web/src/features/biblioteca/photo-view.tsx`.
