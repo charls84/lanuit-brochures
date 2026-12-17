@@ -23,7 +23,8 @@
 
 .viewer-pages { display: grid; gap: 24px; justify-items: center; padding: 24px 16px 48px; }
 /* scroll-margin: al saltar desde el índice, la página no queda tapada por la barra fija. */
-.viewer-pages .pg { width: min(720px, 100%); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); scroll-margin-top: calc(var(--bar) + 12px); }
+/* La página entera cabe en la pantalla: la portada se ve completa al abrir. */
+.viewer-pages .pg { width: min(100%, clamp(480px, calc((100svh - var(--bar) - 48px) * 210 / 297), 860px)); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); scroll-margin-top: calc(var(--bar) + 12px); }
 .viewer-count { flex: none; font-size: 12.5px; color: rgba(255, 255, 255, 0.7); font-variant-numeric: tabular-nums; }
 .viewer-loading { color: var(--white); background: var(--n-800); min-height: 100svh; margin: 0; padding: 24px; }
 
@@ -117,6 +118,7 @@
   .viewer.is-reading .brochure .intro .brands img { height: auto; max-height: 24px; max-width: 110px; }
   .viewer.is-reading .brochure .index .x-ph { display: none; }
   .viewer.is-reading .brochure .index .x-row { font-size: 17px; padding: 14px 0; border-bottom: 1px solid var(--n-200); }
+  .viewer.is-reading .brochure .index .x-head { font-size: 12px; padding: 22px 0 4px; }
   .viewer.is-reading .brochure .quote .q { flex: 1; gap: 20px; }
   .viewer.is-reading .brochure .pg.quote.with-photo .q { position: relative; z-index: 1; }
   .viewer.is-reading .brochure .quote blockquote { font-size: 26px; }

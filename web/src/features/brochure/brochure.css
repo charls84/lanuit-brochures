@@ -122,6 +122,8 @@
 .index .x-txt { position: absolute; left: var(--m); top: var(--start); width: var(--text-w); }
 .index .x-row { color: inherit; text-decoration: none; }
 .index .x-row { display: flex; justify-content: space-between; gap: 2cqw; font-size: var(--t-body); line-height: 1.3; padding: 0.7cqw 0; }
+.index .x-head { font: 500 calc(var(--t-small) * 0.95)/1.2 var(--ui); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.72; padding: 2.6cqw 0 0.6cqw; }
+.index h4 + .x-head { padding-top: 0; }
 .index .x-ph { position: absolute; right: var(--m); top: var(--start); width: var(--photo-w); }
 .index .x-ph .ph { height: var(--photo-h); }
 

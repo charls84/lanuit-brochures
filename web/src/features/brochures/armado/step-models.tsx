@@ -4,12 +4,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FacetSelect, fold, uniqueOptions } from "@/components/facet-select";
+import { typesOf } from "@/features/brochure/pages";
+import { orientation } from "@/features/brochure/photos";
 import type { FichaView } from "@/features/fichas/data";
 import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS, missingForBrochure } from "@/lib/db/validation";
 import { isComplete, type BrochureMeta, type BuilderState } from "../model";
 
-type Category = (typeof CATEGORIES)[number];
 type Item = BuilderState["items"][number];
 
 export function StepModels({
@@ -20,6 +21,7 @@ export function StepModels({
   onAdd,
   onRemove,
   onMove,
+  onSort,
   onSet,
   onShow,
 }: {
@@ -32,6 +34,8 @@ export function StepModels({
   onRemove: (id: string) => void;
   /** Lleva un modelo a otra posición. Va por modelo y no por posición: al arrastrar rápido llegan varios avisos seguidos. */
   onMove: (id: string, to: number) => void;
+  /** Agrupa los modelos por tipo. */
+  onSort: () => void;
   onSet: (id: string, patch: Partial<Omit<Item, "fichaId">>) => void;
   onShow: (id: string) => void;
 }) {
@@ -39,7 +43,9 @@ export function StepModels({
   const [type, setType] = useState("");
   const [brand, setBrand] = useState("");
   const selected = new Set(items.map((i) => i.fichaId));
-  const ofKind = fichas.filter((f) => meta.kind === "demanda" || f.category === meta.category);
+  const types = meta.kind === "demanda" ? [...CATEGORIES] : typesOf(meta.category);
+  const mixed = types.length > 1;
+  const ofKind = fichas.filter((f) => types.includes(f.category));
   const filterBy = (t: string, b: string) =>
     ofKind.filter((f) => (!t || f.category === t) && (!b || f.brand === b) && (!query.trim() || fold(`${f.name} ${f.variant ?? ""} ${f.brand}`).includes(fold(query.trim()))));
   const pool = filterBy(type, brand);
@@ -50,8 +56,8 @@ export function StepModels({
     <div className="models-grid">
       <section className="card" aria-labelledby="b-modelos">
         <div className="row between">
-          <h2 id="b-modelos">{meta.kind === "mensual" ? `Fichas de ${CATEGORY_LABELS[meta.category as Category]?.toLowerCase() ?? meta.category}` : "Fichas"}</h2>
-          {addable.length > 1 && (meta.kind === "mensual" || filtered) && (
+          <h2 id="b-modelos">{mixed ? "Fichas" : `Fichas de ${CATEGORY_LABELS[types[0]].toLowerCase()}`}</h2>
+          {addable.length > 1 && (!mixed || filtered) && (
             <button type="button" className="text-btn" onClick={() => onAdd(addable.map((f) => f.id))}>
               Agregar {filtered ? `estas ${addable.length}` : `todas (${addable.length})`}
             </button>
@@ -62,8 +68,8 @@ export function StepModels({
         </label>
         <input id="b-buscar" type="search" className="lib-search" placeholder="Buscar modelo o marca" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="facets">
-          {meta.kind === "demanda" && (
-            <FacetSelect label="Filtrar por tipo de luminaria" all="Todos los tipos" value={type} options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))} count={(v) => filterBy(v, brand).length} onChange={setType} />
+          {mixed && (
+            <FacetSelect label="Filtrar por tipo de luminaria" all="Todos los tipos" value={type} options={types.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))} count={(v) => filterBy(v, brand).length} onChange={setType} />
           )}
           <FacetSelect label="Filtrar por marca" all="Todas las marcas" value={brand} options={uniqueOptions(ofKind, (f) => f.brand)} count={(v) => filterBy(type, v).length} onChange={setBrand} />
         </div>
@@ -87,7 +93,7 @@ export function StepModels({
                     </strong>
                     <span className="small muted">
                       {f.brand}
-                      {meta.kind === "demanda" && ` · ${CATEGORY_LABELS[f.category]}`}
+                      {mixed && ` · ${CATEGORY_LABELS[f.category]}`}
                     </span>
                     {!ok && <Missing f={f} />}
                   </label>
@@ -105,7 +111,7 @@ export function StepModels({
             {items.length} {items.length === 1 ? "modelo" : "modelos"}
           </span>
         </div>
-        {items.length === 0 ? <p className="empty-drop muted small">Marca los modelos de la lista. Aparecen aquí en el orden del brochure.</p> : <Chosen {...{ items, fichas, pageOf, onRemove, onMove, onSet, onShow }} />}
+        {items.length === 0 ? <p className="empty-drop muted small">Marca los modelos de la lista. Aparecen aquí en el orden del brochure.</p> : <Chosen {...{ items, fichas, pageOf, onRemove, onMove, onSort, onSet, onShow }} />}
       </section>
     </div>
   );
@@ -119,10 +125,19 @@ function Missing({ f }: { f: FichaView }) {
   );
 }
 
+/** La ficha tiene foto vertical y horizontal: se puede elegir la forma de su página. */
+function hasBothShapes(f: FichaView): boolean {
+  const main = orientation({ ambient: f.photos.ambiente });
+  return main === "vertical" ? f.formats.horizontal.photo !== null : f.formats.vertical.photo !== null || f.formats.alta.photo !== null;
+}
+
 /** Los modelos elegidos, en orden. Se arrastran desde el asa (mouse o dedo) o se mueven con las flechas del teclado. */
-function Chosen({ items, fichas, pageOf, onRemove, onMove, onSet, onShow }: Pick<Parameters<typeof StepModels>[0], "items" | "fichas" | "pageOf" | "onRemove" | "onMove" | "onSet" | "onShow">) {
+function Chosen({ items, fichas, pageOf, onRemove, onMove, onSort, onSet, onShow }: Pick<Parameters<typeof StepModels>[0], "items" | "fichas" | "pageOf" | "onRemove" | "onMove" | "onSort" | "onSet" | "onShow">) {
   const list = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<string | null>(null);
+  // Se ofrece agrupar solo si los tipos están mezclados.
+  const order = items.flatMap((i) => fichas.find((f) => f.id === i.fichaId)?.category ?? []);
+  const scattered = order.some((c, i) => i > 0 && c !== order[i - 1] && order.indexOf(c) < i);
 
   useEffect(() => {
     if (!drag) return;
@@ -195,6 +210,16 @@ function Chosen({ items, fichas, pageOf, onRemove, onMove, onSet, onShow }: Pick
                   <label className="chk small">
                     <input type="checkbox" checked={item.comingSoon} onChange={(e) => onSet(f.id, { comingSoon: e.target.checked })} /> Llega pronto
                   </label>
+                  {hasBothShapes(f) && (
+                    <label className="small layout-pick">
+                      Página{" "}
+                      <select value={item.layout ?? ""} onChange={(e) => onSet(f.id, { layout: (e.target.value || null) as Item["layout"] })}>
+                        <option value="">Automática</option>
+                        <option value="vertical">Vertical</option>
+                        <option value="horizontal">Horizontal</option>
+                      </select>
+                    </label>
+                  )}
                 </span>
                 {!isComplete(f) && <Missing f={f} />}
               </div>
@@ -205,7 +230,14 @@ function Chosen({ items, fichas, pageOf, onRemove, onMove, onSet, onShow }: Pick
           );
         })}
       </ol>
-      <p className="help">Arrastra para cambiar el orden. El índice y la numeración se arman solos.</p>
+      <p className="help">
+        Arrastra para cambiar el orden. El índice y la numeración se arman solos.{" "}
+        {scattered && (
+          <button type="button" className="text-btn" onClick={onSort}>
+            Agrupar por tipo
+          </button>
+        )}
+      </p>
     </>
   );
 }

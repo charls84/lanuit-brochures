@@ -7,7 +7,7 @@ import { z } from "zod";
 import { getBrochure } from "@/features/brochure/data";
 import { adminOrError, requireAdmin } from "@/lib/auth/session";
 import { trackOf } from "@/features/brochure/music";
-import { coverLine, monthName, nextPeriod, periodLabel } from "@/features/brochure/pages";
+import { coverLine, joinTypes, monthName, nextPeriod, typesOf, withMonth } from "@/features/brochure/pages";
 import { carryOver, overridesOf } from "@/features/brochure/texts";
 import type { BrochureData, PhotoChoice } from "@/features/brochure/types";
 import { db, schema } from "@/lib/db/client";
@@ -22,10 +22,13 @@ const { brochures, brochureItems, brochureVersions, fichas, assets } = schema;
 export type ExistingBrochures = { title: string; options: BrochureOption[] };
 export type BrochureResult = { ok: true; message: string; id: string } | { ok: false; message: string; existing?: ExistingBrochures };
 
-const periodSchema = z.string().regex(/^\d{4}-\d{2}-01$/, "Elige el mes del brochure.");
+/** Primer día del mes, o null si el brochure va sin fecha. */
+const periodSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-01$/, "Elige el mes del brochure.").nullable();
+/** Uno o varios tipos: "apliques" o "apliques+mesa". */
+const typesSchema = z.string().refine((v) => typesOf(v).length > 0 && joinTypes(typesOf(v)) === v, "Elige al menos un tipo de luminaria.");
 
 const createSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("mensual"), category: z.enum(CATEGORIES), period: periodSchema }),
+  z.object({ kind: z.literal("mensual"), category: typesSchema, period: periodSchema }),
   z.object({ kind: z.literal("demanda"), clientName: z.string().trim().min(1, "Escribe el nombre del cliente o proyecto.").max(80), period: periodSchema }),
 ]);
 
@@ -40,16 +43,17 @@ async function uniqueSlug(base: string): Promise<string> {
  * Los brochures para un cliente llevan un final al azar: así el link no se puede adivinar
  * con el nombre del cliente y el mes.
  */
-function slugBase(b: { kind: "mensual" | "demanda"; category: string; clientName: string | null; period: string }) {
-  const month = `${monthName(b.period)}-${b.period.slice(0, 4)}`;
-  if (b.kind === "mensual") return slugify(`stock ${b.category} ${month}`);
+function slugBase(b: { kind: "mensual" | "demanda"; category: string; clientName: string | null; period: string | null }) {
+  const month = b.period ? `${monthName(b.period)}-${b.period.slice(0, 4)}` : "";
+  const types = typesOf(b.category);
+  if (b.kind === "mensual") return slugify(`stock ${types.length === CATEGORIES.length ? "iluminacion" : types.join(" ")} ${month}`);
   return `${slugify(`${b.clientName} ${month}`)}-${randomBytes(3).toString("hex")}`;
 }
 
 /** Los que ya hay del mismo tipo (o cliente) y mes, para no repetir sin querer. */
 async function findSame(f: BrochureFields): Promise<ExistingBrochures | null> {
   const options = await listOptions(f);
-  return options.length ? { title: `${coverLine(f)} · ${periodLabel(f.period)}`, options } : null;
+  return options.length ? { title: withMonth(coverLine(f), f.period), options } : null;
 }
 
 /** Crea un borrador vacío. La fecha de corte arranca en el primer día del mes. Si ya hay uno igual, avisa antes (salvo `force`). */
@@ -106,7 +110,7 @@ export async function saveBrochure(id: string, input: BuilderState, base: string
     await database.batch([
       database.delete(brochureItems).where(eq(brochureItems.brochureId, id)),
       ...(s.items.length
-        ? [database.insert(brochureItems).values(s.items.map((item, i) => ({ brochureId: id, fichaId: item.fichaId, position: i + 1, featured: item.featured, comingSoon: item.comingSoon })))]
+        ? [database.insert(brochureItems).values(s.items.map((item, i) => ({ brochureId: id, fichaId: item.fichaId, position: i + 1, featured: item.featured, comingSoon: item.comingSoon, layout: item.layout })))]
         : []),
       database
         .update(brochures)
@@ -163,7 +167,7 @@ export async function duplicateBrochure(id: string, input: z.input<typeof duplic
     const parsed = duplicateSchema.safeParse(input);
     if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
     const items = await database.select().from(brochureItems).where(eq(brochureItems.brochureId, id));
-    const period = parsed.data.period ?? nextPeriod(b.period);
+    const period = parsed.data.period !== undefined ? parsed.data.period : b.period && nextPeriod(b.period);
     const copy = { kind: b.kind, category: b.category, clientName: b.kind === "demanda" ? (parsed.data.clientName ?? b.clientName) : null, period };
     // Copiar para el mismo mes es pedir otra opción: no hace falta avisar.
     const sameMonth = copy.period === b.period && copy.clientName?.toLowerCase() === b.clientName?.toLowerCase();
@@ -205,13 +209,13 @@ export async function duplicateBrochure(id: string, input: z.input<typeof duplic
     if (items.length) {
       await database.batch([
         insertBrochure,
-        database.insert(brochureItems).values(items.map((i) => ({ brochureId: row.id, fichaId: i.fichaId, position: i.position, featured: i.featured, comingSoon: i.comingSoon }))),
+        database.insert(brochureItems).values(items.map((i) => ({ brochureId: row.id, fichaId: i.fichaId, position: i.position, featured: i.featured, comingSoon: i.comingSoon, layout: i.layout }))),
       ]);
     } else {
       await insertBrochure;
     }
     refresh();
-    return { ok: true, message: `Borrador de ${monthName(period).toLowerCase()} creado.`, id: row.id };
+    return { ok: true, message: period ? `Borrador de ${monthName(period).toLowerCase()} creado.` : "Copia creada.", id: row.id };
   } catch (error) {
     console.error("[duplicar brochure]", error);
     return { ok: false, message: "No pudimos duplicar el brochure. Vuelve a intentarlo." };
@@ -326,12 +330,13 @@ export async function discardChanges(id: string): Promise<BrochureResult> {
     const models = v.models.filter((m) => alive.has(m.fichaId));
     await database.batch([
       database.delete(brochureItems).where(eq(brochureItems.brochureId, id)),
-      ...(models.length ? [database.insert(brochureItems).values(models.map((m, i) => ({ brochureId: id, fichaId: m.fichaId, position: i + 1, featured: m.featured, comingSoon: m.comingSoon })))] : []),
+      ...(models.length ? [database.insert(brochureItems).values(models.map((m, i) => ({ brochureId: id, fichaId: m.fichaId, position: i + 1, featured: m.featured, comingSoon: m.comingSoon, layout: m.layout ?? null })))] : []),
       database
         .update(brochures)
         .set({
           status: "publicado",
           clientName: v.clientName,
+          category: v.category,
           period: v.period,
           texts: overridesOf(v),
           stockCutoff: v.stockCutoff,
@@ -384,10 +389,10 @@ export async function retireBrochure(id: string): Promise<BrochureResult> {
   }
 }
 
-const infoSchema = z.object({ label: z.string().trim().max(40, "El nombre de la opción es demasiado largo."), clientName: z.string().trim().min(1, "Escribe el nombre del cliente o proyecto.").max(80).optional(), period: periodSchema });
+const infoSchema = z.object({ label: z.string().trim().max(40, "El nombre de la opción es demasiado largo."), clientName: z.string().trim().min(1, "Escribe el nombre del cliente o proyecto.").max(80).optional(), category: typesSchema.optional(), period: periodSchema });
 
 /**
- * Corrige el cliente o el mes de un borrador. Si nunca se publicó, su link se ajusta al dato nuevo;
+ * Corrige el cliente, los tipos o el mes de un borrador. Si nunca se publicó, su link se ajusta al dato nuevo;
  * si ya se compartió, el link se conserva para no romperlo.
  */
 export async function updateBrochureInfo(id: string, input: z.input<typeof infoSchema>): Promise<BrochureResult> {
@@ -403,17 +408,18 @@ export async function updateBrochureInfo(id: string, input: z.input<typeof infoS
     if (b.status === "publicado") return { ok: false, message: "Pulsa Hacer cambios para corregir los datos." };
     const { period } = parsed.data;
     const clientName = b.kind === "demanda" ? (parsed.data.clientName ?? b.clientName) : null;
-    const moved = period !== b.period || clientName !== b.clientName;
+    const category = b.kind === "mensual" ? (parsed.data.category ?? b.category) : b.category;
+    const moved = period !== b.period || clientName !== b.clientName || category !== b.category;
     // Al pasar a otro mes, un nombre puesto por la plataforma ("Opción 2") se vuelve a calcular.
     const typed = parsed.data.label || null;
-    const label = moved && isAutoLabel(typed) ? await nextLabel({ kind: b.kind, category: b.category, clientName, period }, id) : typed;
+    const label = moved && isAutoLabel(typed) ? await nextLabel({ kind: b.kind, category, clientName, period }, id) : typed;
     if (!moved && label === b.label) return { ok: true, message: "Los datos ya estaban así.", id };
     const [published] = await database.select({ id: brochureVersions.id }).from(brochureVersions).where(eq(brochureVersions.brochureId, id)).limit(1);
-    const slug = published || !moved ? b.slug : await uniqueSlug(slugBase({ kind: b.kind, category: b.category, clientName, period }));
+    const slug = published || !moved ? b.slug : await uniqueSlug(slugBase({ kind: b.kind, category, clientName, period }));
     await database
       .update(brochures)
       // La fecha de corte sigue al mes mientras nadie la haya cambiado.
-      .set({ clientName, period, slug, label, texts: carryOver(b.texts, b, { ...b, clientName, period }), stockCutoff: b.stockCutoff === b.period ? period : b.stockCutoff, updatedAt: new Date() })
+      .set({ clientName, category, period, slug, label, texts: carryOver(b.texts, b, { ...b, clientName, category, period }), stockCutoff: b.stockCutoff === b.period ? period : b.stockCutoff, updatedAt: new Date() })
       .where(eq(brochures.id, id));
     refresh();
     return { ok: true, message: published && moved ? "Datos guardados. El link sigue siendo el mismo." : "Datos guardados.", id };

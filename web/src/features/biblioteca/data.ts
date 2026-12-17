@@ -1,7 +1,7 @@
 import "server-only";
 import { desc, eq, or } from "drizzle-orm";
 import { connection } from "next/server";
-import { coverLine, periodLabel } from "@/features/brochure/pages";
+import { coverLine, withMonth } from "@/features/brochure/pages";
 import { db, schema } from "@/lib/db/client";
 import type { PageSlot } from "@/lib/images/sizes";
 
@@ -37,7 +37,7 @@ export async function listLibraryPhotos(): Promise<LibraryPhoto[]> {
   return rows.map(({ photo, asset }) => {
     const usedIn = used
       .filter((b) => [b.cover, b.back, b.intro, b.index, b.quote].includes(asset.id))
-      .map((b) => ({ id: b.id, title: `${coverLine(b)} · ${periodLabel(b.period)}` }))
+      .map((b) => ({ id: b.id, title: withMonth(coverLine(b), b.period) }))
       .filter((b, i, all) => all.findIndex((x) => x.id === b.id) === i);
     return {
       id: photo.id,

@@ -124,10 +124,11 @@ export const brochures = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     slug: text("slug").notNull().unique(),
     kind: text("kind", { enum: BROCHURE_KINDS }).notNull(),
+    /** Tipo de luminaria, o varios unidos con + ("apliques+mesa"). En los de cliente, "seleccion". */
     category: text("category").notNull(),
     clientName: text("client_name"),
-    /** Primer día del mes del brochure. */
-    period: date("period").notNull(),
+    /** Primer día del mes del brochure. Vacío: va sin fecha. */
+    period: date("period"),
     status: text("status", { enum: BROCHURE_STATUSES }).notNull().default("borrador"),
     template: text("template").notNull().default("galeria"),
     accent: text("accent").notNull().default("dorado"),
@@ -187,6 +188,8 @@ export const brochureItems = pgTable(
     featured: boolean("featured").notNull().default(false),
     /** "Llega pronto": se marca por brochure, no en la ficha. */
     comingSoon: boolean("coming_soon").notNull().default(false),
+    /** Forma de la página (vertical u horizontal). Vacía: la de la foto principal de la ficha. */
+    layout: text("layout", { enum: ["vertical", "horizontal"] }),
   },
   (t) => [primaryKey({ columns: [t.brochureId, t.fichaId] }), unique("brochure_items_position").on(t.brochureId, t.position)],
 );

@@ -95,7 +95,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/b
       if (pdf && pdf.createdAt.getTime() > lastChange) return NextResponse.redirect(getDownloadUrl(pdf.url), 302);
     }
     const rendered = await renderBrochure({ origin, slug, protectionCookie });
-    const saved = await store(slug, fileName(`${coverLine(b)} ${periodLabel(b.period)}`).replace(/\.pdf$/, "-borrador.pdf"), rendered);
+    const saved = await store(slug, fileName(`${coverLine(b)} ${periodLabel(b.period)}`.trim()).replace(/\.pdf$/, "-borrador.pdf"), rendered);
     // No se toca updated_at: generar el PDF no es un cambio del brochure.
     await database.update(brochures).set({ pdfAssetId: saved.pdfId }).where(eq(brochures.id, b.id));
     return NextResponse.redirect(getDownloadUrl(saved.pdfUrl), 302);

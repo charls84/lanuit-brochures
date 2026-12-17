@@ -1,6 +1,6 @@
 import { SEED_SETTINGS } from "@/features/fichas/seed-data";
 import type { PageSlot } from "@/lib/images/sizes";
-import { periodLabel } from "./pages";
+import { periodLabel, typesOf, withMonth } from "./pages";
 import type { BrochureData, BrochureSettings, BrochureTitles, PageTexts } from "./types";
 
 /**
@@ -37,20 +37,20 @@ export const TEXT_INFO: Record<TextKey, TextInfo> = {
   instagram: { page: "back", label: "Instagram", fits: 35, max: 40 },
 };
 
-/** Tipos con título propio: los cuatro de luminaria y los brochures de cliente. */
-export const TITLE_KINDS = ["apliques", "piso", "mesa", "descolgadas", "seleccion"] as const;
-export const TITLE_KIND_LABELS: Record<(typeof TITLE_KINDS)[number], string> = { apliques: "Apliques", piso: "Piso", mesa: "Mesa", descolgadas: "Descolgadas", seleccion: "De un cliente" };
+/** Tipos con título propio: los cuatro de luminaria, los que llevan varios y los brochures de cliente. */
+export const TITLE_KINDS = ["apliques", "piso", "mesa", "descolgadas", "varios", "seleccion"] as const;
+export const TITLE_KIND_LABELS: Record<(typeof TITLE_KINDS)[number], string> = { apliques: "Apliques", piso: "Piso", mesa: "Mesa", descolgadas: "Descolgadas", varios: "Varios tipos", seleccion: "De un cliente" };
 
 export const SEED_TITLES: BrochureTitles = {
-  cover: { apliques: "Stock apliques decorativos", piso: "Stock lámparas de piso", mesa: "Stock lámparas de mesa", descolgadas: "Stock lámparas descolgadas", seleccion: "Selección para {cliente}" },
-  index: { apliques: "Apliques", piso: "Piso", mesa: "Mesa", descolgadas: "Descolgadas", seleccion: "Selección" },
+  cover: { apliques: "Stock apliques decorativos", piso: "Stock lámparas de piso", mesa: "Stock lámparas de mesa", descolgadas: "Stock lámparas descolgadas", varios: "Stock de iluminación decorativa", seleccion: "Selección para {cliente}" },
+  index: { apliques: "Apliques", piso: "Piso", mesa: "Mesa", descolgadas: "Descolgadas", varios: "Modelos", seleccion: "Selección" },
 };
 
 type Subject = Pick<BrochureData, "kind" | "category" | "clientName" | "period">;
 
 /** Los textos predeterminados de un brochure, según su tipo, su cliente y su mes. */
 export function defaultTexts(b: Subject, settings: BrochureSettings): PageTexts {
-  const kind = b.kind === "demanda" ? "seleccion" : b.category;
+  const kind = b.kind === "demanda" ? "seleccion" : typesOf(b.category).length > 1 ? "varios" : b.category;
   const title = (from: keyof BrochureTitles) => (settings.titles?.[from][kind] || SEED_TITLES[from][kind] || kind).replaceAll("{cliente}", b.clientName ?? "el cliente");
   return {
     coverTitle: title("cover"),
@@ -81,9 +81,9 @@ export function textsOf(b: BrochureData): PageTexts {
   return b.texts ?? defaultTexts(b, b.settings);
 }
 
-/** Cómo se llama un brochure en listas, en el link y en el archivo PDF: el título de su portada y su mes. */
+/** Cómo se llama un brochure en listas, en el link y en el archivo PDF: el título de su portada y su mes, si tiene. */
 export function brochureName(b: BrochureData): string {
-  return `${textsOf(b).coverTitle} · ${periodLabel(b.period)}`;
+  return withMonth(textsOf(b).coverTitle, b.period);
 }
 
 /** Los textos que una versión tenía cambiados frente a sus predeterminados. */

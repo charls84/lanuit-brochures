@@ -11,7 +11,9 @@ import { CATEGORY_LABELS } from "@/lib/db/validation";
 type Category = (typeof CATEGORIES)[number];
 export type FichaRow = { id: string; name: string; variant: string | null; brand: string; category: Category; designer: string | null; thumb: string | null; missing: string[]; smallPhoto: boolean; /** Otra ficha con el mismo texto. */ twin: string | null };
 
-const VIEWS = { incompletas: "Por completar", foto: "Foto pequeña" } as const;
+const VIEWS = { incompletas: "Por completar", foto: "Foto borrosa" } as const;
+/** Cuántas se muestran de una vez: la lista completa es larga, sobre todo en el celular. */
+const STEP = 24;
 type View = keyof typeof VIEWS;
 type Filters = { tipo: string; marca: string; ver: string; q: string };
 
@@ -64,6 +66,7 @@ export function FichasBrowser({ rows }: { rows: FichaRow[] }) {
 
   const count = (over: Partial<Filters>) => rows.filter((r) => passes(r, { ...filters, ...over })).length;
   const shown = rows.filter((r) => passes(r, filters));
+  const [limit, setLimit] = useState(STEP);
   const active = Boolean(tipo || marca || ver || q.trim());
 
   return (
@@ -111,30 +114,37 @@ export function FichasBrowser({ rows }: { rows: FichaRow[] }) {
       {shown.length === 0 ? (
         <p className="card muted">Ninguna ficha coincide con lo que buscas. Prueba con otro nombre o quita los filtros.</p>
       ) : (
-        <ul className="list card">
-          {shown.map((r) => (
-            <li key={r.id} className="list-row">
-              <div className="list-thumb">{r.thumb && <img src={r.thumb} alt="" loading="lazy" />}</div>
-              <div className="list-main">
-                <Link href={`/fichas/${r.id}`} className="list-title">
-                  {r.name}
-                  {r.variant && <span className="muted"> {r.variant}</span>}
+        <>
+          <ul className="ficha-grid">
+            {shown.slice(0, limit).map((r) => (
+              <li key={r.id}>
+                <Link href={`/fichas/${r.id}`}>
+                  <span className="ficha-photo">{r.thumb ? <img src={r.thumb} alt="" loading="lazy" /> : <span className="small muted">Sin foto</span>}</span>
+                  <strong>
+                    {r.name}
+                    {r.variant && <span className="muted"> {r.variant}</span>}
+                  </strong>
+                  <span className="muted small">
+                    {r.brand} · {CATEGORY_LABELS[r.category]}
+                  </span>
                 </Link>
-                <span className="muted small">
-                  {r.brand} · {CATEGORY_LABELS[r.category]}
-                </span>
-              </div>
-              <div className="chips">
-                {r.missing.length === 0 ? <span className="chip ok">Completa</span> : <span className="chip warn">Falta {r.missing.join(" y ")}</span>}
-                {r.smallPhoto && <span className="chip warn">Foto pequeña</span>}
-                {r.twin && <span className="chip warn">Mismo texto que {r.twin}</span>}
-              </div>
-              <Link href={`/fichas/${r.id}`} className="btn ghost" aria-label={`Editar ${r.variant ? `${r.name} ${r.variant}` : r.name}`}>
-                Editar
-              </Link>
-            </li>
-          ))}
-        </ul>
+                {/* Solo se marca lo que hay que atender. */}
+                {(r.missing.length > 0 || r.smallPhoto || r.twin) && (
+                  <span className="chips">
+                    {r.missing.length > 0 && <span className="chip warn">Falta {r.missing.join(" y ")}</span>}
+                    {r.smallPhoto && <span className="chip warn">Foto borrosa</span>}
+                    {r.twin && <span className="chip warn">Mismo texto que {r.twin}</span>}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {shown.length > limit && (
+            <button type="button" className="btn ghost more-btn" onClick={() => setLimit((n) => n + STEP)}>
+              Ver más ({shown.length - limit})
+            </button>
+          )}
+        </>
       )}
     </>
   );

@@ -58,7 +58,7 @@
 /* Cinta de estado */
 .kz-ribbon {
   position: absolute; z-index: 3; top: 10px; left: 10px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
   padding: 4px 9px; border-radius: 999px;
   background: rgba(18, 16, 14, 0.78); color: var(--kz-ink); backdrop-filter: blur(6px);
 }

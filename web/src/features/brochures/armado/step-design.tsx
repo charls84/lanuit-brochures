@@ -6,10 +6,12 @@ import { COMBOS, TEXT_FONTS, TITLE_FONTS, comboOf, type ComboKey } from "@/featu
 import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
 import type { Page } from "@/features/brochure/pages";
 import type { BrochureData } from "@/features/brochure/types";
+import type { FichaView } from "@/features/fichas/data";
 import type { BuilderState } from "../model";
 import { MusicCard } from "./music-card";
+import { PhotoAlert, photoGaps } from "./photo-alert";
 
-export function StepDesign({ s, brochure, pages, update }: { s: BuilderState; brochure: BrochureData; pages: Page[]; update: (patch: Partial<BuilderState>) => void }) {
+export function StepDesign({ s, brochure, pages, fichas, update }: { s: BuilderState; brochure: BrochureData; pages: Page[]; fichas: FichaView[]; update: (patch: Partial<BuilderState>) => void }) {
   const combo = comboOf(s.titleFont, s.textFont);
   const [customFonts, setCustomFonts] = useState(combo === null);
   // Portada y una página de modelo: Galería y Nocturna tienen la misma portada y se distinguen por dentro.
@@ -31,6 +33,7 @@ export function StepDesign({ s, brochure, pages, update }: { s: BuilderState; br
           <div className="templates pairs">
             {(Object.keys(TEMPLATES) as TemplateKey[]).map((t) => {
               const fonts = COMBOS[TEMPLATES[t].combo];
+                const gaps = photoGaps(s.items, fichas, t).length;
               const sample = t === s.template ? brochure : { ...brochure, template: t, titleFont: fonts.title, textFont: fonts.text };
               return (
                 <button key={t} type="button" className="template-btn" aria-pressed={s.template === t} onClick={() => chooseTemplate(t)}>
@@ -42,6 +45,11 @@ export function StepDesign({ s, brochure, pages, update }: { s: BuilderState; br
                   </span>
                   <strong>{TEMPLATES[t].name}</strong>
                   <span className="small muted">{TEMPLATES[t].help}</span>
+                  {gaps > 0 && (
+                    <span className="small warn-text">
+                      {gaps} {gaps === 1 ? "foto" : "fotos"} por mejorar
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -113,7 +121,8 @@ export function StepDesign({ s, brochure, pages, update }: { s: BuilderState; br
           </label>
         </fieldset>
       </section>
-      <MusicCard value={s.music} onChange={(music) => update({ music })} />
+      <PhotoAlert gaps={photoGaps(s.items, fichas, s.template)} total={s.items.length} template={s.template as TemplateKey} />
+    <MusicCard value={s.music} onChange={(music) => update({ music })} />
     </>
   );
 }

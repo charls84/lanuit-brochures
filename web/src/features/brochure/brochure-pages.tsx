@@ -206,12 +206,18 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
         <div id={anchor} className="pg index">
           <div className="x-txt">
             <h4>{t.indexTitle}</h4>
-            {page.entries.map((e) => (
-              <a className="x-row" key={`${e.name}-${e.page}`} href={`#${pageAnchor(e.page, anchorPrefix)}`}>
-                <span>{e.name}</span>
-                <span>{e.page}</span>
-              </a>
-            ))}
+            {page.rows.map((row) =>
+              "heading" in row ? (
+                <div className="x-head" key={row.heading}>
+                  {row.heading}
+                </div>
+              ) : (
+                <a className="x-row" key={`${row.name}-${row.page}`} href={`#${pageAnchor(row.page, anchorPrefix)}`}>
+                  <span>{row.name}</span>
+                  <span>{row.page}</span>
+                </a>
+              ),
+            )}
           </div>
           <div className="x-ph">
             <ChoicePhoto choice={page.photo} mode={mode} />

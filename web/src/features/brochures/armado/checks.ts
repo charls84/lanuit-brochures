@@ -1,12 +1,12 @@
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
 import type { Page } from "@/features/brochure/pages";
-import { formatFor, orientation, pickPhoto } from "@/features/brochure/photos";
 import { TEXT_INFO, TEXT_KEYS } from "@/features/brochure/texts";
 import type { PageTexts } from "@/features/brochure/types";
 import type { FichaView } from "@/features/fichas/data";
-import { fullName, photosOf } from "@/features/fichas/status";
+import { fullName } from "@/features/fichas/status";
 import { missingForBrochure } from "@/lib/db/validation";
 import { formatSize, isLargeEnough, sizeOf, slotMinimum } from "@/lib/images/sizes";
+import { photoGaps } from "./photo-alert";
 import { SLOTS, SLOT_LABELS, isComplete, type BuilderState, type PageTab, type Slot } from "../model";
 
 export type StepKey = "modelos" | "diseno" | "fotos" | "publicar";
@@ -63,15 +63,12 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
     checks.push({ level: "aviso", text: `${SLOT_LABELS[slot]}: la foto es pequeña y puede verse borrosa impresa. Mide ${formatSize(size)}; se recomienda ${formatSize(min)}.`, fix: { label: "Cambiar foto", step: "fotos", slot } });
   }
 
-  const small = chosen.filter(({ f, item }) => {
-    const photos = photosOf(f);
-    return pickPhoto(photos, formatFor(s.template, orientation(photos)))?.quality === "borrosa" || (item.featured && pickPhoto(photos, "completa")?.quality === "borrosa");
-  });
-  if (small.length) {
+  const gaps = [...new Set(photoGaps(s.items, fichas, s.template).map((g) => fullName(g.ficha)))];
+  if (gaps.length) {
     checks.push({
       level: "aviso",
-      text: `${small.length === 1 ? "Un modelo tiene" : `${small.length} modelos tienen`} la foto pequeña para la plantilla ${TEMPLATES[s.template as TemplateKey]?.name ?? s.template}: ${listNames(small.map(({ f }) => fullName(f)))}.`,
-      fix: small.length === 1 ? { label: "Abrir ficha", href: `/fichas/${small[0].f.id}` } : { label: "Ver fichas con foto pequeña", href: "/fichas?ver=foto" },
+      text: `A ${gaps.length === 1 ? "un modelo le" : `${gaps.length} modelos les`} falta una foto para la plantilla ${TEMPLATES[s.template as TemplateKey]?.name ?? s.template}: ${listNames(gaps)}. Usamos la que mejor se adapta.`,
+      fix: { label: "Ver las fotos", step: "diseno" },
     });
   }
   if (!s.stockCutoff) checks.push({ level: "aviso", text: "Sin fecha de corte: la introducción no dice a qué día corresponde el stock.", fix: { label: "Poner fecha", step: "fotos", slot: "intro" } });

@@ -71,6 +71,13 @@
       "when": 1797472542578,
       "tag": "0009_fotos_por_formato",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797472816267,
+      "tag": "0010_mes_opcional_y_forma_de_pagina",
+      "breakpoints": true
     }
   ]
 }

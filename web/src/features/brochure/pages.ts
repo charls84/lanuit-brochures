@@ -1,3 +1,4 @@
+import { CATEGORIES } from "@/lib/db/schema";
 import { CENTER, type PhotoFormat } from "@/lib/images/sizes";
 import type { BrochureData, BrochureModel, PhotoChoice } from "./types";
 
@@ -5,10 +6,13 @@ import type { BrochureData, BrochureModel, PhotoChoice } from "./types";
  * Arma la lista de páginas del brochure con su numeración. El índice sale de aquí,
  * así que siempre coincide con las páginas reales (el brochure de noviembre tenía el índice corrido).
  */
+/** Un renglón del índice: un modelo, o el nombre del tipo cuando el brochure lleva varios. */
+export type IndexRow = { name: string; page: number } | { heading: string };
+
 export type Page =
   | { type: "cover"; photo: PhotoChoice }
   | { type: "intro"; number: number; photo: PhotoChoice; brands: { name: string; logo: BrochureModel["brandLogo"] }[] }
-  | { type: "index"; number: number; photo: PhotoChoice; entries: { name: string; page: number }[] }
+  | { type: "index"; number: number; photo: PhotoChoice; rows: IndexRow[] }
   | { type: "featured"; number: number; model: BrochureModel }
   | { type: "model"; number: number; model: BrochureModel }
   | { type: "quote"; number: number; photo: PhotoChoice }
@@ -21,8 +25,9 @@ function parseDate(value: string): { y: number; m: number; d: number } {
   return { y, m, d };
 }
 
-/** "Diciembre, 2026" */
-export function periodLabel(period: string): string {
+/** "Diciembre, 2026". Sin mes, vacío. */
+export function periodLabel(period: string | null): string {
+  if (!period) return "";
   const { y, m } = parseDate(period);
   const month = MONTHS[m - 1];
   return `${month.charAt(0).toUpperCase()}${month.slice(1)}, ${y}`;
@@ -41,10 +46,25 @@ export function nextPeriod(period: string): string {
 }
 
 /** Nombre del mes con mayúscula: "2027-01-01" → "Enero". */
-export function monthName(period: string): string {
+export function monthName(period: string | null): string {
+  if (!period) return "";
   const month = MONTHS[parseDate(period).m - 1];
   return `${month.charAt(0).toUpperCase()}${month.slice(1)}`;
 }
+
+/** El mes de hoy en Colombia, como primer día: "2026-12-01". */
+export function currentPeriod(): string {
+  return `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit" }).format(new Date())}-01`;
+}
+
+/** Un título con su mes, si lo tiene: "Stock lámparas de mesa · Enero, 2027". */
+export const withMonth = (title: string, period: string | null) => [title, periodLabel(period)].filter(Boolean).join(" · ");
+
+type Category = (typeof CATEGORIES)[number];
+/** Los tipos de luminaria de un brochure mensual: "apliques+mesa" → ["apliques", "mesa"]. */
+export const typesOf = (category: string): Category[] => CATEGORIES.filter((c) => category.split("+").includes(c));
+/** Une los tipos siempre en el mismo orden, para reconocer dos brochures iguales. */
+export const joinTypes = (types: string[]): string => CATEGORIES.filter((c) => types.includes(c)).join("+");
 
 /** Nombre corto de un brochure por su tipo o su cliente, sin mirar los textos que se hayan cambiado. */
 export function coverLine(b: Pick<BrochureData, "kind" | "category" | "clientName">): string {
@@ -55,7 +75,7 @@ export function coverLine(b: Pick<BrochureData, "kind" | "category" | "clientNam
     mesa: "Stock lámparas de mesa",
     descolgadas: "Stock lámparas descolgadas",
   };
-  return line[b.category] ?? `Stock ${b.category}`;
+  return line[b.category] ?? "Stock de iluminación decorativa";
 }
 
 /**
@@ -72,6 +92,27 @@ function defaultPhoto(models: BrochureModel[], position: number, format: PhotoFo
 
 /** Filas del índice que caben en una página sin pisar el pie, en todas las plantillas y tipografías, incluso con un título largo. */
 export const INDEX_ROWS_PER_PAGE = 16;
+/** Un título de tipo ocupa más que un renglón: lleva aire arriba. */
+const HEADING_ROWS = 1.6;
+
+const INDEX_GROUPS: Record<string, string> = { apliques: "Apliques", piso: "Piso", mesa: "Mesa", descolgadas: "Descolgadas" };
+
+/** Reparte los renglones en páginas. Un título de tipo nunca queda solo al final de una. */
+function splitIndex(rows: IndexRow[]): IndexRow[][] {
+  const pages: IndexRow[][] = [[]];
+  let used = 0;
+  for (const [i, row] of rows.entries()) {
+    const cost = "heading" in row ? HEADING_ROWS : 1;
+    const next = "heading" in row && i + 1 < rows.length ? 1 : 0;
+    if (used + cost + next > INDEX_ROWS_PER_PAGE) {
+      pages.push([]);
+      used = 0;
+    }
+    pages[pages.length - 1].push(row);
+    used += cost;
+  }
+  return pages;
+}
 
 export function buildPages(b: BrochureData): Page[] {
   const cover = b.cover ?? defaultPhoto(b.models, 0, "completa");
@@ -81,25 +122,24 @@ export function buildPages(b: BrochureData): Page[] {
   for (const m of b.models) if (!brands.some((x) => x.name === m.brand)) brands.push({ name: m.brand, logo: m.brandLogo });
   pages.push({ type: "intro", number: 2, photo: b.intro ?? defaultPhoto(b.models, 1, "vertical"), brands });
 
+  // El índice ocupa tantas páginas como haga falta; los modelos empiezan después. Con varios tipos va agrupado.
+  const types = [...new Set(b.models.map((m) => m.category))];
+  const groups = types.length > 1 ? types.map((t) => ({ heading: INDEX_GROUPS[t] ?? t, models: b.models.filter((m) => m.category === t) })) : [{ heading: null, models: b.models }];
+  const build = (pageOf: (m: BrochureModel) => number) => splitIndex(groups.flatMap((g): IndexRow[] => [...(g.heading ? [{ heading: g.heading }] : []), ...g.models.map((m) => ({ name: modelName(m), page: pageOf(m) }))]));
+  const indexPages = build(() => 0).length;
+
   // Página de cada modelo: un modelo destacado ocupa dos (foto completa + ficha). El índice apunta a la primera.
-  // El índice ocupa tantas páginas como haga falta; los modelos empiezan después.
-  const indexPages = Math.max(1, Math.ceil(b.models.length / INDEX_ROWS_PER_PAGE));
   let next = 3 + indexPages;
-  const entries: { name: string; page: number }[] = [];
+  const first = new Map<BrochureModel, number>();
   const modelPages: Page[] = [];
   for (const model of b.models) {
-    entries.push({ name: model.variant ? `${model.name} ${model.variant}` : model.name, page: next });
+    first.set(model, next);
     if (model.featured) modelPages.push({ type: "featured", number: next++, model });
     modelPages.push({ type: "model", number: next++, model });
   }
-  for (let i = 0; i < indexPages; i++) {
-    pages.push({
-      type: "index",
-      number: 3 + i,
-      // La foto elegida va en la primera página del índice; las siguientes toman la del modelo que sigue.
-      photo: i === 0 ? (b.index ?? defaultPhoto(b.models, 2, "vertical")) : defaultPhoto(b.models, 2 + i, "vertical"),
-      entries: entries.slice(i * INDEX_ROWS_PER_PAGE, (i + 1) * INDEX_ROWS_PER_PAGE),
-    });
+  for (const [i, rows] of build((m) => first.get(m) ?? 0).entries()) {
+    // La foto elegida va en la primera página del índice; las siguientes toman la del modelo que sigue.
+    pages.push({ type: "index", number: 3 + i, photo: i === 0 ? (b.index ?? defaultPhoto(b.models, 2, "vertical")) : defaultPhoto(b.models, 2 + i, "vertical"), rows });
   }
   pages.push(...modelPages);
 

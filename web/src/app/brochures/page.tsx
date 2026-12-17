@@ -5,7 +5,7 @@ import { TopBar } from "@/components/top-bar";
 import { Unavailable } from "@/components/unavailable";
 import { BrochuresBrowser } from "@/features/brochures/brochures-browser";
 import { listBrochuresAdmin } from "@/features/brochures/data";
-import { monthOptions } from "@/features/brochures/months";
+import { currentPeriod } from "@/features/brochure/pages";
 import { NewBrochureForm } from "@/features/brochures/new-brochure-form";
 
 export const metadata: Metadata = { title: "Brochures · Brochures La Nuit" };
@@ -21,13 +21,12 @@ async function BrochureList({ searchParams }: { searchParams: PageProps<"/brochu
   const items = await listBrochuresAdmin();
   return (
     <>
-      <NewBrochureForm key={startOpen ? "abierto" : "cerrado"} months={monthOptions(12)} startOpen={startOpen} />
+      <NewBrochureForm key={startOpen ? "abierto" : "cerrado"} thisMonth={currentPeriod()} startOpen={startOpen} />
       {items.length === 0 ? (
         <p className="card muted">Todavía no hay brochures. Crea el primero.</p>
       ) : (
         <BrochuresBrowser
           rows={items.map(({ meta, data, publishedVersion, updatedAt }) => ({ meta, data, edited: editedFormat.format(updatedAt), live: publishedVersion !== null }))}
-          months={monthOptions(12)}
         />
       )}
     </>
@@ -41,7 +40,7 @@ export default function BrochuresPage({ searchParams }: PageProps<"/brochures">)
       <main className="wrap">
         <div className="lead">
           <h1>Brochures</h1>
-          <p className="muted">Arma el brochure del mes o uno para un cliente con las fichas completas. Duplícalo para el mes siguiente, o para el mismo mes si quieres comparar varias opciones y publicar la mejor.</p>
+          <p className="muted">Arma uno por tipo de luminaria o para un cliente. Duplícalo para otro mes, o para comparar varias opciones y publicar la mejor.</p>
         </div>
         <Suspense fallback={<div className="card skeleton" aria-busy="true" />}>
           <BrochureList searchParams={searchParams} />

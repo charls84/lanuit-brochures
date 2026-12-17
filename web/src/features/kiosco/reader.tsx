@@ -360,7 +360,7 @@ export function Reader({ item, startPage = 0, editLink = true, onClose }: Props)
         <header className="reader-bar">
           <div className="reader-title">
             <strong>{item.title}</strong>
-            <span>{item.periodLabel}</span>
+            {item.periodLabel && <span>{item.periodLabel}</span>}
           </div>
           <div className="reader-actions">
             {web && (

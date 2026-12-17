@@ -100,6 +100,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
       product: img(ficha.productAssetId),
       featured: item.featured,
       comingSoon: item.comingSoon,
+      layout: item.layout,
     })),
   };
 }

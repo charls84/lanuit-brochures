@@ -23,7 +23,8 @@ export type SlotChoice = { assetId: string; framing: Framing } | null;
 
 /** Lo que Sofía cambia en el armado. Se guarda solo, todo junto. */
 export type BuilderState = {
-  items: { fichaId: string; featured: boolean; comingSoon: boolean }[];
+  /** `layout`: forma de la página; null = la de la foto principal. */
+  items: { fichaId: string; featured: boolean; comingSoon: boolean; layout: "vertical" | "horizontal" | null }[];
   cover: SlotChoice;
   back: SlotChoice;
   intro: SlotChoice;
@@ -52,7 +53,7 @@ export type BrochureMeta = {
   kind: "mensual" | "demanda";
   category: string;
   clientName: string | null;
-  period: string;
+  period: string | null;
   status: string;
   /** Momento del último guardado (ISO): evita que dos pestañas se pisen los cambios. */
   updatedAt: string;
@@ -71,7 +72,7 @@ const slotSchema = z.object({ assetId: z.string().uuid(), framing: framingSchema
 
 export const builderSchema = z.object({
   items: z
-    .array(z.object({ fichaId: z.string().uuid(), featured: z.boolean(), comingSoon: z.boolean() }))
+    .array(z.object({ fichaId: z.string().uuid(), featured: z.boolean(), comingSoon: z.boolean(), layout: z.enum(["vertical", "horizontal"]).nullable() }))
     .max(80, "Un brochure puede tener hasta 80 modelos.")
     .refine((items) => new Set(items.map((i) => i.fichaId)).size === items.length, "Hay un modelo repetido."),
   cover: slotSchema,
@@ -127,6 +128,7 @@ export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas:
         product: img(f.photos.producto),
         featured: item.featured,
         comingSoon: item.comingSoon,
+        layout: item.layout,
       },
     ];
   });

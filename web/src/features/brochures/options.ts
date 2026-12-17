@@ -1,11 +1,11 @@
 import "server-only";
-import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import type { BrochureOption } from "./model";
 
 const { brochures, brochureItems, brochureVersions } = schema;
 
-export type BrochureFields = { kind: "mensual" | "demanda"; category: string; clientName: string | null; period: string };
+export type BrochureFields = { kind: "mensual" | "demanda"; category: string; clientName: string | null; period: string | null };
 
 const editedFormat = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
 
@@ -18,7 +18,7 @@ export async function listOptions(f: BrochureFields): Promise<BrochureOption[]> 
   const rows = await database
     .select()
     .from(brochures)
-    .where(and(eq(brochures.kind, f.kind), eq(brochures.period, f.period), f.kind === "mensual" ? eq(brochures.category, f.category) : sql`lower(${brochures.clientName}) = lower(${f.clientName ?? ""})`))
+    .where(and(eq(brochures.kind, f.kind), f.period ? eq(brochures.period, f.period) : isNull(brochures.period), f.kind === "mensual" ? eq(brochures.category, f.category) : sql`lower(${brochures.clientName}) = lower(${f.clientName ?? ""})`))
     .orderBy(asc(brochures.createdAt));
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);

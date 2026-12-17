@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { getBrochure, getPublishedVersion, listVersions, type VersionSummary } from "@/features/brochure/data";
 import { trackOf } from "@/features/brochure/music";
@@ -21,7 +21,9 @@ export type BrochureListItem = { meta: BrochureMeta; data: BrochureData; updated
 /** Brochures del más reciente al más antiguo, con lo necesario para mostrar su portada. */
 export async function listBrochuresAdmin(): Promise<BrochureListItem[]> {
   await connection();
-  const rows = await db().select().from(brochures).orderBy(desc(brochures.period), desc(brochures.createdAt));
+  const rows = await db().select().from(brochures)
+    // Los que van sin mes se ubican por el mes en que se crearon.
+    .orderBy(desc(sql`coalesce(${brochures.period}, date_trunc('month', ${brochures.createdAt})::date)`), desc(brochures.createdAt));
   const items = await Promise.all(
     rows.map(async (r): Promise<BrochureListItem | null> => {
       const [data, versions] = await Promise.all([getBrochure(r.slug), listVersions(r.id)]);
@@ -90,7 +92,7 @@ export async function getBuilderData(id: string): Promise<BuilderData | null> {
     published,
     options,
     initial: {
-      items: items.map((i) => ({ fichaId: i.fichaId, featured: i.featured, comingSoon: i.comingSoon })),
+      items: items.map((i) => ({ fichaId: i.fichaId, featured: i.featured, comingSoon: i.comingSoon, layout: i.layout })),
       cover: slot(row.coverAssetId, row.coverFraming),
       back: slot(row.backAssetId, row.backFraming),
       intro: slot(row.introAssetId, row.introFraming),

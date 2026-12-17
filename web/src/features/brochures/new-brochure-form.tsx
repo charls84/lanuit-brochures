@@ -2,22 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CATEGORIES } from "@/lib/db/schema";
-import { CATEGORY_LABELS } from "@/lib/db/validation";
 import { createBrochure, type ExistingBrochures } from "./actions";
 import { ExistingNotice } from "./existing-notice";
-import type { MonthOption } from "./months";
+import { MonthPicker } from "./month-picker";
+import { TypePicker } from "./type-picker";
 
-type Category = (typeof CATEGORIES)[number];
-
-/** Formulario para crear un borrador. `months` llega del servidor: este mes y los once siguientes. */
-export function NewBrochureForm({ months, startOpen = false }: { months: MonthOption[]; /** Llegó desde "Nuevo brochure": el formulario ya está abierto. */ startOpen?: boolean }) {
+/** Formulario para crear un borrador. Los mensuales proponen el mes de hoy; los de cliente van sin fecha, salvo que se active. */
+export function NewBrochureForm({ thisMonth, startOpen = false }: { thisMonth: string; /** Llegó desde "Nuevo brochure": el formulario ya está abierto. */ startOpen?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(startOpen);
   const [kind, setKind] = useState<"mensual" | "demanda">("mensual");
-  const [category, setCategory] = useState<Category>("apliques");
+  const [category, setCategory] = useState("apliques");
   const [clientName, setClientName] = useState("");
-  const [period, setPeriod] = useState(months[0]?.value ?? "");
+  const [period, setPeriod] = useState<string | null>(thisMonth);
   const [error, setError] = useState<string | null>(null);
   const [existing, setExisting] = useState<ExistingBrochures | null>(null);
   const [pending, start] = useTransition();
@@ -36,6 +33,11 @@ export function NewBrochureForm({ months, startOpen = false }: { months: MonthOp
   function reset() {
     setError(null);
     setExisting(null);
+  }
+
+  function choose(next: "mensual" | "demanda") {
+    setKind(next);
+    setPeriod(next === "mensual" ? thisMonth : null);
   }
 
   function onCreate(force = false) {
@@ -64,23 +66,20 @@ export function NewBrochureForm({ months, startOpen = false }: { months: MonthOp
       <fieldset className="field">
         <legend>Tipo de brochure</legend>
         <label className="chk">
-          <input type="radio" name="nb-kind" checked={kind === "mensual"} onChange={() => setKind("mensual")} /> Mensual, por tipo de luminaria
+          <input type="radio" name="nb-kind" checked={kind === "mensual"} onChange={() => choose("mensual")} /> Por tipo de luminaria
         </label>
         <label className="chk">
-          <input type="radio" name="nb-kind" checked={kind === "demanda"} onChange={() => setKind("demanda")} /> Para un cliente o proyecto
+          <input type="radio" name="nb-kind" checked={kind === "demanda"} onChange={() => choose("demanda")} /> Para un cliente o proyecto
         </label>
       </fieldset>
       {kind === "mensual" ? (
-        <div className="field">
-          <label htmlFor="nb-cat">Tipo de luminaria</label>
-          <select id="nb-cat" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
-        </div>
+        <TypePicker
+          value={category}
+          onChange={(v) => {
+            reset();
+            setCategory(v);
+          }}
+        />
       ) : (
         <div className="field">
           <label htmlFor="nb-client">Nombre del cliente o proyecto</label>
@@ -90,16 +89,15 @@ export function NewBrochureForm({ months, startOpen = false }: { months: MonthOp
           </span>
         </div>
       )}
-      <div className="field">
-        <label htmlFor="nb-month">Mes del brochure</label>
-        <select id="nb-month" value={period} onChange={(e) => setPeriod(e.target.value)}>
-          {months.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <MonthPicker
+        key={kind}
+        value={period}
+        suggested={thisMonth}
+        onChange={(p) => {
+          reset();
+          setPeriod(p);
+        }}
+      />
       {existing && <ExistingNotice existing={existing} pending={pending} onForce={() => onCreate(true)} onCancel={() => setExisting(null)} />}
       <div className="row" hidden={existing !== null}>
         <button type="submit" className="btn" disabled={pending}>

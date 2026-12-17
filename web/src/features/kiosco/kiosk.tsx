@@ -122,7 +122,7 @@ function Shelf({ id, title, items, onRead, withNew = false }: { id: string; titl
           const ribbon = RIBBON[item.status];
           return (
             <li key={item.id} className="kz-card">
-              <button type="button" className="kz-cover" onClick={() => onRead(item)} aria-label={`Hojear ${item.title}, ${item.periodLabel}${item.label ? `, ${item.label}` : ""}`}>
+              <button type="button" className="kz-cover" onClick={() => onRead(item)} aria-label={[`Hojear ${item.title}`, item.periodLabel, item.label].filter(Boolean).join(", ")}>
                 <Cover item={item} prefix={`s${item.id.slice(0, 6)}-`} />
                 <span className={`kz-ribbon ${ribbon.tone}`}>{ribbon.label}</span>
               </button>
@@ -136,7 +136,8 @@ function Shelf({ id, title, items, onRead, withNew = false }: { id: string; titl
                     <br />
                   </>
                 )}
-                {item.periodLabel} · {item.models} {item.models === 1 ? "modelo" : "modelos"}
+                {item.periodLabel && `${item.periodLabel} · `}
+                {item.models} {item.models === 1 ? "modelo" : "modelos"}
               </span>
             </li>
           );

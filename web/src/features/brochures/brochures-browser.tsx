@@ -4,39 +4,40 @@ import Link from "next/link";
 import { useState } from "react";
 import { FacetSelect, fold } from "@/components/facet-select";
 import { BrochureFrame, PageView } from "@/features/brochure/brochure-pages";
-import { buildPages, periodLabel } from "@/features/brochure/pages";
+import { buildPages, periodLabel, typesOf } from "@/features/brochure/pages";
 import { brochureName } from "@/features/brochure/texts";
 import type { BrochureData } from "@/features/brochure/types";
 import { CATEGORIES } from "@/lib/db/schema";
 import { CATEGORY_LABELS } from "@/lib/db/validation";
 import { DuplicateButton } from "./duplicate-button";
 import type { BrochureMeta } from "./model";
-import type { MonthOption } from "./months";
 
 const STATES = { publicado: "Publicado", cambios: "Cambios sin publicar", borrador: "Borrador", retirado: "Retirado" } as const;
 type State = keyof typeof STATES;
 export type BrochureRow = { meta: BrochureMeta; data: BrochureData; /** Fecha del último cambio, ya escrita. */ edited: string; live: boolean };
 
 const stateOf = (r: BrochureRow): State => (r.meta.retired ? "retirado" : !r.live ? "borrador" : r.meta.status === "publicado" ? "publicado" : "cambios");
-const typeOf = (r: BrochureRow) => (r.meta.kind === "demanda" ? "cliente" : r.meta.category);
+const typesIn = (r: BrochureRow): string[] => (r.meta.kind === "demanda" ? ["cliente"] : typesOf(r.meta.category));
+/** Filtro para los que van sin fecha. */
+const NO_MONTH = "sin";
 
 type Filters = { q: string; state: string; type: string; month: string };
 const passes = (r: BrochureRow, f: Filters) =>
   (!f.state || stateOf(r) === f.state) &&
-  (!f.type || typeOf(r) === f.type) &&
-  (!f.month || r.meta.period === f.month) &&
+  (!f.type || typesIn(r).includes(f.type)) &&
+  (!f.month || (r.meta.period ?? NO_MONTH) === f.month) &&
   // También por los modelos que lleva: "¿en cuál puse Tolomeo?".
   (!f.q.trim() || fold(`${brochureName(r.data)} ${r.meta.clientName ?? ""} ${r.meta.label ?? ""} ${r.data.models.map((m) => `${m.name} ${m.brand}`).join(" ")}`).includes(fold(f.q.trim())));
 
 const NONE: Filters = { q: "", state: "", type: "", month: "" };
 
-export function BrochuresBrowser({ rows, months }: { rows: BrochureRow[]; months: MonthOption[] }) {
+export function BrochuresBrowser({ rows }: { rows: BrochureRow[] }) {
   const [f, setF] = useState<Filters>(NONE);
   const set = (patch: Partial<Filters>) => setF((prev) => ({ ...prev, ...patch }));
   const count = (patch: Partial<Filters>) => rows.filter((r) => passes(r, { ...f, ...patch })).length;
   const shown = rows.filter((r) => passes(r, f));
   const active = Object.values(f).some((v) => v.trim());
-  const periods = [...new Set(rows.map((r) => r.meta.period))].sort().reverse();
+  const periods = [...new Set(rows.flatMap((r) => (r.meta.period ? [r.meta.period] : [])))].sort().reverse();
 
   return (
     <>
@@ -55,7 +56,7 @@ export function BrochuresBrowser({ rows, months }: { rows: BrochureRow[]; months
             count={(v) => count({ type: v })}
             onChange={(v) => set({ type: v })}
           />
-          <FacetSelect label="Filtrar por mes" all="Todos los meses" value={f.month} options={periods.map((p) => ({ value: p, label: periodLabel(p).replace(",", "") }))} count={(v) => count({ month: v })} onChange={(v) => set({ month: v })} />
+          <FacetSelect label="Filtrar por mes" all="Todos los meses" value={f.month} options={[...periods.map((p) => ({ value: p, label: periodLabel(p).replace(",", "") })), ...(rows.some((r) => !r.meta.period) ? [{ value: NO_MONTH, label: "Sin mes" }] : [])]} count={(v) => count({ month: v })} onChange={(v) => set({ month: v })} />
           {active && (
             <button type="button" className="text-btn" onClick={() => setF(NONE)}>
               Quitar filtros
@@ -95,7 +96,7 @@ export function BrochuresBrowser({ rows, months }: { rows: BrochureRow[]; months
                   <Link href={`/brochures/${meta.id}`} className="btn">
                     Abrir
                   </Link>
-                  <DuplicateButton meta={meta} months={months} />
+                  <DuplicateButton meta={meta} />
                 </div>
               </li>
             );

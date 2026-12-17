@@ -73,8 +73,8 @@ export type BrochureData = {
   kind: "mensual" | "demanda";
   category: string;
   clientName: string | null;
-  /** Primer día del mes, AAAA-MM-DD. */
-  period: string;
+  /** Primer día del mes, AAAA-MM-DD. null: va sin fecha. */
+  period: string | null;
   stockCutoff: string | null;
   /** Plantilla (galeria, revista, nocturna, color), color del mes y tipografías. */
   template: string;

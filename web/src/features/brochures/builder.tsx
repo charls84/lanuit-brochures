@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import type { VersionSummary } from "@/features/brochure/data";
-import { buildPages, periodLabel } from "@/features/brochure/pages";
+import { buildPages, periodLabel, withMonth } from "@/features/brochure/pages";
 import { brochureName, defaultTexts, textsOf } from "@/features/brochure/texts";
 import type { BrochureData, BrochureSettings } from "@/features/brochure/types";
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import { Reader } from "@/features/kiosco/reader";
 import { BackupNotice } from "@/components/save-bar";
+import { CATEGORIES } from "@/lib/db/schema";
 import { useLeaveGuard } from "@/lib/leave-guard";
 import { deleteBrochure, discardChanges, publishBrochure, retireBrochure, startChanges } from "./actions";
 import { reviewBrochure, type StepKey } from "./armado/checks";
@@ -23,7 +24,6 @@ import type { LibraryChoice } from "./data";
 import { DuplicateButton } from "./duplicate-button";
 import { InfoForm } from "./info-form";
 import { SLOTS, SLOT_LABELS, assemble, optionName, OPTION_STATE, type BrochureMeta, type BrochureOption, type BuilderState, type PageTab } from "./model";
-import type { MonthOption } from "./months";
 
 /** `short` es el nombre en el celular. */
 const STEPS: { key: StepKey; label: string; short: string }[] = [
@@ -50,14 +50,13 @@ type Props = {
   published: BrochureData | null;
   /** Todas las opciones de este mes, incluida esta. */
   options: BrochureOption[];
-  months: MonthOption[];
 };
 
 /**
  * Armado de un brochure en cuatro pasos, con las páginas siempre al lado. Se guarda solo.
  * Publicado, muestra lo que ven los clientes y las acciones sobre el link; para editar se pulsa Hacer cambios.
  */
-export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, library: savedLibrary, versions, published, options, months }: Props) {
+export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, library: savedLibrary, versions, published, options }: Props) {
   const router = useRouter();
   const locked = meta.status === "publicado";
   const live = meta.retired ? null : (versions[0] ?? null);
@@ -106,9 +105,9 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
   // Publicado: se muestra la versión congelada, que es la que ven los clientes (las fichas pudieron cambiar después).
   const brochure = locked && published ? published : assemble(meta, settings, fichaMap, slotImages, s);
   const pages = buildPages(brochure);
-  // El índice puede ocupar varias páginas: se juntan sus filas para saber en qué página queda cada modelo.
-  const entries = pages.flatMap((p) => (p.type === "index" ? p.entries : []));
-  const pageOf = new Map(brochure.models.map((m, i) => [m.fichaId, entries[i]?.page]));
+  // La primera página de cada modelo: la de la foto completa, si está destacado.
+  const pageOf = new Map<string, number>();
+  for (const p of pages) if ((p.type === "model" || p.type === "featured") && !pageOf.has(p.model.fichaId)) pageOf.set(p.model.fichaId, p.number);
   const named = options.map((o, i) => ({ ...o, name: optionName(o, i) }));
   const others = named.filter((o) => o.id !== meta.id);
   const spare = others.filter((o) => o.state === "borrador");
@@ -148,8 +147,14 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
   }
 
   function addModels(ids: string[]) {
-    update({ items: [...s.items, ...ids.map((fichaId) => ({ fichaId, featured: false, comingSoon: false }))] });
+    update({ items: [...s.items, ...ids.map((fichaId) => ({ fichaId, featured: false, comingSoon: false, layout: null }))] });
     show(`modelo:${ids[ids.length - 1]}`);
+  }
+
+  /** Junta los modelos por tipo, en el orden de siempre, sin cambiar el orden dentro de cada uno. */
+  function sortByType() {
+    const rank = (id: string) => CATEGORIES.indexOf(fichaMap.get(id)?.category ?? "apliques");
+    update({ items: [...s.items].sort((a, b) => rank(a.fichaId) - rank(b.fichaId)) });
   }
 
   /** Al quitar un modelo, las páginas que usaban su foto vuelven a la automática, y se dice. */
@@ -252,7 +257,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
           </Link>
           <h1>{title}</h1>
           {others.length > 0 && (
-            <nav className="options" aria-label={`Opciones de ${periodLabel(meta.period)}`}>
+            <nav className="options" aria-label={withMonth("Opciones", meta.period)}>
               {named.map((o) => (
                 <Link key={o.id} href={`/brochures/${o.id}`} aria-current={o.id === meta.id ? "page" : undefined}>
                   <strong>{o.name}</strong>
@@ -269,13 +274,13 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
             {!locked && live && <span className="chip warn">Cambios sin publicar · el link muestra la versión {live.version}</span>}
             {!locked && !editingInfo && (
               <button type="button" className="text-btn" onClick={() => setEditingInfo(true)}>
-                {meta.kind === "demanda" ? "Editar cliente, mes o nombre" : "Editar mes o nombre"}
+                {meta.kind === "demanda" ? "Editar cliente, mes o nombre" : "Editar tipos, mes o nombre"}
               </button>
             )}
           </div>
         </div>
         <div className="row builder-head-actions">
-          <DuplicateButton meta={meta} months={months} before={locked ? undefined : save} />
+          <DuplicateButton meta={meta} before={locked ? undefined : save} />
           {!locked && live && (
             <ConfirmAction
               key="descartar"
@@ -294,7 +299,6 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
       {editingInfo && !locked && (
         <InfoForm
           meta={meta}
-          months={months}
           shared={versions.length > 0}
           before={flush}
           onCancel={() => setEditingInfo(false)}
@@ -436,7 +440,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
               </section>
               {spare.length > 0 && (
                 <section className="card" aria-labelledby="b-otras">
-                  <h2 id="b-otras">Otras opciones de este mes</h2>
+                  <h2 id="b-otras">Otras opciones</h2>
                   <p className="muted small">
                     {spare.length === 1 ? "Queda un borrador que no publicaste" : `Quedan ${spare.length} borradores que no publicaste`}: {spare.map((o) => o.name).join(", ")}. Puedes conservarlos o borrarlos.
                   </p>
@@ -467,6 +471,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
               onAdd={addModels}
               onRemove={removeModel}
               onMove={moveItem}
+              onSort={sortByType}
               onSet={(id, patch) => {
                 update({ items: s.items.map((i) => (i.fichaId === id ? { ...i, ...patch } : i)) });
                 show(`modelo:${id}`);
@@ -474,7 +479,7 @@ export function BrochureBuilder({ meta, initial, settings, fichas, ownPhotos, li
               onShow={(id) => show(`modelo:${id}`)}
             />
           )}
-          {!locked && step === "diseno" && <StepDesign s={s} brochure={brochure} pages={pages} update={update} />}
+          {!locked && step === "diseno" && <StepDesign s={s} brochure={brochure} pages={pages} fichas={fichas} update={update} />}
           {!locked && step === "fotos" && (
             <StepPhotos
               s={s}

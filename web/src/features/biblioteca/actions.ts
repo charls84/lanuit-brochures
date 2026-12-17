@@ -3,7 +3,7 @@
 import { eq, or } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { coverLine, periodLabel } from "@/features/brochure/pages";
+import { coverLine, withMonth } from "@/features/brochure/pages";
 import { adminOrError } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
 import { processImage } from "@/lib/images/process";
@@ -110,7 +110,7 @@ export async function removeLibraryPhoto(id: string): Promise<SimpleResult> {
       .from(brochures)
       .where(or(eq(brochures.coverAssetId, photo.assetId), eq(brochures.backAssetId, photo.assetId), eq(brochures.introAssetId, photo.assetId), eq(brochures.indexAssetId, photo.assetId), eq(brochures.quoteAssetId, photo.assetId)));
     if (using.length) {
-      const names = using.map((b) => `${coverLine(b)} · ${periodLabel(b.period)}`).join("; ");
+      const names = using.map((b) => withMonth(coverLine(b), b.period)).join("; ");
       return { ok: false, message: `La usa ${using.length === 1 ? "el brochure" : "los brochures"} ${names}. Cámbiala ahí antes de quitarla.` };
     }
     await database.delete(libraryPhotos).where(eq(libraryPhotos.id, id));
