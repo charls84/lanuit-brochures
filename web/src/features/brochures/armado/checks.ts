@@ -1,11 +1,12 @@
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
-import { modelFraming, type Page } from "@/features/brochure/pages";
+import type { Page } from "@/features/brochure/pages";
+import { formatFor, orientation, pickPhoto } from "@/features/brochure/photos";
 import { TEXT_INFO, TEXT_KEYS } from "@/features/brochure/texts";
 import type { PageTexts } from "@/features/brochure/types";
 import type { FichaView } from "@/features/fichas/data";
-import { fullName } from "@/features/fichas/status";
+import { fullName, photosOf } from "@/features/fichas/status";
 import { missingForBrochure } from "@/lib/db/validation";
-import { MIN_SIZE, ambientMinimum, formatSize, isLargeEnough, slotMinimum, type Size } from "@/lib/images/sizes";
+import { formatSize, isLargeEnough, sizeOf, slotMinimum } from "@/lib/images/sizes";
 import { SLOTS, SLOT_LABELS, isComplete, type BuilderState, type PageTab, type Slot } from "../model";
 
 export type StepKey = "modelos" | "diseno" | "fotos" | "publicar";
@@ -14,7 +15,6 @@ export type StepKey = "modelos" | "diseno" | "fotos" | "publicar";
 export type Check = { level: "falta" | "aviso" | "listo"; text: string; fix?: { label: string; step: StepKey; slot?: PageTab } | { label: string; href: string } };
 
 const listNames = (names: string[]) => (names.length <= 6 ? names.join(", ") : `${names.slice(0, 5).join(", ")} y ${names.length - 5} más`);
-const sizeOf = (a: { width: number | null; height: number | null } | null | undefined): Size | null => (a?.width && a.height ? { width: a.width, height: a.height } : null);
 
 /** Ficha cuya foto de ambiente está puesta en una página, si esa ficha no está en el brochure. */
 export function strangerIn(slot: Slot, s: BuilderState, fichas: FichaView[]): FichaView | null {
@@ -64,8 +64,8 @@ export function reviewBrochure(s: BuilderState, pages: Page[], fichas: FichaView
   }
 
   const small = chosen.filter(({ f, item }) => {
-    const size = sizeOf(f.photos.ambiente);
-    return size && !isLargeEnough(size, item.featured ? MIN_SIZE.paginaCompleta : ambientMinimum(s.template, size), (item.featured ? f.framing : modelFraming(f, s.template)).zoom);
+    const photos = photosOf(f);
+    return pickPhoto(photos, formatFor(s.template, orientation(photos)))?.quality === "borrosa" || (item.featured && pickPhoto(photos, "completa")?.quality === "borrosa");
   });
   if (small.length) {
     checks.push({

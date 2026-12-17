@@ -21,7 +21,6 @@ export const PHOTO_REQUIRED: Record<PhotoKind, boolean> = { ambiente: true, dibu
 /** Mínimos por recuadro. `ambiente…` vale para Galería, Nocturna y Color, que usan el mismo. */
 export const MIN_SIZE = {
   ambienteVertical: { width: 446, height: 735 },
-  ambienteHorizontal: { width: 1016, height: 508 },
   /** Plantilla Revista: la foto va hasta el borde, así que necesita más píxeles. */
   revistaVertical: { width: 596, height: 1755 },
   revistaHorizontal: { width: 1240, height: 744 },
@@ -40,42 +39,50 @@ export const MIN_SIZE = {
   indice: { width: 446, height: 735 },
 } satisfies Record<string, Size>;
 
-/** Lo que conviene pedir para una ficha: alcanza para todas las plantillas (la vertical, también a página completa). */
-export const RECOMMENDED = { vertical: { width: 1250, height: 1875 }, horizontal: { width: 1600, height: 1000 } } satisfies Record<string, Size>;
+/**
+ * Formatos de la foto de ambiente de una ficha. Con una sola foto (la principal) alcanza; las demás son opcionales y
+ * evitan que una plantilla corte la lámpara o la agrande de más. `min` es el recuadro a 150 ppp; `ideal`, lo que conviene pedir.
+ */
+export const PHOTO_FORMATS = ["vertical", "alta", "horizontal", "completa"] as const;
+export type PhotoFormat = (typeof PHOTO_FORMATS)[number];
+export const FORMATS: Record<PhotoFormat, { name: string; use: string; lamp: string; min: Size; ideal: Size }> = {
+  vertical: { name: "Vertical", use: "Galería, Nocturna y Color", lamp: "Lámpara centrada, con aire a los lados.", min: MIN_SIZE.ambienteVertical, ideal: { width: 1000, height: 1650 } },
+  alta: { name: "Vertical alta", use: "Revista", lamp: "Encuadre alto y angosto: la lámpara al centro.", min: MIN_SIZE.revistaVertical, ideal: { width: 700, height: 2060 } },
+  horizontal: { name: "Horizontal", use: "Todas las plantillas", lamp: "Lámpara centrada, con aire arriba y abajo.", min: MIN_SIZE.revistaHorizontal, ideal: { width: 1600, height: 960 } },
+  completa: { name: "Página completa", use: "Modelo destacado", lamp: "Deja libre la parte de abajo: ahí va el nombre.", min: MIN_SIZE.paginaCompleta, ideal: { width: 1500, height: 2120 } },
+};
+export const CENTER = { x: 50, y: 50, zoom: 1 };
+
+/** Las medidas de una imagen, si se conocen. */
+export function sizeOf(image: { width: number | null; height: number | null } | null | undefined): Size | null {
+  return image?.width && image.height ? { width: image.width, height: image.height } : null;
+}
 
 export function orientationOf(size: Size): "vertical" | "horizontal" {
   return size.width > size.height ? "horizontal" : "vertical";
 }
 
-export function minimumFor(kind: PhotoKind, size?: Size): Size {
-  if (kind === "dibujo") return MIN_SIZE.dibujo;
-  if (kind === "producto") return MIN_SIZE.producto;
-  if (size && orientationOf(size) === "horizontal") return MIN_SIZE.ambienteHorizontal;
-  return MIN_SIZE.ambienteVertical;
+/** Mínimo del dibujo y de la foto de producto. */
+export function minimumFor(kind: "dibujo" | "producto"): Size {
+  return kind === "dibujo" ? MIN_SIZE.dibujo : MIN_SIZE.producto;
 }
+
+/** Cómo se verá impresa. Nítida: 150 ppp o más. Aceptable: hasta 110 ppp, casi no se nota. Borrosa: menos. */
+export type Quality = "nitida" | "aceptable" | "borrosa";
+export const QUALITY_LABELS: Record<Quality, string> = { nitida: "Nítida", aceptable: "Aceptable", borrosa: "Borrosa" };
 
 /**
- * ¿La foto alcanza para llenar el recuadro sin verse borrosa? La foto se recorta para llenar el
- * recuadro (como object-fit: cover), así que basta con que el lado más ajustado alcance.
+ * Calidad de una foto en un recuadro. La foto se recorta para llenarlo (como object-fit: cover), así que cuenta
+ * el lado más ajustado.
  */
-export function isLargeEnough(size: Size, box: Size, zoom = 1): boolean {
+export function qualityOf(size: Size, box: Size, zoom = 1): Quality {
   const scale = Math.max(box.width / size.width, box.height / size.height) * zoom;
-  return scale <= 1.02;
+  return scale <= 1.02 ? "nitida" : scale <= 1.36 ? "aceptable" : "borrosa";
 }
 
-/** Recuadros donde puede ir la foto de ambiente. "galeria" es también el de Nocturna y Color. */
-export type AmbientPlace = "galeria" | "revista" | "destacado";
-
-/** El recuadro de la foto de ambiente, según el lugar y la forma de la foto. */
-export function ambientBox(place: AmbientPlace, size: Size): Size {
-  if (place === "destacado") return MIN_SIZE.paginaCompleta;
-  if (place === "revista") return orientationOf(size) === "horizontal" ? MIN_SIZE.revistaHorizontal : MIN_SIZE.revistaVertical;
-  return minimumFor("ambiente", size);
-}
-
-/** Mínimo de la foto de ambiente según la plantilla del brochure. */
-export function ambientMinimum(template: string, size: Size): Size {
-  return ambientBox(template === "revista" ? "revista" : "galeria", size);
+/** Alcanza para no verse borrosa. */
+export function isLargeEnough(size: Size, box: Size, zoom = 1): boolean {
+  return qualityOf(size, box, zoom) !== "borrosa";
 }
 
 /** Qué parte de la foto se alcanza a ver en un recuadro que se llena recortando (de 0 a 1). */

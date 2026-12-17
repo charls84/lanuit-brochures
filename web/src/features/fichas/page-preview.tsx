@@ -5,7 +5,7 @@ import type { BrochureData, BrochureModel, PageImage } from "@/features/brochure
 import type { AssetView } from "./data";
 
 export function toPageImage(a: AssetView | null): PageImage | null {
-  return a ? { printUrl: a.screenUrl, screenUrl: a.screenUrl, width: a.width, height: a.height } : null;
+  return a ? { printUrl: a.printUrl, screenUrl: a.screenUrl, width: a.width, height: a.height } : null;
 }
 
 /**
@@ -19,6 +19,7 @@ export function PagePreview({
   template = "galeria",
   combo = "clasica",
   featured = false,
+  full = false,
 }: {
   model: BrochureModel;
   category: string;
@@ -28,6 +29,8 @@ export function PagePreview({
   combo?: ComboKey;
   /** La página completa de un modelo destacado, en vez de la suya. */
   featured?: boolean;
+  /** Con la foto en la resolución del PDF, para revisar su calidad de cerca. */
+  full?: boolean;
 }) {
   const b: BrochureData = {
     id: "vista-previa",
@@ -52,7 +55,7 @@ export function PagePreview({
   };
   return (
     <BrochureFrame b={b}>
-      <PageView page={{ type: featured ? "featured" : "model", number: 4, model }} b={b} mode="screen" />
+      <PageView page={{ type: featured ? "featured" : "model", number: 4, model }} b={b} mode={full ? "print" : "screen"} />
     </BrochureFrame>
   );
 }

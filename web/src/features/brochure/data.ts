@@ -7,7 +7,7 @@ import type { Framing } from "@/lib/db/schema";
 import { resolveTexts, settingsFrom } from "./texts";
 import type { BrochureData, BrochureSettings, PageImage, PhotoChoice } from "./types";
 
-const { brochures, brochureItems, brochureVersions, fichas, brands, assets, settings } = schema;
+const { brochures, brochureItems, brochureVersions, fichas, fichaPhotos, brands, assets, settings } = schema;
 
 const CENTER: Framing = { x: 50, y: 50, zoom: 1 };
 
@@ -35,7 +35,11 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
 
   const [settingsRow] = await database.select().from(settings).where(eq(settings.id, 1)).limit(1);
 
+  const fichaIds = rows.map((r) => r.ficha.id);
+  const formatRows = fichaIds.length ? await database.select().from(fichaPhotos).where(inArray(fichaPhotos.fichaId, fichaIds)) : [];
+
   const assetIds = [
+    ...formatRows.map((p) => p.assetId),
     ...rows.flatMap((r) => [r.ficha.ambientAssetId, r.ficha.dimensionAssetId, r.ficha.productAssetId, r.brandLogoId]),
     b.coverAssetId,
     b.introAssetId,
@@ -91,7 +95,7 @@ async function loadBrochure(slug: string): Promise<BrochureData | null> {
       body: ficha.body,
       ambient: img(ficha.ambientAssetId),
       framing: ficha.ambientFraming,
-      framingRevista: ficha.ambientFramingRevista,
+      formats: Object.fromEntries(formatRows.filter((p) => p.fichaId === ficha.id).map((p) => [p.format, { image: img(p.assetId), framing: p.framing }])),
       dimension: img(ficha.dimensionAssetId),
       product: img(ficha.productAssetId),
       featured: item.featured,

@@ -12,6 +12,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { PHOTO_FORMATS } from "../images/sizes";
 
 /** Encuadre de una foto: punto que queda a la vista (x, y en %) y acercamiento. */
 export type Framing = { x: number; y: number; zoom: number };
@@ -63,7 +64,7 @@ export const fichas = pgTable(
     body: text("body").notNull().default(""),
     ambientAssetId: uuid("ambient_asset_id").references(() => assets.id),
     ambientFraming: jsonb("ambient_framing").$type<Framing>().notNull().default({ x: 50, y: 50, zoom: 1 }),
-    /** Encuadre propio para la plantilla Revista, que recorta muy distinto. Vacío: usa el general. */
+    /** En desuso desde la migración 0009: el encuadre de cada formato está en ficha_photos. */
     ambientFramingRevista: jsonb("ambient_framing_revista").$type<Framing>(),
     dimensionAssetId: uuid("dimension_asset_id").references(() => assets.id),
     productAssetId: uuid("product_asset_id").references(() => assets.id),
@@ -76,6 +77,23 @@ export const fichas = pgTable(
   },
   // La orientación (vertical u horizontal) se calcula de las medidas de la foto de ambiente; no se guarda.
   (t) => [check("fichas_category_check", sql`${t.category} in ('apliques','piso','mesa','descolgadas')`)],
+);
+
+/**
+ * Fotos de una ficha hechas para un formato (vertical, alta, horizontal o página completa). Sin foto, la fila guarda
+ * solo el encuadre con que la principal se usa en ese formato.
+ */
+export const fichaPhotos = pgTable(
+  "ficha_photos",
+  {
+    fichaId: uuid("ficha_id")
+      .notNull()
+      .references(() => fichas.id, { onDelete: "cascade" }),
+    format: text("format", { enum: PHOTO_FORMATS }).notNull(),
+    assetId: uuid("asset_id").references(() => assets.id),
+    framing: jsonb("framing").$type<Framing>(),
+  },
+  (t) => [primaryKey({ columns: [t.fichaId, t.format] }), check("ficha_photos_format_check", sql`${t.format} in ('vertical','alta','horizontal','completa')`)],
 );
 
 /** Fila única con los datos fijos de La Nuit. */

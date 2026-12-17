@@ -5,11 +5,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
-import { PHOTO_KINDS, type PhotoKind } from "@/lib/images/sizes";
+import { PHOTO_FORMATS, PHOTO_KINDS } from "@/lib/images/sizes";
 import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from "@/lib/storage/upload-client";
 
 const payloadSchema = z.union([
-  z.object({ fichaId: z.string().uuid(), kind: z.enum(PHOTO_KINDS as [PhotoKind, ...PhotoKind[]]) }),
+  z.object({ fichaId: z.string().uuid(), kind: z.enum([...PHOTO_KINDS, ...PHOTO_FORMATS]) }),
   z.object({ brandId: z.string().uuid(), kind: z.literal("logo") }),
   z.object({ target: z.literal("lanuit"), kind: z.literal("logo") }),
   z.object({ target: z.literal("biblioteca"), kind: z.literal("portada") }),

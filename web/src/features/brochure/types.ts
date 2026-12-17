@@ -1,4 +1,5 @@
 import type { Framing } from "@/lib/db/schema";
+import type { PhotoFormat } from "@/lib/images/sizes";
 
 /** Imagen lista para una página: dirección para el PDF, dirección para el link y medidas. */
 export type PageImage = {
@@ -20,8 +21,12 @@ export type BrochureModel = {
   body: string;
   ambient: PageImage | null;
   framing: Framing;
-  /** Encuadre propio en la plantilla Revista. Opcional porque las versiones publicadas antes no lo tienen. */
+  /** Solo en versiones publicadas antes de los formatos: encuadre propio en Revista. */
   framingRevista?: Framing | null;
+  /** Fotos y encuadres propios por formato. Opcional porque las versiones publicadas antes no los tienen. */
+  formats?: Partial<Record<PhotoFormat, { image: PageImage | null; framing: Framing | null }>>;
+  /** Forma de la página, si se eligió en el brochure. Sin elegir, la de la foto principal. */
+  layout?: "vertical" | "horizontal" | null;
   dimension: PageImage | null;
   product: PageImage | null;
   featured: boolean;

@@ -1,3 +1,4 @@
+import { CENTER, type PhotoFormat } from "@/lib/images/sizes";
 import type { BrochureData, BrochureModel, PhotoChoice } from "./types";
 
 /**
@@ -57,23 +58,28 @@ export function coverLine(b: Pick<BrochureData, "kind" | "category" | "clientNam
   return line[b.category] ?? `Stock ${b.category}`;
 }
 
-/** Foto por defecto: la del modelo en esa posición (o el último disponible). */
-function defaultPhoto(models: BrochureModel[], position: number): PhotoChoice {
+/**
+ * Foto por defecto de una página: la del modelo en esa posición (o el último disponible). Si la ficha tiene una hecha
+ * para ese formato, esa; si no, la principal.
+ */
+function defaultPhoto(models: BrochureModel[], position: number, format: PhotoFormat): PhotoChoice {
   const withPhoto = models.filter((m) => m.ambient);
   const model = withPhoto[Math.min(position, withPhoto.length - 1)];
-  return model?.ambient ? { image: model.ambient, framing: model.framing } : null;
+  if (!model?.ambient) return null;
+  const own = model.formats?.[format];
+  return own?.image ? { image: own.image, framing: own.framing ?? CENTER } : { image: model.ambient, framing: model.framing };
 }
 
 /** Filas del índice que caben en una página sin pisar el pie, en todas las plantillas y tipografías, incluso con un título largo. */
 export const INDEX_ROWS_PER_PAGE = 16;
 
 export function buildPages(b: BrochureData): Page[] {
-  const cover = b.cover ?? defaultPhoto(b.models, 0);
+  const cover = b.cover ?? defaultPhoto(b.models, 0, "completa");
   const pages: Page[] = [{ type: "cover", photo: cover }];
 
   const brands: { name: string; logo: BrochureModel["brandLogo"] }[] = [];
   for (const m of b.models) if (!brands.some((x) => x.name === m.brand)) brands.push({ name: m.brand, logo: m.brandLogo });
-  pages.push({ type: "intro", number: 2, photo: b.intro ?? defaultPhoto(b.models, 1), brands });
+  pages.push({ type: "intro", number: 2, photo: b.intro ?? defaultPhoto(b.models, 1, "vertical"), brands });
 
   // Página de cada modelo: un modelo destacado ocupa dos (foto completa + ficha). El índice apunta a la primera.
   // El índice ocupa tantas páginas como haga falta; los modelos empiezan después.
@@ -91,7 +97,7 @@ export function buildPages(b: BrochureData): Page[] {
       type: "index",
       number: 3 + i,
       // La foto elegida va en la primera página del índice; las siguientes toman la del modelo que sigue.
-      photo: i === 0 ? (b.index ?? defaultPhoto(b.models, 2)) : defaultPhoto(b.models, 2 + i),
+      photo: i === 0 ? (b.index ?? defaultPhoto(b.models, 2, "vertical")) : defaultPhoto(b.models, 2 + i, "vertical"),
       entries: entries.slice(i * INDEX_ROWS_PER_PAGE, (i + 1) * INDEX_ROWS_PER_PAGE),
     });
   }
@@ -122,15 +128,4 @@ export function pageLabel(p: Page): string {
     case "back":
       return "Contraportada";
   }
-}
-
-/** Encuadre de la foto en la página del modelo: Revista puede tener el suyo. */
-export function modelFraming(model: Pick<BrochureModel, "framing" | "framingRevista">, template: string): BrochureModel["framing"] {
-  return (template === "revista" ? model.framingRevista : null) ?? model.framing;
-}
-
-export function orientation(model: BrochureModel): "vertical" | "horizontal" {
-  const w = model.ambient?.width ?? 0;
-  const h = model.ambient?.height ?? 0;
-  return w > h ? "horizontal" : "vertical";
 }

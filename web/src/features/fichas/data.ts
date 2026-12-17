@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { db, schema } from "@/lib/db/client";
 import type { Framing } from "@/lib/db/schema";
 import { normalizeText } from "@/lib/db/validation";
-import type { PhotoKind } from "@/lib/images/sizes";
+import { PHOTO_FORMATS, type PhotoFormat, type PhotoKind } from "@/lib/images/sizes";
 
 export type AssetView = {
   id: string;
@@ -27,15 +27,15 @@ export type FichaView = {
   category: (typeof schema.fichas.$inferSelect)["category"];
   body: string;
   framing: Framing;
-  /** Encuadre propio en Revista (null = usa el general). */
-  framingRevista: Framing | null;
+  /** Foto y encuadre propios de cada formato (null = usa la principal). */
+  formats: Record<PhotoFormat, { photo: AssetView | null; framing: Framing | null }>;
   inventoryCodes: string[];
   photos: Record<PhotoKind, AssetView | null>;
 };
 
 export type BrandView = { id: string; name: string; logo: AssetView | null; fichas: number };
 
-const { fichas, brands, assets } = schema;
+const { fichas, fichaPhotos, brands, assets } = schema;
 
 async function loadAssets(ids: (string | null)[]): Promise<Map<string, AssetView>> {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
@@ -52,7 +52,9 @@ async function loadAssets(ids: (string | null)[]): Promise<Map<string, AssetView
 type Row = { ficha: typeof fichas.$inferSelect; brand: string; brandLogoId: string | null };
 
 async function toViews(rows: Row[]): Promise<FichaView[]> {
-  const map = await loadAssets(rows.flatMap((r) => [r.ficha.ambientAssetId, r.ficha.dimensionAssetId, r.ficha.productAssetId, r.brandLogoId]));
+  const ids = rows.map((r) => r.ficha.id);
+  const extra = ids.length ? await db().select().from(fichaPhotos).where(inArray(fichaPhotos.fichaId, ids)) : [];
+  const map = await loadAssets([...rows.flatMap((r) => [r.ficha.ambientAssetId, r.ficha.dimensionAssetId, r.ficha.productAssetId, r.brandLogoId]), ...extra.map((p) => p.assetId)]);
   const get = (id: string | null) => (id ? (map.get(id) ?? null) : null);
   return rows.map(({ ficha, brand, brandLogoId }) => ({
     id: ficha.id,
@@ -65,7 +67,12 @@ async function toViews(rows: Row[]): Promise<FichaView[]> {
     category: ficha.category,
     body: ficha.body,
     framing: ficha.ambientFraming,
-    framingRevista: ficha.ambientFramingRevista,
+    formats: Object.fromEntries(
+      PHOTO_FORMATS.map((format) => {
+        const own = extra.find((p) => p.fichaId === ficha.id && p.format === format);
+        return [format, { photo: get(own?.assetId ?? null), framing: own?.framing ?? null }];
+      }),
+    ) as FichaView["formats"],
     inventoryCodes: ficha.inventoryCodes,
     photos: { ambiente: get(ficha.ambientAssetId), dibujo: get(ficha.dimensionAssetId), producto: get(ficha.productAssetId) },
   }));

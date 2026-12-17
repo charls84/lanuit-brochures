@@ -5,9 +5,11 @@ import { LaNuitLogo } from "@/components/la-nuit-logo";
 import { isLogoTagline } from "@/lib/marca/logo";
 import { brochureFontClasses, typographyStyle } from "./fonts";
 import { lookAttributes } from "./look";
-import { buildPages, cutoffLabel, modelFraming, orientation, type Page } from "./pages";
+import { buildPages, cutoffLabel, type Page } from "./pages";
+import { formatFor, orientation, pickPhoto } from "./photos";
 import { contactHref } from "./contact";
 import { textsOf } from "./texts";
+import type { PhotoFormat } from "@/lib/images/sizes";
 import type { BrochureData, BrochureModel, PageImage, PageTexts, PhotoChoice } from "./types";
 import type { Framing } from "@/lib/db/schema";
 
@@ -40,6 +42,12 @@ function Photo({ image, framing, mode, alt = "", missing = "Falta la foto de amb
       />
     </div>
   );
+}
+
+/** La foto de un modelo en el formato que pide la página. */
+function ModelPhoto({ model, format, mode }: { model: BrochureModel; format: PhotoFormat; mode: ImageMode }) {
+  const pick = pickPhoto(model, format);
+  return <Photo image={pick?.image ?? null} framing={pick?.framing} mode={mode} alt={`${model.name}, foto de ambiente`} />;
 }
 
 function ChoicePhoto({ choice, mode }: { choice: PhotoChoice; mode: ImageMode }) {
@@ -214,7 +222,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
     case "featured":
       return (
         <div id={anchor} className="pg feat">
-          <Photo image={page.model.ambient} framing={page.model.framing} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
+          <ModelPhoto model={page.model} format="completa" mode={mode} />
           <div className="ft">
             <div className="kick">
               {page.model.brand} · {KIND_LABEL[page.model.category] ?? page.model.category}
@@ -228,7 +236,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
       return orientation(page.model) === "horizontal" ? (
         <div id={anchor} className="pg lb">
           <div className="m-ph">
-            <Photo image={page.model.ambient} framing={modelFraming(page.model, b.template)} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
+            <ModelPhoto model={page.model} format={formatFor(b.template, orientation(page.model))} mode={mode} />
             <Brand model={page.model} mode={mode} />
           </div>
           <ModelText model={page.model} b={b} mode={mode} />
@@ -238,7 +246,7 @@ export function PageView({ page, b, mode, anchorPrefix = "" }: { page: Page; b: 
         <div id={anchor} className="pg la">
           <ModelText model={page.model} b={b} mode={mode} />
           <div className="m-ph">
-            <Photo image={page.model.ambient} framing={modelFraming(page.model, b.template)} mode={mode} alt={`${page.model.name}, foto de ambiente`} />
+            <ModelPhoto model={page.model} format={formatFor(b.template, orientation(page.model))} mode={mode} />
             <Brand model={page.model} mode={mode} />
           </div>
           <Foot n={page.number} />

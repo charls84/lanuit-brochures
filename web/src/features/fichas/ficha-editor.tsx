@@ -1,28 +1,40 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useId, useState, useTransition } from "react";
 import { BackupNotice, SaveBar } from "@/components/save-bar";
 import { useLeaveGuard } from "@/lib/leave-guard";
 import { useBackup } from "@/lib/use-backup";
-import { COMBOS, type ComboKey } from "@/features/brochure/fonts";
+import type { ComboKey } from "@/features/brochure/fonts";
 import { TEMPLATES, type TemplateKey } from "@/features/brochure/look";
+import { formatFor, orientation, pickPhoto } from "@/features/brochure/photos";
 import type { BrochureModel } from "@/features/brochure/types";
 import { createBrand } from "@/features/marcas/actions";
 import type { Framing } from "@/lib/db/schema";
 import { CATEGORIES } from "@/lib/db/schema";
+import { CENTER, PHOTO_FORMATS, type PhotoFormat } from "@/lib/images/sizes";
 import { CATEGORY_LABELS, MAX_BODY_WORDS, countWords, normalizeText } from "@/lib/db/validation";
 import { deleteFicha, saveFicha } from "./actions";
 import type { BrandView, FichaView } from "./data";
-import { FramingControls } from "./framing-controls";
-import { PagePreview, toPageImage } from "./page-preview";
-import { PhotoFit } from "./photo-fit";
+import { toPageImage } from "./page-preview";
+import { PageView, type Shape } from "./page-view";
+import { PhotoFormats } from "./photo-formats";
 import { PhotoGuide } from "./photo-guide";
+import { PhotoInfo } from "./photo-info";
+import { PhotoSlot } from "./photo-slot";
 
 type Category = (typeof CATEGORIES)[number];
-type Draft = { name: string; variant: string; brandId: string; designer: string; category: Category; body: string; codes: string; framing: Framing; framingRevista: Framing | null };
+type Draft = { name: string; variant: string; brandId: string; designer: string; category: Category; body: string; codes: string; framing: Framing; framings: Record<PhotoFormat, Framing | null> };
+type Tab = "datos" | "fotos" | "detalle";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "datos", label: "Datos y texto" },
+  { key: "fotos", label: "Fotos" },
+  { key: "detalle", label: "Dibujo y producto" },
+];
 
-const CENTER: Framing = { x: 50, y: 50, zoom: 1 };
+const framingsOf = (ficha: FichaView | null) => Object.fromEntries(PHOTO_FORMATS.map((f) => [f, ficha?.formats[f].framing ?? null])) as Record<PhotoFormat, Framing | null>;
+/** Cambia cuando se sube o se quita una foto: el servidor devuelve su encuadre al inicial. */
+const photosKey = (ficha: FichaView | null) => [ficha?.photos.ambiente?.id, ...PHOTO_FORMATS.map((f) => ficha?.formats[f].photo?.id)].join();
 const NEW_BRAND = "__nueva__";
 
 function draftOf(ficha: FichaView | null, brands: BrandView[]): Draft {
@@ -35,7 +47,7 @@ function draftOf(ficha: FichaView | null, brands: BrandView[]): Draft {
     body: ficha?.body ?? "",
     codes: ficha?.inventoryCodes.join(", ") ?? "",
     framing: ficha?.framing ?? CENTER,
-    framingRevista: ficha?.framingRevista ?? null,
+    framings: framingsOf(ficha),
   };
 }
 
@@ -47,16 +59,11 @@ export function FichaEditor({
   ficha,
   brands,
   others,
-  ambientSlot,
-  photos,
 }: {
   ficha: FichaView | null;
   brands: BrandView[];
   /** Textos de las demás fichas, para avisar si se repite uno. */
   others: { id: string; name: string; body: string }[];
-  /** La foto de ambiente va aparte: debajo se ve cómo queda en cada plantilla. */
-  ambientSlot?: ReactNode;
-  photos?: ReactNode;
 }) {
   const router = useRouter();
   const ids = useId();
@@ -66,7 +73,9 @@ export function FichaEditor({
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [saving, startSave] = useTransition();
   const [showExtras, setShowExtras] = useState(false);
+  const [tab, setTab] = useState<Tab>(ficha ? "fotos" : "datos");
   const [simTemplate, setSimTemplate] = useState<TemplateKey>("galeria");
+  const [shape, setShape] = useState<Shape>(() => orientation({ ambient: toPageImage(ficha?.photos.ambiente ?? null) }));
   const [simCombo, setSimCombo] = useState<ComboKey>("clasica");
   const [addingBrand, setAddingBrand] = useState(brands.length === 0);
   const [brandName, setBrandName] = useState("");
@@ -74,14 +83,12 @@ export function FichaEditor({
   const [brandBusy, startBrand] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, startDelete] = useTransition();
-  const dialog = useRef<HTMLDialogElement>(null);
 
-  // Foto de ambiente nueva: el servidor devuelve el encuadre al centro; el formulario lo sigue.
-  const ambientId = ficha?.photos.ambiente?.id ?? null;
-  const [framingFor, setFramingFor] = useState(ambientId);
-  if (framingFor !== ambientId) {
-    setFramingFor(ambientId);
-    setDraft((d) => ({ ...d, framing: ficha?.framing ?? CENTER, framingRevista: ficha?.framingRevista ?? null }));
+  const photos = photosKey(ficha);
+  const [framingFor, setFramingFor] = useState(photos);
+  if (framingFor !== photos) {
+    setFramingFor(photos);
+    setDraft((d) => ({ ...d, framing: ficha?.framing ?? CENTER, framings: framingsOf(ficha) }));
   }
 
   // `initial` sale de lo guardado: después de guardar, el servidor lo actualiza y los cambios quedan en cero.
@@ -143,15 +150,20 @@ export function FichaEditor({
     body: draft.body,
     ambient: toPageImage(ficha?.photos.ambiente ?? null),
     framing: draft.framing,
-    framingRevista: draft.framingRevista,
+    formats: Object.fromEntries(PHOTO_FORMATS.map((f) => [f, { image: toPageImage(ficha?.formats[f].photo ?? null), framing: draft.framings[f] }])),
     dimension: toPageImage(ficha?.photos.dibujo ?? null),
     product: toPageImage(ficha?.photos.producto ?? null),
     featured: false,
     comingSoon: false,
   };
 
-  const ambient = ficha?.photos.ambiente;
-  const ambientSize = ambient?.width && ambient.height ? { width: ambient.width, height: ambient.height } : null;
+  const format: PhotoFormat = shape === "completa" ? "completa" : formatFor(simTemplate, shape);
+  /** Ver un formato: la página de al lado pasa al estilo y la forma que lo usan. */
+  function showFormat(f: PhotoFormat) {
+    setShape(f === "alta" ? "vertical" : f);
+    if (f === "alta") tryTemplate("revista");
+    else if (f === "vertical" && simTemplate === "revista") tryTemplate("galeria");
+  }
   /** Ver la ficha en otra plantilla, con la tipografía que trae. */
   function tryTemplate(t: TemplateKey) {
     setSimTemplate(t);
@@ -169,9 +181,10 @@ export function FichaEditor({
         body: draft.body,
         inventoryCodes: draft.codes,
         framing: draft.framing,
-        framingRevista: draft.framingRevista,
+        framings: draft.framings,
       });
     setErrors(result.ok ? {} : (result.fieldErrors ?? {}));
+    if (!result.ok && result.fieldErrors) setTab("datos");
     setStatus({ ok: result.ok, message: result.message });
     return result;
   }
@@ -239,8 +252,19 @@ export function FichaEditor({
       }}
       onDismiss={backup.clear}
     />
-    <div className="editor with-bar">
-      <div className="editor-main">
+    <div className="ficha">
+      <div className="ficha-side">
+        {ficha && (
+          <div className="tabs" role="group" aria-label="Partes de la ficha">
+            {TABS.map((t) => (
+              <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {tab === "datos" && (
+          <>
         <section className="card form" aria-labelledby={fid("datos")}>
           <h2 id={fid("datos")}>Datos del modelo</h2>
 
@@ -352,25 +376,13 @@ export function FichaEditor({
             {status && !status.ok && <span className="small error-text">{status.message}</span>}
           </div>
         </section>
-
-        {ficha ? (
-          <>
-            <div className="row between">
-              <h2>Imágenes</h2>
-              <span className="help">Las imágenes se guardan apenas las subes.</span>
-            </div>
-            {ambientSlot}
-            {ambientSize && <PhotoFit model={model} size={ambientSize} category={draft.category} selected={simTemplate} onSelect={tryTemplate} />}
-            {photos}
-          </>
-        ) : (
+        {!ficha && (
           <section className="card" aria-labelledby={fid("imagenes")}>
-            <h2 id={fid("imagenes")}>Imágenes</h2>
-            <p className="small muted">Crea la ficha para subir la foto de ambiente, el dibujo de dimensiones y la foto de producto. Ten lista una foto de ambiente con estas medidas.</p>
+            <h2 id={fid("imagenes")}>Después, las fotos</h2>
+            <p className="small muted">Crea la ficha y sube al menos la foto principal. Estas son las medidas ideales de cada formato.</p>
             <PhotoGuide />
           </section>
         )}
-
         {ficha && (
           <section className="card danger-zone" aria-labelledby={fid("borrar")}>
             <h2 id={fid("borrar")}>Borrar ficha</h2>
@@ -394,74 +406,34 @@ export function FichaEditor({
             )}
           </section>
         )}
+          </>
+        )}
+        {ficha && tab === "fotos" && <PhotoFormats ficha={ficha} model={model} framings={draft.framings} selected={format} onSelect={showFormat} onFraming={(f, framing) => set("framings", { ...draft.framings, [f]: framing })} />}
+        {ficha && tab === "detalle" && (
+          <>
+            {(["dibujo", "producto"] as const).map((kind) => (
+              <PhotoSlot key={kind} fichaId={ficha.id} kind={kind} asset={ficha.photos[kind]}>
+                <PhotoInfo kind={kind} asset={ficha.photos[kind]} />
+              </PhotoSlot>
+            ))}
+          </>
+        )}
       </div>
 
-      <aside className="editor-side" aria-labelledby={fid("vista")}>
-        <div className="row between">
-          <h2 id={fid("vista")}>Así se ve la página</h2>
-          {missing.length === 0 ? <span className="chip ok">Completa</span> : <span className="chip warn">Falta {missing.join(" y ")}</span>}
-        </div>
-        {/* Atajo con el mouse; el botón "Ver en grande" es el acceso con teclado. */}
-        <div className="page-button" onClick={() => dialog.current?.showModal()}>
-          <PagePreview model={model} category={draft.category} showExtras={showExtras} template={simTemplate} combo={simCombo} />
-        </div>
-        <div className="row">
-          <button type="button" className="btn ghost" onClick={() => dialog.current?.showModal()}>
-            Ver en grande
-          </button>
-          <label className="chk small">
-            <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} /> Mostrar marca, tipo y diseñador
-          </label>
-        </div>
-
-        <div className="card form sim">
-          <div className="field">
-            <label htmlFor={fid("sim-tpl")}>Probar una plantilla</label>
-            <select id={fid("sim-tpl")} value={simTemplate} onChange={(e) => tryTemplate(e.target.value as TemplateKey)}>
-              {(Object.keys(TEMPLATES) as TemplateKey[]).map((t) => (
-                <option key={t} value={t}>
-                  {TEMPLATES[t].name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor={fid("sim-combo")}>Probar una tipografía</label>
-            <select id={fid("sim-combo")} value={simCombo} onChange={(e) => setSimCombo(e.target.value as ComboKey)} aria-describedby={fid("sim-help")}>
-              {(Object.keys(COMBOS) as ComboKey[]).map((k) => (
-                <option key={k} value={k}>
-                  {COMBOS[k].name}: {COMBOS[k].title} + {COMBOS[k].text}
-                </option>
-              ))}
-            </select>
-            <span className="help" id={fid("sim-help")}>
-              Es solo para ver esta ficha. La plantilla y la tipografía reales se eligen en cada brochure.
-            </span>
-          </div>
-        </div>
-
-        {ficha?.photos.ambiente && (
-          <FramingControls
-            general={draft.framing}
-            revista={draft.framingRevista}
-            template={simTemplate}
-            onTemplate={tryTemplate}
-            onGeneral={(f) => set("framing", f)}
-            onRevista={(f) => set("framingRevista", f)}
-          />
-        )}
-
-        <p className="help">La página se arma sola con el diseño de La Nuit. El número cambia según el brochure.</p>
-      </aside>
-
-      <dialog ref={dialog} className="page-dialog" aria-label={`Página de ${model.name} en grande`} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
-        <div className="page-dialog-in">
-          <PagePreview model={model} category={draft.category} showExtras={showExtras} template={simTemplate} combo={simCombo} />
-        </div>
-        <button type="button" className="btn" onClick={() => dialog.current?.close()} autoFocus>
-          Cerrar
-        </button>
-      </dialog>
+      <PageView
+        model={model}
+        category={draft.category}
+        pick={pickPhoto(model, format)}
+        missing={missing}
+        style={simTemplate}
+        shape={shape}
+        combo={simCombo}
+        showExtras={showExtras}
+        onStyle={tryTemplate}
+        onShape={setShape}
+        onCombo={setSimCombo}
+        onExtras={setShowExtras}
+      />
     </div>
     </>
   );

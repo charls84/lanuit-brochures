@@ -1,22 +1,26 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { adminOrError } from "@/lib/auth/session";
 import { db, schema } from "@/lib/db/client";
 import { processImage } from "@/lib/images/process";
-import { PHOTO_KINDS, type PhotoKind } from "@/lib/images/sizes";
+import { PHOTO_FORMATS, PHOTO_KINDS, type PhotoFormat, type PhotoKind } from "@/lib/images/sizes";
 import { isOwnBlobUrl, putPublic, storageConfigured } from "@/lib/storage/blob";
 import { fichaFormSchema, type FichaFormInput } from "@/lib/db/validation";
 
-const { brands, fichas, brochures, brochureItems, assets } = schema;
+const { brands, fichas, fichaPhotos, brochures, brochureItems, assets } = schema;
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
+/** Una de las tres imágenes de la ficha, o la foto de ambiente para un formato. */
+const kindSchema = z.enum([...PHOTO_KINDS, ...PHOTO_FORMATS]);
+const isFormat = (kind: PhotoKind | PhotoFormat): kind is PhotoFormat => (PHOTO_FORMATS as readonly string[]).includes(kind);
+
 const registerSchema = z.object({
   fichaId: z.string().uuid(),
-  kind: z.enum(PHOTO_KINDS as [PhotoKind, ...PhotoKind[]]),
+  kind: kindSchema,
   url: z.string().url(),
 });
 
@@ -47,7 +51,7 @@ export async function registerPhoto(input: z.input<typeof registerSchema>): Prom
 
     let image;
     try {
-      image = await processImage(original, kind);
+      image = await processImage(original, isFormat(kind) ? "ambiente" : kind);
     } catch {
       return { ok: false, message: "No pudimos abrir esa imagen. Prueba con un archivo JPG, PNG o WebP." };
     }
@@ -61,18 +65,30 @@ export async function registerPhoto(input: z.input<typeof registerSchema>): Prom
 
     const [asset] = await database
       .insert(assets)
-      .values({ kind, url, variants: { print: printUrl, screen: screenUrl }, width: image.width, height: image.height, bytes: image.bytes, mime: image.mime })
+      .values({ kind: isFormat(kind) ? "ambiente" : kind, url, variants: { print: printUrl, screen: screenUrl }, width: image.width, height: image.height, bytes: image.bytes, mime: image.mime })
       .returning({ id: assets.id });
+
+    if (isFormat(kind)) {
+      await database.batch([
+        database.insert(fichaPhotos).values({ fichaId, format: kind, assetId: asset.id, framing: null }).onConflictDoUpdate({ target: [fichaPhotos.fichaId, fichaPhotos.format], set: { assetId: asset.id, framing: null } }),
+        database.update(fichas).set({ updatedAt: new Date() }).where(eq(fichas.id, fichaId)),
+      ]);
+      refresh();
+      return { ok: true, message: "Foto guardada." };
+    }
 
     await database
       .update(fichas)
       .set({
         [COLUMN[kind]]: asset.id,
         // Foto de ambiente nueva: el encuadre vuelve al centro.
-        ...(kind === "ambiente" ? { ambientFraming: { x: 50, y: 50, zoom: 1 }, ambientFramingRevista: null } : {}),
+        ...(kind === "ambiente" ? { ambientFraming: { x: 50, y: 50, zoom: 1 } } : {}),
         updatedAt: new Date(),
       })
       .where(eq(fichas.id, fichaId));
+
+    // También en los formatos que usan la principal.
+    if (kind === "ambiente") await database.delete(fichaPhotos).where(and(eq(fichaPhotos.fichaId, fichaId), isNull(fichaPhotos.assetId)));
 
     // Portadas, contraportadas, introducciones e índices que usaban la foto anterior de este modelo pasan a la nueva (con el encuadre al centro).
     if (kind === "ambiente" && ficha.ambient) {
@@ -94,7 +110,7 @@ export async function registerPhoto(input: z.input<typeof registerSchema>): Prom
   }
 }
 
-const removeSchema = z.object({ fichaId: z.string().uuid(), kind: z.enum(PHOTO_KINDS as [PhotoKind, ...PhotoKind[]]) });
+const removeSchema = z.object({ fichaId: z.string().uuid(), kind: kindSchema });
 
 /** Quita la foto de la ficha. El archivo se conserva en el almacenamiento. */
 export async function removePhoto(input: z.input<typeof removeSchema>): Promise<ActionResult> {
@@ -102,11 +118,10 @@ export async function removePhoto(input: z.input<typeof removeSchema>): Promise<
   if (denied) return denied;
   const parsed = removeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "No pudimos identificar la foto." };
+  const { fichaId, kind } = parsed.data;
   try {
-    await db()
-      .update(fichas)
-      .set({ [COLUMN[parsed.data.kind]]: null, updatedAt: new Date() })
-      .where(eq(fichas.id, parsed.data.fichaId));
+    if (isFormat(kind)) await db().delete(fichaPhotos).where(and(eq(fichaPhotos.fichaId, fichaId), eq(fichaPhotos.format, kind)));
+    else await db().update(fichas).set({ [COLUMN[kind]]: null, updatedAt: new Date() }).where(eq(fichas.id, fichaId));
     refresh();
     return { ok: true, message: "Foto quitada." };
   } catch (error) {
@@ -130,7 +145,7 @@ export async function saveFicha(input: FichaFormInput): Promise<SaveResult> {
     }
     return { ok: false, message: "Revisa los campos marcados.", fieldErrors };
   }
-  const { id, framing, framingRevista, ...fields } = parsed.data;
+  const { id, framing, framings, ...fields } = parsed.data;
 
   try {
     const database = db();
@@ -140,15 +155,22 @@ export async function saveFicha(input: FichaFormInput): Promise<SaveResult> {
     if (id) {
       const [row] = await database
         .update(fichas)
-        .set({ ...fields, ambientFraming: framing, ambientFramingRevista: framingRevista, updatedAt: new Date() })
+        .set({ ...fields, ambientFraming: framing, updatedAt: new Date() })
         .where(eq(fichas.id, id))
         .returning({ id: fichas.id });
       if (!row) return { ok: false, message: "Esa ficha ya no existe." };
+      const [first, ...rest] = PHOTO_FORMATS.map((format) =>
+        database
+          .insert(fichaPhotos)
+          .values({ fichaId: id, format, framing: framings[format] })
+          .onConflictDoUpdate({ target: [fichaPhotos.fichaId, fichaPhotos.format], set: { framing: framings[format] } }),
+      );
+      await database.batch([first, ...rest, database.delete(fichaPhotos).where(and(eq(fichaPhotos.fichaId, id), isNull(fichaPhotos.assetId), isNull(fichaPhotos.framing)))]);
       refresh();
       return { ok: true, message: "Ficha guardada.", id: row.id };
     }
 
-    const [row] = await database.insert(fichas).values({ ...fields, ambientFraming: framing, ambientFramingRevista: framingRevista }).returning({ id: fichas.id });
+    const [row] = await database.insert(fichas).values({ ...fields, ambientFraming: framing }).returning({ id: fichas.id });
     refresh();
     return { ok: true, message: "Ficha creada. Ahora sube sus imágenes.", id: row.id };
   } catch (error) {

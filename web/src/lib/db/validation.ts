@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PHOTO_FORMATS } from "../images/sizes";
 import { CATEGORIES } from "./schema";
 
 /** Palabras recomendadas para el texto de una ficha: más que esto puede no caber en la página. */
@@ -61,7 +62,8 @@ export const fichaFormSchema = z.object({
         .filter(Boolean),
     ),
   framing: framingSchema,
-  framingRevista: framingSchema.nullable(),
+  /** Encuadre de cada formato (null = el de la foto principal). */
+  framings: z.record(z.enum(PHOTO_FORMATS), framingSchema.nullable()),
 });
 
 export type FichaFormInput = z.input<typeof fichaFormSchema>;

@@ -64,6 +64,13 @@
       "when": 1797393671459,
       "tag": "0008_encuadre_para_revista",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797472542578,
+      "tag": "0009_fotos_por_formato",
+      "breakpoints": true
     }
   ]
 }

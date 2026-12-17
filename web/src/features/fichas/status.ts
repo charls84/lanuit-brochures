@@ -1,13 +1,15 @@
 import { missingForBrochure } from "@/lib/db/validation";
-import { isLargeEnough, minimumFor } from "@/lib/images/sizes";
+import { formatFor, orientation, pickPhoto } from "@/features/brochure/photos";
 import type { FichaView } from "./data";
 
-/** Lo que le falta a una ficha y si su foto de ambiente es pequeña para la plantilla Galería. */
+/** La ficha con la forma que usan las páginas, para elegir sus fotos. */
+export const photosOf = (f: FichaView) => ({ ambient: f.photos.ambiente, framing: f.framing, formats: Object.fromEntries(Object.entries(f.formats).map(([k, v]) => [k, { image: v.photo, framing: v.framing }])) });
+
+/** Lo que le falta a una ficha y si su foto se ve borrosa en su página de Galería. */
 export function fichaStatus(f: FichaView): { missing: string[]; smallPhoto: boolean } {
   const missing = missingForBrochure({ body: f.body, ambientAssetId: f.photos.ambiente?.id ?? null });
-  const a = f.photos.ambiente;
-  const size = a?.width && a.height ? { width: a.width, height: a.height } : null;
-  const smallPhoto = size ? !isLargeEnough(size, minimumFor("ambiente", size), f.framing.zoom) : false;
+  const photos = photosOf(f);
+  const smallPhoto = pickPhoto(photos, formatFor("galeria", orientation(photos)))?.quality === "borrosa";
   return { missing, smallPhoto };
 }
 

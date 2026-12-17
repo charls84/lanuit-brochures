@@ -3,6 +3,7 @@ import type { BrochureData, BrochureModel, BrochureSettings, PageImage, PhotoCho
 import type { AssetView, FichaView } from "@/features/fichas/data";
 import { framingSchema, missingForBrochure } from "@/lib/db/validation";
 import type { Framing } from "@/lib/db/schema";
+import { PHOTO_FORMATS } from "@/lib/images/sizes";
 import { TEXT_FONTS, TITLE_FONTS, type TextFont, type TitleFont } from "@/features/brochure/fonts";
 import { ACCENTS, TEMPLATES, type AccentKey, type TemplateKey } from "@/features/brochure/look";
 import { TRACK_KEYS, type TrackKey } from "@/features/brochure/music";
@@ -121,7 +122,7 @@ export function assemble(meta: BrochureMeta, settings: BrochureSettings, fichas:
         body: f.body,
         ambient: img(f.photos.ambiente),
         framing: f.framing,
-        framingRevista: f.framingRevista,
+        formats: Object.fromEntries(PHOTO_FORMATS.map((k) => [k, { image: img(f.formats[k].photo), framing: f.formats[k].framing }])),
         dimension: img(f.photos.dibujo),
         product: img(f.photos.producto),
         featured: item.featured,
