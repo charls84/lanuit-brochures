@@ -7,7 +7,8 @@ import { verifyPrintToken } from "@/lib/auth/print-token";
  * Cierra la plataforma: sin sesión de administrador solo se ve la pantalla de entrar, el link del
  * cliente y su PDF. Es un filtro rápido con la cookie; cada acción que cambia datos vuelve a revisar la sesión.
  */
-const PUBLIC = [/^\/entrar$/, /^\/api\/auth\//, /^\/b\/[^/]+$/, /^\/api\/brochures\/[^/]+\/pdf$/];
+// El manifiesto y la página sin conexión de la aplicación instalada también: el navegador los pide sin sesión.
+const PUBLIC = [/^\/manifest\.webmanifest$/, /^\/sin-conexion\.html$/, /^\/entrar$/, /^\/api\/auth\//, /^\/b\/[^/]+$/, /^\/api\/brochures\/[^/]+\/pdf$/];
 
 async function hasSession(request: NextRequest): Promise<boolean> {
   const secret = authSecret();

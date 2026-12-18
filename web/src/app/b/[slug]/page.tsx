@@ -10,12 +10,15 @@ import { ViewerShell } from "./viewer-shell";
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const published = await getPublished(slug);
-  if (!published) return { title: "Brochure no disponible · La Nuit" };
+  // El link del cliente no ofrece instalar la plataforma: solo la plataforma es una aplicación instalable.
+  const notInstallable = { manifest: null, appleWebApp: null };
+  if (!published) return { title: "Brochure no disponible · La Nuit", ...notInstallable };
   const brochure = published.data;
   const title = `${brochureName(brochure)} · La Nuit`;
   const description = "Brochure de La Nuit Iluminación. Ábrelo para ver los modelos disponibles o descarga el PDF.";
   const preview = published.previewUrl;
   return {
+    ...notInstallable,
     title,
     description,
     openGraph: { title, description, type: "website", images: preview ? [{ url: preview, width: 600, alt: title }] : [] },

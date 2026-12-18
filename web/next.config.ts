@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // El service worker se revisa en cada visita: así un cambio llega a la aplicación instalada sin esperar.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
       // El tipo estándar, que aceptan todos los navegadores (por defecto sale como audio/x-aac).
       // La música no cambia seguido: el navegador la guarda y no la descarga en cada brochure.
       { source: "/musica/:path*", headers: [{ key: "Content-Type", value: "audio/aac" }, { key: "Cache-Control", value: "public, max-age=2592000" }] },

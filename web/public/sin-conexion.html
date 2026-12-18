@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Se muestra cuando la aplicación instalada abre una pantalla sin internet (lo sirve public/sw.js).
+     Es un archivo suelto que no carga colors.css: los colores son --n-950, --n-100, --n-500 y --gold. -->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#171717">
+  <title>Sin conexión · Brochures La Nuit</title>
+  <style>
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+      background: #12100e; color: #f3efe8; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+    main { max-width: 380px; }
+    img { width: 72px; height: 72px; border-radius: 16px; }
+    h1 { font-size: 22px; font-weight: 600; margin: 20px 0 8px; }
+    p { color: #a39c90; margin: 0 0 24px; }
+    button { font: inherit; font-weight: 600; background: #d3b767; color: #171717; border: 0; border-radius: 7px; padding: 10px 18px; cursor: pointer; }
+    button:focus-visible { outline: 2px solid #f3efe8; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/app/icon-192.png" alt="">
+    <h1>No hay conexión a internet</h1>
+    <p>Brochures La Nuit necesita internet para abrir esta pantalla. Revisa tu conexión y vuelve a intentarlo.</p>
+    <button type="button" onclick="location.reload()">Volver a intentar</button>
+  </main>
+</body>
+</html>
